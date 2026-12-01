@@ -8,6 +8,9 @@ import androidx.core.net.toUri
 import fr.devsecopsforce.ongaku.data.AutoBackupRules
 import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.ImportLimits
+import fr.devsecopsforce.ongaku.data.M3u
+import android.provider.OpenableColumns
 import java.io.OutputStream
 import java.time.LocalDateTime
 import android.graphics.BitmapFactory
@@ -50,6 +53,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** Compte rendu d'un import M3U : liste créée (si [added] > 0), morceaux introuvables, adresses web ignorées. */
+data class M3uImportResult(val name: String, val added: Int, val missing: List<String>, val ignored: Int)
 
 sealed interface BackgroundTarget {
     data object App : BackgroundTarget
@@ -241,6 +247,88 @@ class AppDataRepository private constructor(private val app: Application) {
                 toast(R.string.backup_export_failed)
             }
         }
+    }
+
+    /** Écrit la liste en .m3u8 dans [target] ; ses morceaux introuvables sont laissés de côté. */
+    fun exportM3u(target: Uri, playlistId: String, tracks: List<Track>) {
+        scope.launch {
+            loading.join()
+            val playlist = _state.value.playlists.firstOrNull { it.id == playlistId } ?: return@launch
+            val byId = tracks.associateBy { it.id }
+            val found = playlist.trackIds.mapNotNull(byId::get)
+            try {
+                val output = app.contentResolver.openOutputStream(target, "wt")
+                    ?: throw IOException("destination inaccessible")
+                output.use { it.write(M3u.write(found, documentFolder(target)).toByteArray(Charsets.UTF_8)) }
+                val missing = playlist.trackIds.size - found.size
+                val done = app.resources.getQuantityString(R.plurals.m3u_exported, found.size, found.size)
+                toastText(
+                    if (missing == 0) done else done + " " + app.resources.getQuantityString(R.plurals.m3u_export_skipped, missing, missing),
+                )
+            } catch (e: IOException) {
+                toast(R.string.m3u_export_failed)
+            } catch (e: SecurityException) {
+                toast(R.string.m3u_export_failed)
+            }
+        }
+    }
+
+    /**
+     * Nouvelle liste à partir d'un .m3u ou .m3u8 ; [onDone] reçoit le compte rendu (sur le fil
+     * principal). Rien n'est créé si aucun morceau n'est retrouvé.
+     */
+    fun importM3u(source: Uri, tracks: List<Track>, onDone: (M3uImportResult) -> Unit) {
+        scope.launch {
+            loading.join()
+            val fileName = displayName(source).orEmpty()
+            if (!fileName.endsWith(".m3u", ignoreCase = true) && !fileName.endsWith(".m3u8", ignoreCase = true)) {
+                toast(R.string.m3u_not_playlist)
+                return@launch
+            }
+            val bytes = try {
+                val input = app.contentResolver.openInputStream(source) ?: throw IOException("fichier illisible")
+                input.use { ImportLimits.readLimited(it, M3u.MAX_BYTES) }
+            } catch (e: IOException) {
+                toast(R.string.m3u_read_failed)
+                return@launch
+            } catch (e: SecurityException) {
+                toast(R.string.m3u_read_failed)
+                return@launch
+            }
+            if (bytes == null) {
+                toast(R.string.m3u_too_large)
+                return@launch
+            }
+            val entries = M3u.parse(M3u.decode(bytes))
+            if (entries.isEmpty()) {
+                toast(R.string.m3u_empty)
+                return@launch
+            }
+            val report = M3u.resolve(entries, tracks, documentFolder(source))
+            val base = fileName.substringBeforeLast('.').trim().ifEmpty { app.getString(R.string.m3u_default_name) }
+            var name = base
+            if (report.trackIds.isNotEmpty()) {
+                applyChange { data ->
+                    name = PlaylistEdits.uniqueName(data.playlists, base)
+                    data.copy(playlists = data.playlists + Playlist(UUID.randomUUID().toString(), name, report.trackIds))
+                }
+            }
+            val result = M3uImportResult(name, report.trackIds.size, report.missing, report.ignored)
+            withContext(Dispatchers.Main) { onDone(result) }
+        }
+    }
+
+    private fun documentFolder(uri: Uri): String? =
+        runCatching { M3u.folderOf(uri.authority, DocumentsContract.getDocumentId(uri)) }.getOrNull()
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
+
+    private suspend fun toastText(text: String) = withContext(Dispatchers.Main) {
+        Toast.makeText(app, text, Toast.LENGTH_LONG).show()
     }
 
     /** Sauvegarde automatique, si elle est due ; voir [AutoBackupRules]. */

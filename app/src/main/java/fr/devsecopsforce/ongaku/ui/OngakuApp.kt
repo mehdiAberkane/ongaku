@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
@@ -197,6 +198,17 @@ fun OngakuApp(
 
     // Conservée en texte : le sélecteur d'images peut provoquer la recréation de l'activité.
     var pendingTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    // Listes M3U : export de la liste ouverte, import en nouvelle liste avec son compte rendu.
+    var exportingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val m3uExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(M3U_MIME)) { uri ->
+        val id = exportingId
+        exportingId = null
+        if (uri != null && id != null) appData.exportM3u(uri, id, library.allTracks)
+    }
+    var m3uReport by remember { mutableStateOf<M3uImportResult?>(null) }
+    val m3uImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) appData.importM3u(uri, library.allTracks) { m3uReport = it }
+    }
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
@@ -433,6 +445,14 @@ fun OngakuApp(
                                         IconButton(onClick = { renamingId = currentPlaylist.id }) {
                                             Icon(Icons.Rounded.Edit, stringResource(R.string.main_rename_playlist))
                                         }
+                                        IconButton(
+                                            onClick = {
+                                                exportingId = currentPlaylist.id
+                                                m3uExporter.launch("${currentPlaylist.name}.m3u8")
+                                            },
+                                        ) {
+                                            Icon(Icons.Rounded.SaveAlt, stringResource(R.string.playlist_export_m3u))
+                                        }
                                         IconButton(onClick = { deletingId = currentPlaylist.id }) {
                                             Icon(Icons.Rounded.Delete, stringResource(R.string.main_delete_playlist))
                                         }
@@ -637,6 +657,7 @@ fun OngakuApp(
                                     onOpenSmart = { detail = Detail.Smart(it) },
                                     onOpenPlaylist = { detail = Detail.PlaylistDetail(it.id) },
                                     onCreatePlaylist = { creatingPlaylist = true },
+                                    onImportPlaylist = { m3uImporter.launch(arrayOf("*/*")) },
                                     ruleCounts = ruleCounts,
                                     onOpenRuleList = { detail = Detail.RuleListDetail(it.id) },
                                     onCreateRuleList = { editingRuleId = "" },
@@ -742,6 +763,8 @@ fun OngakuApp(
             onDismiss = { creatingPlaylist = false },
         )
     }
+
+    m3uReport?.let { report -> M3uReportDialog(report) { m3uReport = null } }
 
     renamingPlaylist?.let { playlist ->
         NameDialog(
