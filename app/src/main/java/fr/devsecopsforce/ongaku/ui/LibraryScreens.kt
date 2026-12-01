@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -125,6 +126,7 @@ internal fun LibraryTabs(
     onOpenSmart: (SmartList) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
     onCreatePlaylist: () -> Unit,
+    onImportPlaylist: () -> Unit,
     ruleCounts: Map<String, Int>,
     onOpenRuleList: (RuleList) -> Unit,
     onCreateRuleList: () -> Unit,
@@ -208,6 +210,7 @@ internal fun LibraryTabs(
                 onOpenSmart,
                 onOpenPlaylist,
                 onCreatePlaylist,
+                onImportPlaylist,
                 ruleCounts,
                 onOpenRuleList,
                 onCreateRuleList,
@@ -394,6 +397,7 @@ internal fun PlaylistsTab(
     onOpenSmart: (SmartList) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
     onCreatePlaylist: () -> Unit,
+    onImportPlaylist: () -> Unit,
     ruleCounts: Map<String, Int>,
     onOpenRuleList: (RuleList) -> Unit,
     onCreateRuleList: () -> Unit,
@@ -426,6 +430,15 @@ internal fun PlaylistsTab(
                 artworkUri = null,
                 icon = Icons.Rounded.Add,
                 onClick = onCreatePlaylist,
+            )
+        }
+        item {
+            ListRow(
+                title = stringResource(R.string.playlists_import_m3u),
+                subtitle = stringResource(R.string.playlists_import_m3u_subtitle),
+                artworkUri = null,
+                icon = Icons.Rounded.FileOpen,
+                onClick = onImportPlaylist,
             )
         }
         items(data.playlists, key = { it.id }) { playlist ->

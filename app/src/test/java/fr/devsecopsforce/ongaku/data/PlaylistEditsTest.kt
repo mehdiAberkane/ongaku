@@ -17,6 +17,14 @@ class PlaylistEditsTest {
     }
 
     @Test
+    fun `un nom libre est rendu tel quel, sinon numéroté`() {
+        assertEquals("Soirée", PlaylistEdits.uniqueName(playlists, " Soirée "))
+        assertEquals("route (2)", PlaylistEdits.uniqueName(playlists, "route"))
+        val withSecond = playlists + Playlist("9", "Route (2)")
+        assertEquals("Route (3)", PlaylistEdits.uniqueName(withSecond, "Route"))
+    }
+
+    @Test
     fun `renommer une liste sous son propre nom est permis`() {
         assertFalse(PlaylistEdits.isNameTaken(playlists, "ROUTE", exceptId = "1"))
         assertTrue(PlaylistEdits.isNameTaken(playlists, "Sport", exceptId = "1"))

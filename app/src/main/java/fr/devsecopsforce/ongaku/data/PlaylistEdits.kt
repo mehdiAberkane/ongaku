@@ -9,6 +9,13 @@ object PlaylistEdits {
     fun isNameTaken(playlists: List<Playlist>, name: String, exceptId: String? = null): Boolean =
         playlists.any { it.id != exceptId && it.name.nameKey() == name.nameKey() }
 
+    /** [name], ou « [name] (2) », « [name] (3) »… : le premier qu'aucune liste ne porte. */
+    fun uniqueName(playlists: List<Playlist>, name: String): String {
+        val base = name.trim()
+        if (!isNameTaken(playlists, base)) return base
+        return generateSequence(2) { it + 1 }.map { "$base ($it)" }.first { !isNameTaken(playlists, it) }
+    }
+
     /** Ajoute à la fin les morceaux qui n'y sont pas encore, sans doublon. */
     fun append(trackIds: List<Long>, added: List<Long>): List<Long> {
         val present = trackIds.toHashSet()

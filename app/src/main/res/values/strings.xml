@@ -474,4 +474,42 @@
     <string name="settings_lyrics_note">Les paroles enregistrées dans les fichiers s\'affichent toujours. Pour les fichiers .lrc posés à côté des morceaux, Android demande de choisir le dossier de musique (lecture seule, rien n\'est modifié). Aucune recherche sur Internet.</string>
     <string name="settings_lyrics_choose">Choisir le dossier de musique</string>
     <string name="settings_lyrics_forget">Ne plus lire les fichiers .lrc</string>
+    <!-- Listes M3U -->
+    <string name="playlist_export_m3u">Exporter en M3U</string>
+    <string name="playlists_import_m3u">Importer une liste M3U</string>
+    <string name="playlists_import_m3u_subtitle">Depuis un fichier .m3u ou .m3u8 d\'un autre lecteur</string>
+    <plurals name="m3u_exported">
+        <item quantity="one">Liste exportée : %d morceau.</item>
+        <item quantity="many">Liste exportée : %d morceaux.</item>
+        <item quantity="other">Liste exportée : %d morceaux.</item>
+    </plurals>
+    <plurals name="m3u_export_skipped">
+        <item quantity="one">%d morceau introuvable laissé de côté.</item>
+        <item quantity="many">%d morceaux introuvables laissés de côté.</item>
+        <item quantity="other">%d morceaux introuvables laissés de côté.</item>
+    </plurals>
+    <string name="m3u_export_failed">Export de la liste impossible.</string>
+    <string name="m3u_not_playlist">Choisis un fichier .m3u ou .m3u8.</string>
+    <string name="m3u_read_failed">Lecture du fichier impossible.</string>
+    <string name="m3u_too_large">Fichier trop lourd pour une liste M3U.</string>
+    <string name="m3u_empty">Cette liste ne contient aucun morceau.</string>
+    <string name="m3u_default_name">Liste importée</string>
+    <string name="m3u_report_title">Liste importée</string>
+    <string name="m3u_report_none_title">Aucun morceau retrouvé</string>
+    <plurals name="m3u_report_added">
+        <item quantity="one">« %2$s » : %1$d morceau ajouté.</item>
+        <item quantity="many">« %2$s » : %1$d morceaux ajoutés.</item>
+        <item quantity="other">« %2$s » : %1$d morceaux ajoutés.</item>
+    </plurals>
+    <plurals name="m3u_report_missing">
+        <item quantity="one">%d introuvable sur le téléphone :</item>
+        <item quantity="many">%d introuvables sur le téléphone :</item>
+        <item quantity="other">%d introuvables sur le téléphone :</item>
+    </plurals>
+    <string name="m3u_report_more">… et %d autres</string>
+    <plurals name="m3u_report_ignored">
+        <item quantity="one">%d adresse web ignorée (Ongaku ne lit que les fichiers du téléphone).</item>
+        <item quantity="many">%d adresses web ignorées (Ongaku ne lit que les fichiers du téléphone).</item>
+        <item quantity="other">%d adresses web ignorées (Ongaku ne lit que les fichiers du téléphone).</item>
+    </plurals>
 </resources>
