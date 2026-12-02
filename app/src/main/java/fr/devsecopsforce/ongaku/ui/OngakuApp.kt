@@ -56,6 +56,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,6 +90,7 @@ import fr.devsecopsforce.ongaku.data.LibraryIdentity
 import fr.devsecopsforce.ongaku.data.LibrarySortStore
 import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SmartLists
@@ -186,7 +193,25 @@ fun OngakuApp(
     var adding by rememberSaveable(stateSaver = TrackIdsSaver) { mutableStateOf<List<Long>?>(null) }
     var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var trashOpen by rememberSaveable { mutableStateOf(false) }
+    // Bandeau « Annuler » après la suppression d'une liste : elle part dans la corbeille des listes.
+    val snackbars = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val appResources = LocalContext.current.resources
+    val trashPlaylist = { playlist: Playlist ->
+        appData.deletePlaylist(playlist.id)
+        detail = null
+        snackbarScope.launch {
+            snackbars.currentSnackbarData?.dismiss()
+            val result = snackbars.showSnackbar(
+                message = appResources.getString(R.string.playlist_trashed, playlist.name),
+                actionLabel = appResources.getString(R.string.playlist_undo),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) appData.restorePlaylist(playlist.id)
+        }
+        Unit
+    }
     // Morceaux sélectionnés par appui long, dans l'ordre des choix ; vide hors du mode sélection.
     var selected by rememberSaveable(stateSaver = TrackIdsSaver) { mutableStateOf<List<Long>?>(emptyList()) }
     val selection = selected.orEmpty()
@@ -348,7 +373,6 @@ fun OngakuApp(
         }.orEmpty()
     }
     val renamingPlaylist = renamingId?.let { id -> data.playlists.firstOrNull { it.id == id } }
-    val deletingPlaylist = deletingId?.let { id -> data.playlists.firstOrNull { it.id == id } }
     val currentRule = (currentDetail as? Detail.RuleListDetail)?.let { open -> data.ruleLists.firstOrNull { it.id == open.id } }
     val ruleTracks = remember(currentRule, library.tracks) { currentRule?.tracks(library.tracks).orEmpty() }
     val ruleCounts = remember(data.ruleLists, library.tracks) {
@@ -496,7 +520,7 @@ fun OngakuApp(
                                         ) {
                                             Icon(Icons.Rounded.SaveAlt, stringResource(R.string.playlist_export_m3u))
                                         }
-                                        IconButton(onClick = { deletingId = currentPlaylist.id }) {
+                                        IconButton(onClick = { trashPlaylist(currentPlaylist) }) {
                                             Icon(Icons.Rounded.Delete, stringResource(R.string.main_delete_playlist))
                                         }
                                     } else if (currentRule != null) {
@@ -524,6 +548,7 @@ fun OngakuApp(
                             )
                             }
                         },
+                        snackbarHost = { SnackbarHost(snackbars) },
                         bottomBar = {
                             // En deux colonnes, le lecteur est déjà affiché à droite.
                             if (player.current != null && !twoPane) {
@@ -705,6 +730,7 @@ fun OngakuApp(
                                     ruleCounts = ruleCounts,
                                     onOpenRuleList = { detail = Detail.RuleListDetail(it.id) },
                                     onCreateRuleList = { editingRuleId = "" },
+                                    onOpenTrash = { trashOpen = true },
                                     existingIds = existingIds,
                                     folders = folderRoot,
                                     onOpenFolder = { detail = Detail.Folder(it) },
@@ -913,23 +939,13 @@ fun OngakuApp(
         )
     }
 
-    deletingPlaylist?.let { playlist ->
-        AlertDialog(
-            onDismissRequest = { deletingId = null },
-            title = { Text(stringResource(R.string.playlist_delete_title, playlist.name)) },
-            text = { Text(stringResource(R.string.playlist_delete_text)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        appData.deletePlaylist(playlist.id)
-                        deletingId = null
-                        detail = null
-                    },
-                ) { Text(stringResource(R.string.common_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deletingId = null }) { Text(stringResource(R.string.common_cancel)) }
-            },
+    if (trashOpen) {
+        PlaylistTrashDialog(
+            trash = data.trashedPlaylists,
+            existingIds = existingIds,
+            onRestore = { appData.restorePlaylist(it) },
+            onEmpty = { appData.emptyPlaylistTrash() },
+            onDismiss = { trashOpen = false },
         )
     }
 }

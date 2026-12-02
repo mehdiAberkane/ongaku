@@ -79,6 +79,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -130,6 +131,7 @@ internal fun LibraryTabs(
     ruleCounts: Map<String, Int>,
     onOpenRuleList: (RuleList) -> Unit,
     onCreateRuleList: () -> Unit,
+    onOpenTrash: () -> Unit,
     existingIds: Set<Long>,
     folders: FolderTree.View,
     onOpenFolder: (String) -> Unit,
@@ -214,6 +216,7 @@ internal fun LibraryTabs(
                 ruleCounts,
                 onOpenRuleList,
                 onCreateRuleList,
+                onOpenTrash,
             )
         }
     }
@@ -401,6 +404,7 @@ internal fun PlaylistsTab(
     ruleCounts: Map<String, Int>,
     onOpenRuleList: (RuleList) -> Unit,
     onCreateRuleList: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize()) {
         item { SectionHeader(stringResource(R.string.playlists_section_smart)) }
@@ -449,6 +453,18 @@ internal fun PlaylistsTab(
                 icon = Icons.AutoMirrored.Rounded.QueueMusic,
                 onClick = { onOpenPlaylist(playlist) },
             )
+        }
+        if (data.trashedPlaylists.isNotEmpty()) {
+            item(key = "trash") {
+                val count = data.trashedPlaylists.size
+                ListRow(
+                    title = stringResource(R.string.playlist_trash_title),
+                    subtitle = pluralStringResource(R.plurals.playlist_trash_subtitle, count, count),
+                    artworkUri = null,
+                    icon = Icons.Rounded.DeleteOutline,
+                    onClick = onOpenTrash,
+                )
+            }
         }
         item { SectionHeader(stringResource(R.string.rule_section)) }
         item {

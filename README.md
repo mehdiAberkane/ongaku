@@ -33,6 +33,8 @@ publicité, et pas d'accès à Internet : l'application ne demande pas cette per
 - **Listes M3U** : export d'une playlist en `.m3u8` (chemins relatifs au fichier) et import d'un
   `.m3u` / `.m3u8` venu d'un autre lecteur ou d'un PC ; les morceaux sont retrouvés par chemin, puis
   par nom de fichier, et les introuvables sont énumérés.
+- **Corbeille des listes** : une playlist supprimée peut être rétablie tout de suite (« Annuler »)
+  ou depuis « Listes supprimées » pendant trente jours, puis elle est effacée.
 - **Paysage et tablette** : bibliothèque à gauche et lecteur toujours visible à droite quand
   l'écran est assez large.
 - **Android Auto** : favoris, listes, albums, artistes et ajouts récents depuis la voiture,
