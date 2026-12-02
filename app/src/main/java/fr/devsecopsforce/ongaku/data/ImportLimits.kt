@@ -44,9 +44,10 @@ object ImportLimits {
     }
 }
 
-/** Noms des images de fond auxquelles renvoient les données de l'utilisateur. */
+/** Noms des images (fonds et pochettes corrigées) auxquelles renvoient les données de l'utilisateur. */
 fun AppData.backgroundNames(): Set<String> =
-    setOfNotNull(appBackground, playerBackground, widgetBackground) + trackBackgrounds.values
+    setOfNotNull(appBackground, playerBackground, widgetBackground) + trackBackgrounds.values +
+        tagEdits.values.mapNotNull { it.cover }
 
 /** Morceaux introuvables (voir [LibraryIdentity]) qui ont encore une image de fond. */
 fun AppData.missingTrackBackgrounds(existing: Set<Long>): Map<Long, String> =

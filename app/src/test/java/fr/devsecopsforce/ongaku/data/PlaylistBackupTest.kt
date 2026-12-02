@@ -31,6 +31,27 @@ class PlaylistBackupTest {
     }
 
     @Test
+    fun `corrections sauvegardées, puis ajoutées sans remplacer celles du téléphone`() {
+        val data = AppData(
+            tagEdits = mapOf(1L to TagEdit(title = "Intro corrigée", cover = "local.img"), 3L to TagEdit(year = 1999)),
+        )
+        val json = PlaylistBackup.serialize(data, library, extras = PlaylistBackup.Extras(coverImages = mapOf(1L to "images/a.img")))
+        val imported = PlaylistBackup.parse(json, library)
+        assertEquals(
+            mapOf(1L to TagEdit(title = "Intro corrigée", cover = "images/a.img"), 3L to TagEdit(year = 1999)),
+            imported.tagEdits,
+        )
+        assertEquals(setOf("images/a.img"), PlaylistBackup.neededImages(AppData(), imported))
+
+        val here = AppData(tagEdits = mapOf(3L to TagEdit(genre = "Jazz")))
+        val merged = PlaylistBackup.mergeImages(here, imported, mapOf("images/a.img" to "copie.img"))
+        assertEquals(
+            mapOf(1L to TagEdit(title = "Intro corrigée", cover = "copie.img"), 3L to TagEdit(genre = "Jazz")),
+            merged.tagEdits,
+        )
+    }
+
+    @Test
     fun `un morceau absent de la bibliothèque n'est pas écrit dans la sauvegarde`() {
         val data = AppData(favorites = setOf(1, 99))
 

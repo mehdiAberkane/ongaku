@@ -34,6 +34,8 @@ object PlaylistBackup {
         val playerImage: String? = null,
         val widgetImage: String? = null,
         val trackImages: Map<Long, String> = emptyMap(),
+        /** Pochettes corrigées ([TagEdit.cover]) : chemin dans l'archive. */
+        val coverImages: Map<Long, String> = emptyMap(),
     )
 
     data class Imported(
@@ -53,6 +55,8 @@ object PlaylistBackup {
         val widgetImage: String? = null,
         /** Image de fond par morceau de ce téléphone : chemin dans l'archive. */
         val trackImages: Map<Long, String> = emptyMap(),
+        /** Corrections par morceau de ce téléphone ; [TagEdit.cover] y est un chemin dans l'archive. */
+        val tagEdits: Map<Long, TagEdit> = emptyMap(),
     )
 
     fun serialize(
@@ -112,6 +116,25 @@ object PlaylistBackup {
                         "tracks",
                         JSONArray(extras.trackImages.mapNotNull { (id, path) -> byId[id]?.let { toRef(it).put("path", path) } }),
                     ),
+            )
+            // Les morceaux y sont décrits par les tags de leurs fichiers ([tracks] sans corrections).
+            .put(
+                "tagEdits",
+                JSONArray(
+                    data.tagEdits.mapNotNull { (id, edit) ->
+                        val track = byId[id] ?: return@mapNotNull null
+                        val fields = JSONObject().apply {
+                            edit.title?.let { put("title", it) }
+                            edit.artist?.let { put("artist", it) }
+                            edit.albumArtist?.let { put("albumArtist", it) }
+                            edit.album?.let { put("album", it) }
+                            edit.genre?.let { put("genre", it) }
+                            edit.year?.let { put("year", it) }
+                            extras.coverImages[id]?.let { put("cover", it) }
+                        }
+                        toRef(track).put("edit", fields)
+                    },
+                ),
             )
             .toString(2)
     }
@@ -234,9 +257,30 @@ object PlaylistBackup {
                 }
             }
         }.orEmpty()
+        // Absentes des sauvegardes d'avant les corrections.
+        val tagEdits = root.optJSONArray("tagEdits")?.let { array ->
+            buildMap {
+                for (index in 0 until array.length()) {
+                    val entry = array.getJSONObject(index)
+                    val track = trackOf(entry) ?: continue
+                    val fields = entry.optJSONObject("edit") ?: continue
+                    fun text(key: String) = if (fields.has(key)) fields.getString(key) else null
+                    val edit = TagEdit(
+                        title = text("title"),
+                        artist = text("artist"),
+                        albumArtist = text("albumArtist"),
+                        album = text("album"),
+                        genre = text("genre"),
+                        year = fields.optInt("year").takeIf { it in 1..9999 },
+                        cover = text("cover")?.takeIf { BackupArchive.isSafeImagePath(it) },
+                    )
+                    if (!edit.isEmpty) put(track.id, edit)
+                }
+            }
+        }.orEmpty()
         return Imported(
             favorites, playlists, missing, ruleLists, history, days,
-            playCounts, settings, imagePath("app"), imagePath("player"), imagePath("widget"), trackImages,
+            playCounts, settings, imagePath("app"), imagePath("player"), imagePath("widget"), trackImages, tagEdits,
         )
     }
 
@@ -278,13 +322,22 @@ object PlaylistBackup {
         if (data.playerBackground == null) imported.playerImage?.let(::add)
         if (data.widgetBackground == null) imported.widgetImage?.let(::add)
         imported.trackImages.forEach { (id, path) -> if (id !in data.trackBackgrounds) add(path) }
+        imported.tagEdits.forEach { (id, edit) -> if (id !in data.tagEdits) edit.cover?.let(::add) }
     }
 
     private fun mergeImagesInto(data: AppData, imported: Imported, saved: Map<String, String>): AppData {
         fun pick(current: String?, path: String?) = current ?: path?.let(saved::get)
         val tracks = data.trackBackgrounds.toMutableMap()
         imported.trackImages.forEach { (id, path) -> if (id !in tracks) saved[path]?.let { tracks[id] = it } }
+        // Corrections : seulement pour les morceaux qui n'en ont pas déjà sur ce téléphone.
+        val edits = data.tagEdits.toMutableMap()
+        imported.tagEdits.forEach { (id, edit) ->
+            if (id in edits) return@forEach
+            val withCover = edit.copy(cover = edit.cover?.let(saved::get))
+            if (!withCover.isEmpty) edits[id] = withCover
+        }
         return data.copy(
+            tagEdits = edits,
             appBackground = pick(data.appBackground, imported.appImage),
             playerBackground = pick(data.playerBackground, imported.playerImage),
             widgetBackground = pick(data.widgetBackground, imported.widgetImage),

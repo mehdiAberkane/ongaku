@@ -32,6 +32,7 @@ class LibraryIdentityTest {
                 favorites = setOf(1, 2),
                 playlists = listOf(Playlist("p", "Route", listOf(3, 1))),
                 trackBackgrounds = mapOf(2L to "fond.img"),
+                tagEdits = mapOf(3L to TagEdit(title = "Charlie corrigé")),
             ),
         )
         counts.increment(1, nowMs = 1_000)
@@ -62,6 +63,7 @@ class LibraryIdentityTest {
         assertEquals(setOf(20L, 30L), data.favorites)
         assertEquals(listOf(1L, 20L), data.playlists.single().trackIds)
         assertEquals(mapOf(30L to "fond.img"), data.trackBackgrounds)
+        assertEquals(mapOf(1L to TagEdit(title = "Charlie corrigé")), data.tagEdits)
         assertEquals(mapOf(20L to 2, 1L to 1), counts.all())
         assertEquals(mapOf(20L to 2_000L, 1L to 3_000L), counts.lastPlayed())
         assertEquals(listOf(30L), ListeningHistory.get(context).plays.value.map { it.trackId })

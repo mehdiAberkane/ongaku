@@ -26,6 +26,7 @@ class AppDataStoreTest {
         playerBackground = null,
         trackBackgrounds = mapOf(5L to "cinq.img"),
         widgetBackground = "widget.img",
+        tagEdits = mapOf(7L to TagEdit(title = "Titre corrigé", year = 1999, cover = "p.img"), 5L to TagEdit(genre = "Jazz")),
     )
 
     @Before

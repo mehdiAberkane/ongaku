@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -69,6 +70,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             filterStore.state.collect {
                 if (_state.value.loaded) _state.value = loadedState(_state.value.allTracks)
             }
+        }
+        // Une correction d'informations enregistrée (ou importée) : la bibliothèque affichée suit.
+        viewModelScope.launch {
+            LibraryCache.editsGeneration.drop(1).collect { if (_state.value.loaded) load() }
         }
         application.contentResolver.registerContentObserver(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -304,6 +309,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Retire de la file le morceau à cette position de la file (pas de l'ordre de lecture). */
     fun removeFromQueue(index: Int) {
         controller?.takeIf { index in 0 until it.mediaItemCount }?.removeMediaItem(index)
+    }
+
+    /**
+     * Informations corrigées : les éléments de la file pour ce morceau sont remplacés par la nouvelle
+     * version (même fichier : la lecture continue sans coupure).
+     */
+    fun updateMetadata(track: Track) {
+        val player = controller ?: return
+        val id = track.id.toString()
+        for (index in 0 until player.mediaItemCount) {
+            if (player.getMediaItemAt(index).mediaId == id) player.replaceMediaItem(index, track.toMediaItem())
+        }
     }
 
     /** Retire de la file les morceaux mis à la corbeille ; le morceau en cours laisse place au suivant. */
