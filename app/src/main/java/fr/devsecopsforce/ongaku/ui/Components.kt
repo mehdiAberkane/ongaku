@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
@@ -275,6 +276,12 @@ internal fun TrackMenuButton(trackId: Long, actions: TrackActions, queueEntries:
                 MenuEntry(stringResource(R.string.menu_remove_from_playlist), Icons.Rounded.Delete) {
                     open = false
                     remove(trackId)
+                }
+            }
+            actions.editTags?.let { edit ->
+                MenuEntry(stringResource(R.string.menu_edit_tags), Icons.Rounded.Edit) {
+                    open = false
+                    edit(trackId)
                 }
             }
             MenuEntry(stringResource(R.string.menu_pick_background), Icons.Rounded.Image) {

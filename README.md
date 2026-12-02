@@ -17,6 +17,9 @@ publicité, et pas d'accès à Internet : l'application ne demande pas cette per
 - **Mettre un fichier à la corbeille** (Android 11 et plus) : depuis le menu d'un morceau ou une
   sélection. Android demande la confirmation et garde le fichier 30 jours dans sa corbeille ; le
   morceau quitte les favoris, les listes et la file.
+- **Modifier les informations** : titre, artiste, artiste de l'album, album, genre, année et
+  pochette, corrigés depuis le menu d'un morceau. Les corrections restent dans Ongaku (le fichier
+  n'est pas modifié) et entrent dans la sauvegarde ; un bouton revient aux tags du fichier.
 - **Lecture** : file d'attente, lecture aléatoire, répétition, fondu enchaîné réglable, pause quand
   les écouteurs sont débranchés, reprise de la dernière file au redémarrage.
 - **Gestes** : balayer la pochette pour changer de morceau ou vers le bas pour fermer l'écran de

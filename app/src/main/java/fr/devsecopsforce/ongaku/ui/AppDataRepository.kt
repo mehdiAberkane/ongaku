@@ -11,6 +11,7 @@ import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.ImportLimits
 import fr.devsecopsforce.ongaku.data.M3u
 import fr.devsecopsforce.ongaku.data.withoutTracks
+import fr.devsecopsforce.ongaku.data.TagEdit
 import android.provider.OpenableColumns
 import java.io.OutputStream
 import java.time.LocalDateTime
@@ -237,10 +238,11 @@ class AppDataRepository private constructor(private val app: Application) {
     fun exportBackup(target: Uri, tracks: List<Track>) {
         scope.launch {
             loading.join()
+            val raw = fileTags(tracks)
             try {
                 val output = app.contentResolver.openOutputStream(target)
                     ?: throw IOException("destination inaccessible")
-                output.use { writeBackup(it, tracks) }
+                output.use { writeBackup(it, raw) }
                 toast(R.string.backup_exported)
             } catch (e: IOException) {
                 toast(R.string.backup_export_failed)
@@ -261,6 +263,53 @@ class AppDataRepository private constructor(private val app: Application) {
             PlayCounts(app).forget(ids)
             ListeningHistory.get(app).forget(ids)
             withContext(Dispatchers.Main) { then() }
+        }
+    }
+
+    /**
+     * Enregistre les corrections du morceau [trackId] ([edit] vide : retour aux tags du fichier).
+     * [newCover] : image choisie, copiée comme une image de fond ; [TagEdit.cover] de [edit] garde
+     * sinon la pochette déjà choisie, ou null pour revenir à celle du fichier. [then] reçoit, sur le
+     * fil principal, le morceau tel qu'il s'affiche désormais.
+     */
+    fun saveTagEdit(trackId: Long, edit: TagEdit, newCover: Uri?, then: (Track?) -> Unit) {
+        scope.launch {
+            loading.join()
+            var cover = edit.cover
+            if (newCover != null) {
+                val name = "${UUID.randomUUID()}.img"
+                cover = try {
+                    val bytes = BackgroundImage.prepare(app, newCover)
+                    if (bytes == null) {
+                        toast(R.string.background_not_image)
+                        edit.cover
+                    } else {
+                        backgroundsDir.mkdirs()
+                        SafeFile.write(File(backgroundsDir, name), bytes)
+                        name
+                    }
+                } catch (e: IOException) {
+                    toast(R.string.background_copy_failed)
+                    edit.cover
+                } catch (e: SecurityException) {
+                    toast(R.string.background_read_failed)
+                    edit.cover
+                } catch (e: OutOfMemoryError) {
+                    toast(R.string.background_too_large)
+                    edit.cover
+                }
+            }
+            val final = edit.copy(cover = cover)
+            var previousCover: String? = null
+            applyChange { data ->
+                previousCover = data.tagEdits[trackId]?.cover
+                data.copy(tagEdits = if (final.isEmpty) data.tagEdits - trackId else data.tagEdits + (trackId to final))
+            }
+            if (previousCover != null && previousCover != cover) backgroundFile(previousCover)?.delete()
+            LibraryCache.editsChanged()
+            val shown = runCatching { LibraryCache.tracks(app).firstOrNull { it.id == trackId } }.getOrNull()
+            WidgetDisplay.render(app)
+            withContext(Dispatchers.Main) { then(shown) }
         }
     }
 
@@ -373,7 +422,7 @@ class AppDataRepository private constructor(private val app: Application) {
         }
         val resolver = app.contentResolver
         try {
-            val tracks = LibraryCache.tracks(app)
+            val tracks = LibraryCache.rawTracks(app)
             val dir = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
             val name = AutoBackupRules.fileName(LocalDateTime.now())
             val document = DocumentsContract.createDocument(resolver, dir, "application/zip", name)
@@ -407,6 +456,18 @@ class AppDataRepository private constructor(private val app: Application) {
     }
 
     /** Archive complète : listes, écoutes, réglages et images de fond. */
+    /**
+     * Les morceaux avec les tags de leurs fichiers : la sauvegarde les décrit ainsi, pour les retrouver
+     * sur un autre téléphone, où les corrections s'appliquent ensuite par-dessus.
+     */
+    private suspend fun fileTags(fallback: List<Track>): List<Track> =
+        try {
+            LibraryCache.rawTracks(app)
+        } catch (e: SecurityException) {
+            fallback
+        }
+
+    /** [tracks] : avec les tags de leurs fichiers, voir [fileTags]. */
     private fun writeBackup(output: OutputStream, tracks: List<Track>) {
         val data = _state.value
         val history = ListeningHistory.get(app)
@@ -428,6 +489,7 @@ class AppDataRepository private constructor(private val app: Application) {
             playerImage = image(data.playerBackground),
             widgetImage = image(data.widgetBackground),
             trackImages = data.trackBackgrounds.mapNotNull { (id, name) -> image(name)?.let { id to it } }.toMap(),
+            coverImages = data.tagEdits.mapNotNull { (id, edit) -> image(edit.cover)?.let { id to it } }.toMap(),
         )
         val json = PlaylistBackup.serialize(data, tracks, history.plays.value, history.days.value, extras)
         BackupArchive.write(output, json, images)
@@ -436,12 +498,13 @@ class AppDataRepository private constructor(private val app: Application) {
     /** Fusionne la sauvegarde avec l'existant : un import n'efface jamais rien. */
     fun importBackup(source: Uri, tracks: List<Track>) {
         scope.launch {
+            val raw = fileTags(tracks)
             val contents: BackupArchive.Contents
             val imported = try {
                 val input = app.contentResolver.openInputStream(source)
                     ?: throw IOException("fichier illisible")
                 contents = input.use { BackupArchive.read(it) }
-                PlaylistBackup.parse(contents.json, tracks)
+                PlaylistBackup.parse(contents.json, raw)
             } catch (e: BackupArchive.TooLargeException) {
                 toast(R.string.backup_too_large)
                 return@launch
@@ -474,6 +537,7 @@ class AppDataRepository private constructor(private val app: Application) {
                 val merged = PlaylistBackup.merge(data, imported) { UUID.randomUUID().toString() }
                 PlaylistBackup.mergeImages(merged, imported, saved)
             }
+            if (imported.tagEdits.isNotEmpty()) LibraryCache.editsChanged()
             ListeningHistory.get(app).merge(imported.history, imported.listeningDays)
             PlayCounts(app).mergeMax(imported.playCounts)
             restoreSettings(imported.settings)

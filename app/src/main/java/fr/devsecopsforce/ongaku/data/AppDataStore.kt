@@ -32,6 +32,8 @@ data class AppData(
     val widgetBackground: String? = null,
     /** Listes par règle ; champ facultatif, absent des fichiers d'avant. */
     val ruleLists: List<RuleList> = emptyList(),
+    /** Corrections des informations par morceau ([TagEdit]) ; champ facultatif, absent des fichiers d'avant. */
+    val tagEdits: Map<Long, TagEdit> = emptyMap(),
 )
 
 /**
@@ -156,6 +158,10 @@ class AppDataStore(context: Context) {
                     data.trackBackgrounds.forEach { (id, name) -> put(id.toString(), name) }
                 },
             )
+            .put(
+                "tagEdits",
+                JSONObject().apply { data.tagEdits.forEach { (id, edit) -> put(id.toString(), tagEditJson(edit)) } },
+            )
             .toString()
     }
 
@@ -197,6 +203,15 @@ class AppDataStore(context: Context) {
         val ruleLists = json.optArray("ruleLists")?.let { array ->
             List(array.length()) { index -> parseRuleList(array.getJSONObject(index)) }
         } ?: emptyList()
+        val tagEdits = if (json.has("tagEdits") && !json.isNull("tagEdits")) {
+            val objects = json.getJSONObject("tagEdits")
+            objects.keys().asSequence().associate { key ->
+                (key.toLongOrNull() ?: throw JSONException("identifiant illisible : $key")) to
+                    parseTagEdit(objects.getJSONObject(key))
+            }
+        } else {
+            emptyMap()
+        }
         val data = AppData(
             favorites = favorites,
             playlists = playlists,
@@ -205,6 +220,7 @@ class AppDataStore(context: Context) {
             trackBackgrounds = backgrounds,
             widgetBackground = json.optStringStrict("widgetBackground"),
             ruleLists = ruleLists,
+            tagEdits = tagEdits,
         )
         val unknown = JSONObject()
         json.keys().forEach { key -> if (key !in KNOWN_FIELDS) unknown.put(key, json.get(key)) }
@@ -231,6 +247,27 @@ class AppDataStore(context: Context) {
         .put("minSeconds", list.minSeconds)
         .put("maxSeconds", list.maxSeconds)
         .put("folder", list.folder)
+
+    /** Seuls les champs corrigés sont écrits. */
+    private fun tagEditJson(edit: TagEdit) = JSONObject().apply {
+        edit.title?.let { put("title", it) }
+        edit.artist?.let { put("artist", it) }
+        edit.albumArtist?.let { put("albumArtist", it) }
+        edit.album?.let { put("album", it) }
+        edit.genre?.let { put("genre", it) }
+        edit.year?.let { put("year", it) }
+        edit.cover?.let { put("cover", it) }
+    }
+
+    private fun parseTagEdit(json: JSONObject) = TagEdit(
+        title = json.optStringStrict("title"),
+        artist = json.optStringStrict("artist"),
+        albumArtist = json.optStringStrict("albumArtist"),
+        album = json.optStringStrict("album"),
+        genre = json.optStringStrict("genre"),
+        year = json.optIntStrict("year").takeIf { it != 0 },
+        cover = json.optStringStrict("cover"),
+    )
 
     /** Chaque condition est facultative ; présente, elle doit avoir le bon type. */
     private fun parseRuleList(json: JSONObject) = RuleList(
@@ -275,7 +312,7 @@ class AppDataStore(context: Context) {
         const val MAX_CORRUPT_COPIES = 5
         private val KNOWN_FIELDS = setOf(
             "version", "favorites", "playlists", "appBackground", "playerBackground", "trackBackgrounds",
-            "widgetBackground", "ruleLists",
+            "widgetBackground", "ruleLists", "tagEdits",
         )
 
         /**

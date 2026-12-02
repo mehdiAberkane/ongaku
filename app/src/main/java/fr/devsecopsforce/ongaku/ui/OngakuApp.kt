@@ -117,6 +117,8 @@ internal data class TrackActions(
     val removeFromPlaylist: ((Long) -> Unit)? = null,
     /** Mettre le fichier à la corbeille d'Android ; null où ce n'est pas proposé (verrouillage, Android 10 et avant). */
     val trashFile: ((Long) -> Unit)? = null,
+    /** Ouvrir « Modifier les informations » ; null par-dessus le verrouillage. */
+    val editTags: ((Long) -> Unit)? = null,
 ) {
     companion object {
         /** Écran du verrouillage : seul le favori agit, les autres actions n'y sont pas proposées. */
@@ -213,6 +215,7 @@ fun OngakuApp(
     var m3uReport by remember { mutableStateOf<M3uImportResult?>(null) }
     // Corbeille : Android demande lui-même la confirmation ; rien n'est touché sans elle.
     var trashing by rememberSaveable { mutableStateOf<LongArray?>(null) }
+    var editingTags by rememberSaveable { mutableStateOf<Long?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val ids = trashing?.toSet().orEmpty()
         trashing = null
@@ -323,6 +326,7 @@ fun OngakuApp(
             playNext = { id -> allTracksById[id]?.let { enqueue(listOf(it), true) } },
             addToQueue = { id -> allTracksById[id]?.let { enqueue(listOf(it), false) } },
             trashFile = trashTracks?.let { trash -> { id: Long -> trash(listOf(id)) } },
+            editTags = { editingTags = it },
         )
     }
 
@@ -805,6 +809,18 @@ fun OngakuApp(
     }
 
     m3uReport?.let { report -> M3uReportDialog(report) { m3uReport = null } }
+
+    editingTags?.let { id ->
+        TagEditDialog(
+            trackId = id,
+            edit = data.tagEdits[id],
+            onSave = { edit, cover ->
+                editingTags = null
+                appData.saveTagEdit(id, edit, cover) { shown -> shown?.let(playerViewModel::updateMetadata) }
+            },
+            onDismiss = { editingTags = null },
+        )
+    }
 
     renamingPlaylist?.let { playlist ->
         NameDialog(

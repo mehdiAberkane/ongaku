@@ -523,4 +523,19 @@
         <item quantity="one">%d fichier mis à la corbeille d\'Android (récupérable pendant 30 jours).</item>
         <item quantity="many">%d fichiers mis à la corbeille d\'Android (récupérables pendant 30 jours).</item>
         <item quantity="other">%d fichiers mis à la corbeille d\'Android (récupérables pendant 30 jours).</item>
-    </plurals></resources>
+    </plurals>    <!-- Corrections des informations -->
+    <string name="menu_edit_tags">Modifier les informations</string>
+    <string name="tags_title">Modifier les informations</string>
+    <string name="tags_note">Les corrections restent dans Ongaku : le fichier n\'est pas modifié, et les autres applications voient toujours ses tags. Un champ vidé reprend la valeur du fichier.</string>
+    <string name="tags_cover_choose">Choisir une pochette</string>
+    <string name="tags_cover_file">Pochette du fichier</string>
+    <string name="tags_field_title">Titre</string>
+    <string name="tags_field_artist">Artiste</string>
+    <string name="tags_field_album_artist">Artiste de l\'album</string>
+    <string name="tags_field_album">Album</string>
+    <string name="tags_field_genre">Genre</string>
+    <string name="tags_field_year">Année</string>
+    <string name="tags_file_value">Fichier : %1$s</string>
+    <string name="tags_file_empty">Fichier : vide</string>
+    <string name="tags_reset">Revenir aux tags du fichier</string>
+    <string name="tags_save">Enregistrer</string></resources>
