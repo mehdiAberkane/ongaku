@@ -14,6 +14,9 @@ publicité, et pas d'accès à Internet : l'application ne demande pas cette per
   parcourir vite les longues listes.
 - **Sélection multiple** : appui long sur un morceau, puis lire la sélection, la mettre en favoris,
   l'ajouter à la file ou à une liste.
+- **Mettre un fichier à la corbeille** (Android 11 et plus) : depuis le menu d'un morceau ou une
+  sélection. Android demande la confirmation et garde le fichier 30 jours dans sa corbeille ; le
+  morceau quitte les favoris, les listes et la file.
 - **Lecture** : file d'attente, lecture aléatoire, répétition, fondu enchaîné réglable, pause quand
   les écouteurs sont débranchés, reprise de la dernière file au redémarrage.
 - **Gestes** : balayer la pochette pour changer de morceau ou vers le bas pour fermer l'écran de
@@ -59,7 +62,8 @@ publicité, et pas d'accès à Internet : l'application ne demande pas cette per
   (éventuellement synchronisé par une autre application) ; les N dernières sont gardées.
 
 Les playlists, favoris et réglages restent dans le stockage privé de l'application : Ongaku n'écrit
-jamais dans les fichiers audio.
+jamais dans les fichiers audio. La seule exception est la mise à la corbeille, que vous demandez
+et qu'Android vous fait confirmer.
 
 ## Prérequis
 

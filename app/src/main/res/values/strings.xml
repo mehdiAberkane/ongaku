@@ -516,4 +516,11 @@
     <string name="player_seek_back">−10 s</string>
     <string name="player_seek_forward">+10 s</string>
     <string name="settings_player_gestures">Gestes sur l\'écran de lecture</string>
-    <string name="settings_player_gestures_note">Balayer la pochette vers la gauche ou la droite change de morceau, vers le bas ferme l\'écran de lecture ; deux appuis sur le bord gauche ou droit reculent ou avancent de 10 secondes. Sur le mini-lecteur, balayer change de morceau.</string></resources>
+    <string name="settings_player_gestures_note">Balayer la pochette vers la gauche ou la droite change de morceau, vers le bas ferme l\'écran de lecture ; deux appuis sur le bord gauche ou droit reculent ou avancent de 10 secondes. Sur le mini-lecteur, balayer change de morceau.</string>    <!-- Corbeille d'Android -->
+    <string name="menu_trash_file">Mettre le fichier à la corbeille</string>
+    <string name="menu_trash_files">Mettre les fichiers à la corbeille</string>
+    <plurals name="trash_done">
+        <item quantity="one">%d fichier mis à la corbeille d\'Android (récupérable pendant 30 jours).</item>
+        <item quantity="many">%d fichiers mis à la corbeille d\'Android (récupérables pendant 30 jours).</item>
+        <item quantity="other">%d fichiers mis à la corbeille d\'Android (récupérables pendant 30 jours).</item>
+    </plurals></resources>

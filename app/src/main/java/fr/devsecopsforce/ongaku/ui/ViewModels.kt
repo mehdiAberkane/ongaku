@@ -306,6 +306,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         controller?.takeIf { index in 0 until it.mediaItemCount }?.removeMediaItem(index)
     }
 
+    /** Retire de la file les morceaux mis à la corbeille ; le morceau en cours laisse place au suivant. */
+    fun removeTracks(ids: Set<Long>) {
+        val player = controller ?: return
+        for (index in player.mediaItemCount - 1 downTo 0) {
+            if (player.getMediaItemAt(index).mediaId.toLongOrNull() in ids) player.removeMediaItem(index)
+        }
+    }
+
     /** Déplace un morceau dans l'ordre de lecture, de la position [from] à [to]. */
     fun moveInQueue(from: Int, to: Int) {
         val player = controller ?: return

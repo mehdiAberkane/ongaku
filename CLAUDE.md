@@ -20,7 +20,7 @@ Déplacer une carte : modifier `columnId`, `order` et `updatedAt` dans son fichi
 
 ## Principes de l'application
 
-- **Lecture seule sur la musique** : Ongaku ne modifie, ne déplace et ne supprime jamais un fichier audio. Playlists, favoris et réglages restent dans le stockage privé de l'application.
+- **Lecture seule sur la musique** : Ongaku ne modifie, ne déplace et ne supprime jamais un fichier audio de lui-même. Seule exception (2026-12-02, choix de l'utilisateur) : la mise à la corbeille d'Android demandée par l'utilisateur, toujours par `MediaStore.createTrashRequest`, qui la fait confirmer par le système et garde le fichier 30 jours. Jamais de suppression définitive ni de permission d'écriture permanente. Playlists, favoris et réglages restent dans le stockage privé de l'application.
 - **Identifiants de morceaux** : Android peut les redistribuer. Tout nouvel endroit qui enregistre un identifiant de morceau doit être recalé par `LibraryIdentity` (ajouter ses identifiants à `referenced` et leur appliquer `remap`), avec un test dans `LibraryIdentityTest`. Un identifiant négatif désigne un morceau introuvable gardé de côté.
 - **Écriture de fichiers** : passer par `SafeFile.write` (tout-ou-rien), pas par `AtomicFile`.
 - **Format de `ongaku.json`** : un nouveau champ est facultatif à la lecture (valeur par défaut s'il manque). Un changement de structure augmente `AppDataStore.VERSION` et ajoute son étape dans `migrate`, avec un test qui relit un fichier de l'ancienne version.

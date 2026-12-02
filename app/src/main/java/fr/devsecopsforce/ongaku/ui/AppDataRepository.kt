@@ -10,6 +10,7 @@ import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.ImportLimits
 import fr.devsecopsforce.ongaku.data.M3u
+import fr.devsecopsforce.ongaku.data.withoutTracks
 import android.provider.OpenableColumns
 import java.io.OutputStream
 import java.time.LocalDateTime
@@ -246,6 +247,20 @@ class AppDataRepository private constructor(private val app: Application) {
             } catch (e: SecurityException) {
                 toast(R.string.backup_export_failed)
             }
+        }
+    }
+
+    /**
+     * Morceaux mis à la corbeille d'Android : retirés des favoris, des listes, des images, des
+     * compteurs et de l'historique (qui garde leurs écoutes par leurs tags). [then] est appelé sur le
+     * fil principal une fois tout enregistré.
+     */
+    fun forgetTracks(ids: Set<Long>, then: () -> Unit) {
+        scope.launch {
+            applyChange { it.withoutTracks(ids) }
+            PlayCounts(app).forget(ids)
+            ListeningHistory.get(app).forget(ids)
+            withContext(Dispatchers.Main) { then() }
         }
     }
 

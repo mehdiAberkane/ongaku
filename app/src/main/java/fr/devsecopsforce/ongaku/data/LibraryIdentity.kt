@@ -32,6 +32,19 @@ object LibraryIdentity {
 
     data class Report(val recovered: Int, val missing: Int)
 
+    /**
+     * Morceaux que l'utilisateur met à la corbeille depuis Ongaku : leur disparition est voulue, ils ne
+     * sont pas gardés de côté comme introuvables, même si la bibliothèque est relue avant que les
+     * listes en soient nettoyées. Sous [AppDataStore.lock].
+     */
+    private val trashed = HashSet<Long>()
+
+    /** À appeler avant la demande de mise à la corbeille. */
+    fun ignore(ids: Set<Long>): Unit = synchronized(AppDataStore.lock) { trashed += ids }
+
+    /** Mise à la corbeille refusée : ces morceaux redeviennent suivis. */
+    fun unignore(ids: Set<Long>): Unit = synchronized(AppDataStore.lock) { trashed -= ids }
+
     private val _pendingReport = MutableStateFlow<Report?>(null)
 
     /** Dernière correction, pas encore montrée à l'utilisateur ; voir [reportShown]. */
@@ -55,7 +68,7 @@ object LibraryIdentity {
         val queue = resume.getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
             .split(',').mapNotNull { it.toLongOrNull() }
         val current = resume.getString(PlaybackStateKeeper.KEY_CURRENT, null)?.toLongOrNull()
-        val referenced = data.referencedIds() + counts.referencedIds() + history.referencedIds() + queue + listOfNotNull(current)
+        val referenced = data.referencedIds() + counts.referencedIds() + history.referencedIds() + queue + listOfNotNull(current) - trashed
 
         val result = TrackIdentity.reconcile(previous, library, referenced)
 
@@ -129,6 +142,7 @@ object LibraryIdentity {
     /** Pour les tests : oublie l'empreinte gardée en mémoire. */
     internal fun resetForTests() {
         cached = null
+        synchronized(AppDataStore.lock) { trashed.clear() }
         _generation.value = 0
         _pendingReport.value = null
     }

@@ -88,6 +88,42 @@ class LibraryIdentityTest {
     }
 
     @Test
+    fun `un fichier mis à la corbeille depuis Ongaku n'est pas gardé comme introuvable`() {
+        LibraryIdentity.ignore(setOf(1))
+        // Bibliothèque relue avant le nettoyage des listes : rien n'est renuméroté ni signalé.
+        LibraryIdentity.check(context, listOf(b, c))
+        assertEquals(setOf(1L, 2L), store.load().favorites)
+        assertNull(LibraryIdentity.pendingReport.value)
+
+        // Nettoyage fait : plus rien ne le désigne, et la relecture suivante reste calme.
+        store.save(store.load().withoutTracks(setOf(1)))
+        counts.forget(setOf(1))
+        LibraryIdentity.check(context, listOf(b, c))
+        assertEquals(setOf(2L), store.load().favorites)
+        assertEquals(listOf(3L), store.load().playlists.single().trackIds)
+        assertEquals(mapOf(3L to 1), counts.all())
+        assertEquals(mapOf(3L to 3_000L), counts.lastPlayed())
+        assertNull(LibraryIdentity.pendingReport.value)
+    }
+
+    @Test
+    fun `corbeille refusée, le morceau est de nouveau suivi`() {
+        LibraryIdentity.ignore(setOf(1))
+        LibraryIdentity.unignore(setOf(1))
+        LibraryIdentity.check(context, listOf(b, c))
+        assertEquals(setOf(-1L, 2L), store.load().favorites)
+    }
+
+    @Test
+    fun `les écoutes d'un morceau mis à la corbeille restent, sans désigner de fichier`() {
+        val history = ListeningHistory.get(context)
+        history.forget(setOf(2))
+        assertEquals(listOf(0L), history.plays.value.map { it.trackId })
+        assertEquals(listOf("Bravo"), history.plays.value.map { it.title })
+        assertEquals(emptySet<Long>(), history.referencedIds())
+    }
+
+    @Test
     fun `une bibliothèque vide au démarrage ne touche à rien`() {
         LibraryIdentity.check(context, emptyList())
 
