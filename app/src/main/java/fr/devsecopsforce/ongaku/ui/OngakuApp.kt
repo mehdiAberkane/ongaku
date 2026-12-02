@@ -489,6 +489,7 @@ fun OngakuApp(
                                     onOpen = { playerOpen = true },
                                     onPlayPause = playerViewModel::togglePlayPause,
                                     onNext = playerViewModel::next,
+                                    onPrevious = playerViewModel::previous,
                                 )
                             }
                         },

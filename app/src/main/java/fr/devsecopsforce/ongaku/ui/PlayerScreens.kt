@@ -5,6 +5,9 @@ package fr.devsecopsforce.ongaku.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -69,6 +72,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
+import fr.devsecopsforce.ongaku.data.PlayerGestures
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -123,12 +129,29 @@ internal fun MiniPlayer(
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onPrevious: () -> Unit,
 ) {
     val metadata = player.current?.mediaMetadata
-    Surface(tonalElevation = 3.dp) {
+    // Balayer le mini-lecteur change de morceau : vers la gauche le suivant, vers la droite le précédent.
+    val gestures = rememberPlayerGestures()
+    var dragX by remember { mutableFloatStateOf(0f) }
+    val shownX by animateFloatAsState(dragX, if (dragX == 0f) spring() else snap(), label = "mini")
+    val swipe by rememberUpdatedState<(PlayerGestures.Swipe) -> Unit>({ if (it == PlayerGestures.Swipe.NEXT) onNext() else onPrevious() })
+    Surface(
+        tonalElevation = 3.dp,
+        modifier = Modifier.swipeGestures(
+            enabled = gestures,
+            vertical = false,
+            canClose = false,
+            threshold = 56.dp,
+            onDrag = { dragX = it.x },
+            onSwipe = { swipe(it) },
+        ),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer { translationX = shownX }
                 .clickable(onClick = onOpen)
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -181,6 +204,36 @@ internal fun FullPlayer(
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     // Paroles à la place de la pochette ; gardé à la rotation et d'un morceau à l'autre.
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
+    // Gestes sur la pochette : balayer change de morceau ou ferme, deux appuis sur un bord sautent de 10 s.
+    // Par-dessus le verrouillage, balayer vers le bas ne déverrouille pas.
+    val gestures = rememberPlayerGestures()
+    val canClose = onClose != null && !onLockScreen
+    var drag by remember { mutableStateOf(Offset.Zero) }
+    val shownX by animateFloatAsState(drag.x, if (drag == Offset.Zero) spring() else snap(), label = "coverX")
+    val shownY by animateFloatAsState(
+        if (canClose && !lyricsOpen) drag.y.coerceAtLeast(0f) else 0f,
+        if (drag == Offset.Zero) spring() else snap(),
+        label = "coverY",
+    )
+    var seekHint by remember { mutableStateOf<PlayerGestures.Side?>(null) }
+    var seekCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(seekCount) {
+        delay(700)
+        seekHint = null
+    }
+    val swipe by rememberUpdatedState<(PlayerGestures.Swipe) -> Unit>({
+        when (it) {
+            PlayerGestures.Swipe.NEXT -> viewModel.next()
+            PlayerGestures.Swipe.PREVIOUS -> viewModel.previous()
+            PlayerGestures.Swipe.CLOSE -> onClose?.invoke()
+        }
+    })
+    val seek by rememberUpdatedState<(PlayerGestures.Side) -> Unit>({ side ->
+        val progress = viewModel.progress.value
+        viewModel.seekTo(PlayerGestures.seekTarget(progress.positionMs, progress.durationMs, side))
+        seekHint = side
+        seekCount++
+    })
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -240,10 +293,46 @@ internal fun FullPlayer(
                 }
                 // Pochette au centre de l'espace libre ; rien quand le morceau n'en a pas.
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
+                        // Paroles ouvertes : seulement le balayage horizontal, pour laisser défiler et toucher les lignes.
+                        .swipeGestures(
+                            enabled = gestures,
+                            vertical = !lyricsOpen,
+                            canClose = canClose && !lyricsOpen,
+                            threshold = 72.dp,
+                            onDrag = { drag = it },
+                            onSwipe = { swipe(it) },
+                        )
+                        .seekTaps(gestures && !lyricsOpen) { seek(it) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (lyricsOpen) LyricsPanel(trackId, viewModel) else PlayerCover(metadata?.artworkUri)
+                    Box(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            translationX = shownX
+                            translationY = shownY
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (lyricsOpen) LyricsPanel(trackId, viewModel) else PlayerCover(metadata?.artworkUri)
+                    }
+                    seekHint?.let { side ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                            modifier = Modifier.align(
+                                if (side == PlayerGestures.Side.BACK) Alignment.CenterStart else Alignment.CenterEnd,
+                            ),
+                        ) {
+                            Text(
+                                stringResource(if (side == PlayerGestures.Side.BACK) R.string.player_seek_back else R.string.player_seek_forward),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
                 }
                 Text(
                     metadata?.title?.toString().orEmpty(),
