@@ -5,6 +5,9 @@ package fr.devsecopsforce.ongaku.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import android.Manifest
+import android.app.Activity
+import android.provider.MediaStore
+import androidx.activity.result.IntentSenderRequest
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
@@ -112,6 +115,8 @@ internal data class TrackActions(
     val playNext: (Long) -> Unit,
     val addToQueue: (Long) -> Unit,
     val removeFromPlaylist: ((Long) -> Unit)? = null,
+    /** Mettre le fichier à la corbeille d'Android ; null où ce n'est pas proposé (verrouillage, Android 10 et avant). */
+    val trashFile: ((Long) -> Unit)? = null,
 ) {
     companion object {
         /** Écran du verrouillage : seul le favori agit, les autres actions n'y sont pas proposées. */
@@ -206,6 +211,19 @@ fun OngakuApp(
         if (uri != null && id != null) appData.exportM3u(uri, id, library.allTracks)
     }
     var m3uReport by remember { mutableStateOf<M3uImportResult?>(null) }
+    // Corbeille : Android demande lui-même la confirmation ; rien n'est touché sans elle.
+    var trashing by rememberSaveable { mutableStateOf<LongArray?>(null) }
+    val trashLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val ids = trashing?.toSet().orEmpty()
+        trashing = null
+        if (result.resultCode == Activity.RESULT_OK && ids.isNotEmpty()) {
+            playerViewModel.removeTracks(ids)
+            appData.forgetTracks(ids) { libraryViewModel.refresh() }
+            Toast.makeText(context, resources.getQuantityString(R.plurals.trash_done, ids.size, ids.size), Toast.LENGTH_LONG).show()
+        } else {
+            LibraryIdentity.unignore(ids)
+        }
+    }
     val m3uImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) appData.importM3u(uri, library.allTracks) { m3uReport = it }
     }
@@ -227,6 +245,20 @@ fun OngakuApp(
     // Tous les morceaux du téléphone : un morceau masqué par le filtre n'est pas introuvable.
     val existingIds = remember(library.allTracks) { library.allTracks.mapTo(HashSet()) { it.id } }
     val allTracksById = remember(library.allTracks) { library.allTracks.associateBy { it.id } }
+    val trashTracks: ((List<Long>) -> Unit)? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        { ids ->
+            val tracks = ids.distinct().mapNotNull(allTracksById::get)
+            if (tracks.isNotEmpty()) {
+                val chosen = tracks.mapTo(HashSet()) { it.id }
+                LibraryIdentity.ignore(chosen)
+                trashing = chosen.toLongArray()
+                val request = MediaStore.createTrashRequest(context.contentResolver, tracks.map { it.uri }, true)
+                trashLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            }
+        }
+    } else {
+        null
+    }
     val enqueue: (List<Track>, Boolean) -> Unit = { tracks, next ->
         if (next) playerViewModel.playNext(tracks) else playerViewModel.addToQueue(tracks)
         val what = tracks.singleOrNull()?.title ?: resources.getString(R.string.queue_n_tracks, tracks.size)
@@ -290,6 +322,7 @@ fun OngakuApp(
             removeBackground = { appData.removeBackground(BackgroundTarget.Track(it)) },
             playNext = { id -> allTracksById[id]?.let { enqueue(listOf(it), true) } },
             addToQueue = { id -> allTracksById[id]?.let { enqueue(listOf(it), false) } },
+            trashFile = trashTracks?.let { trash -> { id: Long -> trash(listOf(id)) } },
         )
     }
 
@@ -406,6 +439,12 @@ fun OngakuApp(
                                             onAddToPlaylist = {
                                                 adding = selectedTracks.map { it.id }
                                                 clear()
+                                            },
+                                            onTrash = trashTracks?.let { trash ->
+                                                {
+                                                    trash(selectedTracks.map { it.id })
+                                                    clear()
+                                                }
                                             },
                                         )
                                     },

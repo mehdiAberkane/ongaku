@@ -54,6 +54,13 @@ class PlayCounts(context: Context) {
         }
     }
 
+    /** Oublie les écoutes de morceaux mis à la corbeille (voir [withoutTracks]). */
+    fun forget(ids: Set<Long>) {
+        val keys = ids.map(Long::toString)
+        if (keys.any(prefs::contains)) prefs.edit(commit = true) { keys.forEach(::remove) }
+        if (keys.any(lastPlayedPrefs::contains)) lastPlayedPrefs.edit(commit = true) { keys.forEach(::remove) }
+    }
+
     /**
      * Reporte les écoutes sur les nouveaux identifiants ; deux anciens vers un même morceau
      * additionnent leurs écoutes et gardent la plus récente.

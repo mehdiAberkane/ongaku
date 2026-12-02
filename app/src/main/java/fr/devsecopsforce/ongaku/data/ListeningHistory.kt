@@ -60,6 +60,15 @@ class ListeningHistory private constructor(context: Context) {
     }
 
     /**
+     * Morceaux mis à la corbeille : leurs écoutes restent dans les statistiques, par leurs tags, mais
+     * ne désignent plus de fichier (identifiant 0, comme un morceau introuvable à l'import).
+     */
+    fun forget(ids: Set<Long>) {
+        if (_plays.value.none { it.trackId in ids }) return
+        update { plays -> plays.map { play -> if (play.trackId in ids) play.copy(trackId = 0L) else play } }
+    }
+
+    /**
      * Ajoute une sauvegarde sans rien effacer : une écoute déjà présente (même heure, même titre)
      * n'est pas doublée ; pour un jour connu des deux côtés, le plus grand temps l'emporte (c'est le
      * même jour vu par deux sauvegardes, pas deux écoutes à additionner).

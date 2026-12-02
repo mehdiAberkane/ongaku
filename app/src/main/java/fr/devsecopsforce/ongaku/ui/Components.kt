@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
@@ -213,7 +214,13 @@ internal fun FavoriteButton(trackId: Long, actions: TrackActions) {
 
 /** Menu d'un album, d'un artiste ou d'une liste ouverts. */
 @Composable
-internal fun QueueMenuButton(onPlayNext: () -> Unit, onAddToQueue: () -> Unit, onAddToPlaylist: () -> Unit) {
+internal fun QueueMenuButton(
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    /** Sélection seulement : mettre les fichiers à la corbeille d'Android. */
+    onTrash: (() -> Unit)? = null,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -231,6 +238,12 @@ internal fun QueueMenuButton(onPlayNext: () -> Unit, onAddToQueue: () -> Unit, o
             MenuEntry(stringResource(R.string.menu_add_to_playlist), Icons.AutoMirrored.Rounded.PlaylistAdd) {
                 open = false
                 onAddToPlaylist()
+            }
+            onTrash?.let { trash ->
+                MenuEntry(stringResource(R.string.menu_trash_files), Icons.Rounded.DeleteOutline) {
+                    open = false
+                    trash()
+                }
             }
         }
     }
@@ -272,6 +285,12 @@ internal fun TrackMenuButton(trackId: Long, actions: TrackActions, queueEntries:
                 MenuEntry(stringResource(R.string.menu_remove_background), Icons.Rounded.Delete) {
                     open = false
                     actions.removeBackground(trackId)
+                }
+            }
+            actions.trashFile?.let { trash ->
+                MenuEntry(stringResource(R.string.menu_trash_file), Icons.Rounded.DeleteOutline) {
+                    open = false
+                    trash(trackId)
                 }
             }
         }
