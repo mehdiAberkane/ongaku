@@ -39,6 +39,11 @@ class PlaybackSettings(context: Context) {
         get() = prefs.getBoolean(KEY_SLEEP_FADE, true)
         set(value) = prefs.edit { putBoolean(KEY_SLEEP_FADE, value) }
 
+    /** Gestes de l'écran de lecture et du mini-lecteur (voir [PlayerGestures]). */
+    var playerGestures: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_GESTURES, true)
+        set(value) = prefs.edit { putBoolean(KEY_PLAYER_GESTURES, value) }
+
     /** Taille des listes automatiques (ajouts récents, plus écoutés…) : voir [SmartLists.SIZES]. */
     var smartListSize: Int
         get() = SmartLists.size(prefs.getInt(KEY_SMART_SIZE, SmartLists.DEFAULT_SIZE))
@@ -59,5 +64,6 @@ class PlaybackSettings(context: Context) {
         private const val KEY_MERGE_FEATURING = "merge_featuring"
         private const val KEY_SLEEP_FADE = "sleep_fade"
         private const val KEY_SMART_SIZE = "smart_list_size"
+        const val KEY_PLAYER_GESTURES = "player_gestures"
     }
 }

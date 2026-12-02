@@ -512,4 +512,8 @@
         <item quantity="many">%d adresses web ignorées (Ongaku ne lit que les fichiers du téléphone).</item>
         <item quantity="other">%d adresses web ignorées (Ongaku ne lit que les fichiers du téléphone).</item>
     </plurals>
-</resources>
+    <!-- Gestes de l'écran de lecture -->
+    <string name="player_seek_back">−10 s</string>
+    <string name="player_seek_forward">+10 s</string>
+    <string name="settings_player_gestures">Gestes sur l\'écran de lecture</string>
+    <string name="settings_player_gestures_note">Balayer la pochette vers la gauche ou la droite change de morceau, vers le bas ferme l\'écran de lecture ; deux appuis sur le bord gauche ou droit reculent ou avancent de 10 secondes. Sur le mini-lecteur, balayer change de morceau.</string></resources>
