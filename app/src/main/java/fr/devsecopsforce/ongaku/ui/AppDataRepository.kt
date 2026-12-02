@@ -11,6 +11,10 @@ import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.ImportLimits
 import fr.devsecopsforce.ongaku.data.M3u
 import fr.devsecopsforce.ongaku.data.withoutTracks
+import fr.devsecopsforce.ongaku.data.emptyTrash
+import fr.devsecopsforce.ongaku.data.purgedTrash
+import fr.devsecopsforce.ongaku.data.restorePlaylist
+import fr.devsecopsforce.ongaku.data.trashPlaylist
 import fr.devsecopsforce.ongaku.data.TagEdit
 import android.provider.OpenableColumns
 import java.io.OutputStream
@@ -103,6 +107,12 @@ class AppDataRepository private constructor(private val app: Application) {
     }
 
     init {
+        // Listes de la corbeille de plus de trente jours : effacées au démarrage.
+        scope.launch {
+            loading.join()
+            val now = System.currentTimeMillis()
+            if (_state.value.purgedTrash(now) !== _state.value) applyChange { it.purgedTrash(now) }
+        }
         // Le fichier a été corrigé par la mise à jour des identifiants : on le relit.
         scope.launch {
             LibraryIdentity.generation.collect {
@@ -213,9 +223,13 @@ class AppDataRepository private constructor(private val app: Application) {
         data.copy(ruleLists = data.ruleLists.filterNot { it.id == id })
     }
 
-    fun deletePlaylist(id: String) = mutate { data ->
-        data.copy(playlists = data.playlists.filterNot { it.id == id })
-    }
+    /** La liste part dans la corbeille, d'où [restorePlaylist] la ramène pendant trente jours. */
+    fun deletePlaylist(id: String) = mutate { data -> data.trashPlaylist(id, System.currentTimeMillis()) }
+
+    fun restorePlaylist(id: String) = mutate { data -> data.restorePlaylist(id) }
+
+    /** Effacement définitif d'une liste de la corbeille, ou de toute la corbeille si [id] est null. */
+    fun emptyPlaylistTrash(id: String? = null) = mutate { data -> data.emptyTrash(id) }
 
     /** Ajoute à la fin de la liste les morceaux qui n'y sont pas encore. */
     fun addToPlaylist(id: String, trackIds: List<Long>) = updatePlaylist(id) { playlist ->

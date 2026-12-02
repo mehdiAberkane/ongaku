@@ -76,7 +76,6 @@
     </plurals>
     <string name="playlist_new">Nouvelle liste</string>
     <string name="playlist_delete_title">Supprimer « %1$s » ?</string>
-    <string name="playlist_delete_text">Seule la liste est supprimée : tes morceaux restent sur le téléphone.</string>
 
     <!-- Fichier des listes abîmé -->
     <string name="data_notice_title">Fichier des listes abîmé</string>
@@ -538,4 +537,20 @@
     <string name="tags_file_value">Fichier : %1$s</string>
     <string name="tags_file_empty">Fichier : vide</string>
     <string name="tags_reset">Revenir aux tags du fichier</string>
-    <string name="tags_save">Enregistrer</string></resources>
+    <string name="tags_save">Enregistrer</string>    <string name="playlist_trashed">« %1$s » est dans la corbeille</string>
+    <string name="playlist_undo">Annuler</string>
+    <string name="playlist_trash_title">Listes supprimées</string>
+    <plurals name="playlist_trash_subtitle">
+        <item quantity="one">%d liste, gardée trente jours</item>
+        <item quantity="other">%d listes, gardées trente jours</item>
+    </plurals>
+    <string name="playlist_trash_note">Une liste supprimée reste ici trente jours, puis elle est effacée. Tes morceaux restent sur le téléphone.</string>
+    <plurals name="playlist_trash_days_left">
+        <item quantity="one">effacée dans %d jour</item>
+        <item quantity="other">effacée dans %d jours</item>
+    </plurals>
+    <string name="playlist_trash_restore">Remettre</string>
+    <string name="playlist_trash_empty">Vider la corbeille</string>
+    <string name="playlist_trash_empty_title">Vider la corbeille des listes ?</string>
+    <string name="playlist_trash_empty_text">Les listes supprimées seront effacées pour de bon. Tes morceaux restent sur le téléphone.</string>
+</resources>

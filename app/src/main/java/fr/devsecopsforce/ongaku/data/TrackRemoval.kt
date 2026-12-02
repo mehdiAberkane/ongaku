@@ -12,6 +12,13 @@ fun AppData.withoutTracks(ids: Set<Long>): AppData {
         playlists = playlists.map { playlist ->
             if (playlist.trackIds.any { it in ids }) playlist.copy(trackIds = playlist.trackIds.filterNot { it in ids }) else playlist
         },
+        trashedPlaylists = trashedPlaylists.map { entry ->
+            if (entry.playlist.trackIds.any { it in ids }) {
+                entry.copy(playlist = entry.playlist.copy(trackIds = entry.playlist.trackIds.filterNot { it in ids }))
+            } else {
+                entry
+            }
+        },
         trackBackgrounds = trackBackgrounds - ids,
         tagEdits = tagEdits - ids,
     )

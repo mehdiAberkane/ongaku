@@ -27,6 +27,7 @@ class AppDataStoreTest {
         trackBackgrounds = mapOf(5L to "cinq.img"),
         widgetBackground = "widget.img",
         tagEdits = mapOf(7L to TagEdit(title = "Titre corrigé", year = 1999, cover = "p.img"), 5L to TagEdit(genre = "Jazz")),
+        trashedPlaylists = listOf(TrashedPlaylist(Playlist("p3", "Ancienne", listOf(5)), deletedAt = 1_700_000_000_000, index = 1)),
     )
 
     @Before

@@ -34,6 +34,8 @@ data class AppData(
     val ruleLists: List<RuleList> = emptyList(),
     /** Corrections des informations par morceau ([TagEdit]) ; champ facultatif, absent des fichiers d'avant. */
     val tagEdits: Map<Long, TagEdit> = emptyMap(),
+    /** Listes supprimées, gardées trente jours ([PlaylistTrash]) ; champ facultatif, absent des fichiers d'avant. */
+    val trashedPlaylists: List<TrashedPlaylist> = emptyList(),
 )
 
 /**
@@ -139,12 +141,13 @@ class AppDataStore(context: Context) {
             .put("favorites", JSONArray(data.favorites.toList()))
             .put(
                 "playlists",
+                JSONArray(data.playlists.map(::playlistJson)),
+            )
+            .put(
+                "trashedPlaylists",
                 JSONArray(
-                    data.playlists.map { playlist ->
-                        JSONObject()
-                            .put("id", playlist.id)
-                            .put("name", playlist.name)
-                            .put("tracks", JSONArray(playlist.trackIds))
+                    data.trashedPlaylists.map { entry ->
+                        playlistJson(entry.playlist).put("deletedAt", entry.deletedAt).put("index", entry.index)
                     },
                 ),
             )
@@ -182,12 +185,15 @@ class AppDataStore(context: Context) {
 
         val favorites = json.optArray("favorites")?.longs()?.toSet() ?: emptySet()
         val playlists = json.optArray("playlists")?.let { array ->
+            List(array.length()) { index -> parsePlaylist(array.getJSONObject(index)) }
+        } ?: emptyList()
+        val trashedPlaylists = json.optArray("trashedPlaylists")?.let { array ->
             List(array.length()) { index ->
-                val playlist = array.getJSONObject(index)
-                Playlist(
-                    id = playlist.optStringStrict("id") ?: UUID.randomUUID().toString(),
-                    name = playlist.optStringStrict("name") ?: "Liste sans nom",
-                    trackIds = playlist.optArray("tracks")?.longs() ?: emptyList(),
+                val entry = array.getJSONObject(index)
+                TrashedPlaylist(
+                    playlist = parsePlaylist(entry),
+                    deletedAt = entry.optLongStrict("deletedAt"),
+                    index = entry.optIntStrict("index"),
                 )
             }
         } ?: emptyList()
@@ -221,6 +227,7 @@ class AppDataStore(context: Context) {
             widgetBackground = json.optStringStrict("widgetBackground"),
             ruleLists = ruleLists,
             tagEdits = tagEdits,
+            trashedPlaylists = trashedPlaylists,
         )
         val unknown = JSONObject()
         json.keys().forEach { key -> if (key !in KNOWN_FIELDS) unknown.put(key, json.get(key)) }
@@ -237,6 +244,17 @@ class AppDataStore(context: Context) {
         // Prochaine évolution du format : ajouter ici « if (from < 2) { … } ».
         return current
     }
+
+    private fun playlistJson(playlist: Playlist) = JSONObject()
+        .put("id", playlist.id)
+        .put("name", playlist.name)
+        .put("tracks", JSONArray(playlist.trackIds))
+
+    private fun parsePlaylist(json: JSONObject) = Playlist(
+        id = json.optStringStrict("id") ?: UUID.randomUUID().toString(),
+        name = json.optStringStrict("name") ?: "Liste sans nom",
+        trackIds = json.optArray("tracks")?.longs() ?: emptyList(),
+    )
 
     private fun ruleListJson(list: RuleList) = JSONObject()
         .put("id", list.id)
@@ -284,6 +302,16 @@ class AppDataStore(context: Context) {
     private fun JSONObject.optIntStrict(key: String): Int =
         if (!has(key) || isNull(key)) 0 else get(key) as? Int ?: throw JSONException("$key n'est pas un nombre")
 
+    private fun JSONObject.optLongStrict(key: String): Long = if (!has(key) || isNull(key)) {
+        0
+    } else {
+        when (val value = get(key)) {
+            is Int -> value.toLong()
+            is Long -> value
+            else -> throw JSONException("$key n'est pas un nombre")
+        }
+    }
+
     /** Champ absent ou null : null. Présent mais d'un autre type : fichier abîmé. */
     private fun JSONObject.optArray(key: String): JSONArray? =
         if (!has(key) || isNull(key)) null else getJSONArray(key)
@@ -312,7 +340,7 @@ class AppDataStore(context: Context) {
         const val MAX_CORRUPT_COPIES = 5
         private val KNOWN_FIELDS = setOf(
             "version", "favorites", "playlists", "appBackground", "playerBackground", "trackBackgrounds",
-            "widgetBackground", "ruleLists", "tagEdits",
+            "widgetBackground", "ruleLists", "tagEdits", "trashedPlaylists",
         )
 
         /**
