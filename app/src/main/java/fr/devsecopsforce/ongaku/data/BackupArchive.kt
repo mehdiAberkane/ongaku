@@ -19,13 +19,14 @@ object BackupArchive {
     const val JSON_NAME = "ongaku.json"
     const val IMAGES_DIR = "images/"
 
-    /** Plafonds de lecture : une archive trafiquée ne peut pas saturer la mémoire du téléphone. */
+    /**
+     * Plafonds de lecture : une archive trafiquée ne peut ni saturer la mémoire ni le stockage du
+     * téléphone. Une image passe par un fichier temporaire, jamais par la mémoire en entier ; le
+     * total compte tout ce qui est décompressé, images sautées comprises.
+     */
     const val MAX_IMAGE_BYTES = 20L * 1024 * 1024
-    const val MAX_TOTAL_BYTES = 200L * 1024 * 1024
+    const val MAX_TOTAL_BYTES = 100L * 1024 * 1024
     const val MAX_ENTRIES = 5_000
-
-    /** Contenu lu : le texte de la sauvegarde et les images, par chemin dans l'archive. */
-    class Contents(val json: String, val images: Map<String, ByteArray>)
 
     /** Ce qu'il faut savoir d'une archive refusée, pour le dire à l'utilisateur. */
     class TooLargeException(message: String) : IOException(message)
@@ -46,50 +47,109 @@ object BackupArchive {
     }
 
     /**
-     * Lit une archive ou un ancien fichier JSON. Les entrées inattendues sont ignorées ; un chemin
-     * qui tenterait de sortir du dossier des images aussi.
+     * Première passe : la description seule, d'une archive ou d'un ancien fichier JSON. La lecture
+     * s'arrête dès la description trouvée (elle est écrite en premier) ; ce qui la précède est sauté
+     * sans être gardé.
      */
-    fun read(input: InputStream): Contents {
+    fun readDescription(input: InputStream): String {
         val buffered = BufferedInputStream(input)
+        if (!isZip(buffered)) {
+            val bytes = ImportLimits.readLimited(buffered, ImportLimits.MAX_BACKUP_BYTES)
+                ?: throw TooLargeException("sauvegarde JSON trop lourde")
+            return String(bytes, Charsets.UTF_8)
+        }
+        ZipInputStream(buffered).use { zip ->
+            val budget = Budget()
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                budget.entry()
+                if (!entry.isDirectory && entry.name == JSON_NAME) {
+                    val bytes = ImportLimits.readLimited(zip, ImportLimits.MAX_BACKUP_BYTES)
+                        ?: throw TooLargeException("description trop lourde")
+                    return String(bytes, Charsets.UTF_8)
+                }
+                budget.add(copyLimited(zip, null, MAX_IMAGE_BYTES))
+            }
+        }
+        throw IOException("archive sans $JSON_NAME")
+    }
+
+    /**
+     * Deuxième passe : seulement les images [wanted], une à la fois. Chacune est copiée dans un
+     * fichier temporaire de [tempDir], passé à [onImage] puis supprimé. Un élément plus lourd que
+     * [MAX_IMAGE_BYTES], ou une archive trop lourde en tout, fait refuser l'archive. Un ancien
+     * fichier JSON n'a pas d'images.
+     */
+    fun readImages(input: InputStream, wanted: Set<String>, tempDir: File, onImage: (path: String, file: File) -> Unit) {
+        val remaining = wanted.filterTo(HashSet(), ::isSafeImagePath)
+        if (remaining.isEmpty()) return
+        val buffered = BufferedInputStream(input)
+        if (!isZip(buffered)) return
+        ZipInputStream(buffered).use { zip ->
+            val budget = Budget()
+            while (remaining.isNotEmpty()) {
+                val entry = zip.nextEntry ?: break
+                budget.entry()
+                val name = entry.name
+                if (entry.isDirectory || !remaining.remove(name)) {
+                    budget.add(copyLimited(zip, null, MAX_IMAGE_BYTES))
+                    continue
+                }
+                tempDir.mkdirs()
+                val temp = File.createTempFile("import-", ".img", tempDir)
+                try {
+                    budget.add(temp.outputStream().use { copyLimited(zip, it, MAX_IMAGE_BYTES) })
+                    onImage(name, temp)
+                } finally {
+                    temp.delete()
+                }
+            }
+        }
+    }
+
+    /**
+     * Nombre d'éléments et octets décompressés : au-delà des plafonds, l'archive est refusée. Un
+     * élément plus lourd qu'une image permise aussi : le reste en serait décompressé sans compter.
+     */
+    private class Budget {
+        private var entries = 0
+        private var total = 0L
+
+        fun entry() {
+            if (++entries > MAX_ENTRIES) throw TooLargeException("trop d'éléments dans l'archive")
+        }
+
+        fun add(bytes: Long) {
+            if (bytes > MAX_IMAGE_BYTES) throw TooLargeException("élément trop lourd")
+            total += bytes
+            if (total > MAX_TOTAL_BYTES) throw TooLargeException("archive trop lourde")
+        }
+    }
+
+    private fun isZip(buffered: BufferedInputStream): Boolean {
         buffered.mark(4)
         val magic = ByteArray(4)
         val count = buffered.read(magic)
         buffered.reset()
-        val isZip = count == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
+        return count == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
             magic[2] == 3.toByte() && magic[3] == 4.toByte()
-        if (!isZip) {
-            val bytes = ImportLimits.readLimited(buffered, ImportLimits.MAX_BACKUP_BYTES)
-                ?: throw TooLargeException("sauvegarde JSON trop lourde")
-            return Contents(String(bytes, Charsets.UTF_8), emptyMap())
-        }
-        var json: String? = null
-        val images = HashMap<String, ByteArray>()
+    }
+
+    /**
+     * Copie [input] dans [output] (ou le saute, sans [output]) jusqu'à [maxBytes] + 1 octets au plus :
+     * le nombre rendu dépasse [maxBytes] quand l'élément est trop lourd, sans le lire en entier.
+     */
+    private fun copyLimited(input: InputStream, output: OutputStream?, maxBytes: Long): Long {
+        val chunk = ByteArray(64 * 1024)
         var total = 0L
-        var entries = 0
-        ZipInputStream(buffered).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (++entries > MAX_ENTRIES) throw TooLargeException("trop d'éléments dans l'archive")
-                val name = entry.name
-                when {
-                    entry.isDirectory -> Unit
-                    name == JSON_NAME -> {
-                        val bytes = ImportLimits.readLimited(zip, ImportLimits.MAX_BACKUP_BYTES)
-                            ?: throw TooLargeException("description trop lourde")
-                        total += bytes.size
-                        json = String(bytes, Charsets.UTF_8)
-                    }
-                    isSafeImagePath(name) -> {
-                        val bytes = ImportLimits.readLimited(zip, MAX_IMAGE_BYTES)
-                            ?: throw TooLargeException("image trop lourde : $name")
-                        total += bytes.size
-                        images[name] = bytes
-                    }
-                }
-                if (total > MAX_TOTAL_BYTES) throw TooLargeException("archive trop lourde")
-            }
+        while (total <= maxBytes) {
+            val wanted = minOf(chunk.size.toLong(), maxBytes + 1 - total).toInt()
+            val read = input.read(chunk, 0, wanted)
+            if (read < 0) break
+            output?.write(chunk, 0, read)
+            total += read
         }
-        return Contents(json ?: throw IOException("archive sans $JSON_NAME"), images)
+        return total
     }
 
     /** Un nom simple sous [IMAGES_DIR] : ni sous-dossier, ni « .. », ni chemin absolu. */

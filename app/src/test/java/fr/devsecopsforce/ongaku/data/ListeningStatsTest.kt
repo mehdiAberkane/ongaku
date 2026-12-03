@@ -136,7 +136,8 @@ class ListeningStatsTest {
     @Test
     fun `la sauvegarde emporte l'historique sous forme compacte, et le relit sur un autre téléphone`() {
         val library = listOf(track(9, title = "Song", artist = "A", album = "X"))
-        val plays = listOf(Play(1_000, 5, "Song", "A", "X"), Play(2_000, 5, "Song", "A", "X"), Play(3_000, 6, "Gone", "B", "Y"))
+        val t = 1_790_000_000_000L
+        val plays = listOf(Play(t + 1_000, 5, "Song", "A", "X"), Play(t + 2_000, 5, "Song", "A", "X"), Play(t + 3_000, 6, "Gone", "B", "Y"))
         val days = mapOf(today to 60_000L)
         val text = PlaylistBackup.serialize(AppData(), library, plays, days)
         // Un seul descriptif par morceau.
