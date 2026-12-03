@@ -13,6 +13,21 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
+// Numéro de version : app/version.properties, augmenté à chaque publication. Le job de publication
+// refuse un tag qui ne lui correspond pas. versionCode en découle : 1.2.3 donne 10203.
+val appVersionName: String = Properties().apply {
+    rootProject.file("app/version.properties").inputStream().use(::load)
+}.getProperty("versionName")
+val appVersionCode: Int = appVersionName.split('.').map(String::toInt).let { (major, minor, patch) ->
+    require(minor < 100 && patch < 100) { "version $appVersionName : mineure et correctif < 100" }
+    major * 10_000 + minor * 100 + patch
+}
+
+// Adresse de l'API des releases. Seule la version de débogage peut la remplacer, pour les essais
+// sur l'émulateur avec un faux serveur : ./gradlew assembleDebug -PupdateApi=http://10.0.2.2:8000
+val releaseApi = "https://api.github.com/repos/mehdiAberkane/ongaku/releases/latest"
+val debugUpdateApi = (findProperty("updateApi") as String?) ?: releaseApi
+
 android {
     namespace = "fr.devsecopsforce.ongaku"
     compileSdk = 37
@@ -21,8 +36,9 @@ android {
         applicationId = "fr.devsecopsforce.ongaku"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        buildConfigField("String", "UPDATE_API", "\"$releaseApi\"")
     }
 
     signingConfigs {
@@ -47,6 +63,7 @@ android {
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
         getByName("debug") {
+            buildConfigField("String", "UPDATE_API", "\"$debugUpdateApi\"")
             // Même clé que la publication : on passe de l'une à l'autre sur le téléphone sans
             // désinstaller, donc sans perdre les listes et les réglages.
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
@@ -55,6 +72,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

@@ -241,6 +241,11 @@ fun SettingsScreen(
         }
         Spacer(Modifier.height(8.dp))
         Hint(stringResource(R.string.settings_import_note))
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+        UpdatesSection()
     }
 }
 

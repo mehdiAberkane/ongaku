@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import fr.devsecopsforce.ongaku.data.AppUpdater
 import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import fr.devsecopsforce.ongaku.ui.LibraryViewModel
 import fr.devsecopsforce.ongaku.ui.OngakuApp
@@ -25,8 +26,11 @@ class MainActivity : ComponentActivity() {
         // Recréée après une rotation : la demande a déjà été lancée.
         if (savedInstanceState == null) {
             handleVoiceSearch(intent)
+            handleInstallStatus(intent)
             // Sauvegarde automatique, si elle est due (rien sinon).
             appData.autoBackupIfDue()
+            // Mise à jour sur GitHub, au plus une fois par jour, si la vérification est activée.
+            AppUpdater.get(this).checkIfDue()
         }
         setContent {
             OngakuTheme {
@@ -38,6 +42,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleVoiceSearch(intent)
+        handleInstallStatus(intent)
+    }
+
+    /** Résultat de l'installeur d'Android : écran de confirmation à afficher, ou fin de l'installation. */
+    private fun handleInstallStatus(intent: Intent) {
+        if (intent.action != AppUpdater.ACTION_INSTALL_STATUS) return
+        AppUpdater.get(this).onInstallStatus(intent)?.let { confirm ->
+            runCatching { startActivity(confirm) }
+        }
     }
 
     /** « Joue … sur Ongaku », demandé à l'Assistant le téléphone en main. */
