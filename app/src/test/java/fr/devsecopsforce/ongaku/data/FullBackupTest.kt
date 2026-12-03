@@ -141,5 +141,7 @@ class FullBackupTest {
         ListeningHistory.resetForTests()
         val history = ListeningHistory.get(context)
         history.merge(emptyList(), emptyMap())
-        assertFalse(File(context.filesDir, "history.json").exists())
+        ListeningHistory.resetForTests()
+        assertFalse(File(context.filesDir, ListeningHistory.FILE_NAME).exists())
+        assertFalse(File(context.filesDir, ListeningHistory.LEGACY_FILE_NAME).exists())
     }}

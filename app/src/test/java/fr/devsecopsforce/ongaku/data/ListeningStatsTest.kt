@@ -116,7 +116,7 @@ class ListeningStatsTest {
 
         ListeningHistory.resetForTests()
         val reread = ListeningHistory.get(context)
-        assertEquals(listOf(5L, 6L), reread.plays.value.map { it.trackId })
+        assertEquals(listOf(5L, 6L), reread.allPlays().map { it.trackId })
         assertEquals(45_000L, reread.days.value[ListeningHistory.dayOf(at(today))])
         assertEquals(setOf(5L, 6L), reread.referencedIds())
 
