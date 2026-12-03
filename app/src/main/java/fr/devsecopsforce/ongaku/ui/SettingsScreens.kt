@@ -48,6 +48,8 @@ import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 
 @Composable
@@ -308,10 +310,18 @@ internal fun StatRow(label: String, value: String) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, Modifier.weight(1f))
-        Text(value)
+        // Le libellé garde sa largeur : une valeur longue (titre — artiste) passe à la ligne et
+        // se coupe, au lieu d'écraser le libellé jusqu'à une lettre par ligne.
+        Text(label)
+        Spacer(Modifier.width(16.dp))
+        Text(
+            value,
+            Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
