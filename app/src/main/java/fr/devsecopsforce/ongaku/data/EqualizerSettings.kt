@@ -13,22 +13,22 @@ class EqualizerSettings(context: Context) {
 
     /** Égaliseur et basses appliqués ; coupé par défaut, le son reste celui d'origine. */
     var enabled: Boolean
-        get() = prefs.getBoolean(KEY_ENABLED, false)
+        get() = prefs.booleanOr(KEY_ENABLED, false)
         set(value) = prefs.edit { putBoolean(KEY_ENABLED, value) }
 
     /** Préréglage du téléphone ; [CUSTOM] pour les niveaux réglés à la main. */
     var preset: Int
-        get() = prefs.getInt(KEY_PRESET, CUSTOM)
+        get() = prefs.intOr(KEY_PRESET, CUSTOM)
         set(value) = prefs.edit { putInt(KEY_PRESET, value) }
 
     /** Niveaux des bandes, en millibels, dans l'ordre des bandes ; vide si jamais réglés. */
     var bandLevels: String
-        get() = prefs.getString(KEY_BAND_LEVELS, null).orEmpty()
+        get() = prefs.stringOrNull(KEY_BAND_LEVELS).orEmpty()
         set(value) = prefs.edit { putString(KEY_BAND_LEVELS, value) }
 
     /** Amplification des basses, de 0 (aucune) à [EqualizerLevels.MAX_BASS]. */
     var bassStrength: Int
-        get() = prefs.getInt(KEY_BASS, 0)
+        get() = prefs.intOr(KEY_BASS, 0)
         set(value) = prefs.edit { putInt(KEY_BASS, EqualizerLevels.bass(value)) }
 
     /** Niveaux réglés à la main : le préréglage passe à « Personnalisé ». */

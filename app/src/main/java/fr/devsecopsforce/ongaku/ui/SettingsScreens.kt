@@ -17,7 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,7 +65,8 @@ fun SettingsScreen(
     mergeFeaturing: Boolean,
     onMergeFeaturingChange: (Boolean) -> Unit,
     onExport: (Uri) -> Unit,
-    onImport: (Uri) -> Unit,
+    /** Fichier choisi, et reprise ou non des réglages (case cochée avant l'import). */
+    onImport: (Uri, Boolean) -> Unit,
     onOpenEqualizer: () -> Unit,
     onAutoBackupNow: () -> Unit,
     smartSize: Int,
@@ -89,9 +95,25 @@ fun SettingsScreen(
     val exporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(onExport) }
+    var confirmImport by remember { mutableStateOf(false) }
+    var importSettings by remember { mutableStateOf(true) }
     val importer = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let(onImport) }
+    ) { uri -> uri?.let { onImport(it, importSettings) } }
+    if (confirmImport) {
+        ImportBackupDialog(
+            withSettings = importSettings,
+            onWithSettingsChange = { importSettings = it },
+            onConfirm = {
+                confirmImport = false
+                importer.launch(
+                    // Archive complète, ou ancienne sauvegarde JSON.
+                    arrayOf("application/zip", "application/json", "application/octet-stream", "text/plain"),
+                )
+            },
+            onDismiss = { confirmImport = false },
+        )
+    }
 
     Column(
         Modifier
@@ -232,14 +254,7 @@ fun SettingsScreen(
             Button(onClick = { exporter.launch("ongaku-sauvegarde-${LocalDate.now()}.zip") }) {
                 Text(stringResource(R.string.settings_export))
             }
-            OutlinedButton(
-                onClick = {
-                    importer.launch(
-                        // Archive complète, ou ancienne sauvegarde JSON.
-                        arrayOf("application/zip", "application/json", "application/octet-stream", "text/plain"),
-                    )
-                },
-            ) { Text(stringResource(R.string.settings_import)) }
+            OutlinedButton(onClick = { confirmImport = true }) { Text(stringResource(R.string.settings_import)) }
         }
         Spacer(Modifier.height(8.dp))
         Hint(stringResource(R.string.settings_import_note))
@@ -249,6 +264,39 @@ fun SettingsScreen(
         Spacer(Modifier.height(16.dp))
         UpdatesSection()
     }
+}
+
+/** Avant le choix du fichier : ce que fait l'import, et la reprise des réglages, décochable. */
+@Composable
+private fun ImportBackupDialog(
+    withSettings: Boolean,
+    onWithSettingsChange: (Boolean) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_import_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.backup_import_text))
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = withSettings, role = Role.Checkbox, onValueChange = onWithSettingsChange),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = withSettings, onCheckedChange = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.backup_import_settings))
+                }
+                Hint(stringResource(R.string.backup_import_settings_note))
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.backup_import_choose)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 @Composable

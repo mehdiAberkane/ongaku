@@ -251,10 +251,15 @@
     <string name="settings_merge_featuring">Ranger « A feat. B » sous l\'artiste A</string>
     <string name="settings_merge_featuring_note">Les tags de tes fichiers ne sont pas modifiés.</string>
     <string name="settings_backup">Sauvegarde complète</string>
-    <string name="settings_backup_note">Listes, favoris, listes par règle, historique et compteurs d\'écoute, réglages, apparence, filtres, égaliseur et images de fond. L\'import ajoute sans rien effacer ; les réglages sont repris de la sauvegarde.</string>
+    <string name="settings_backup_note">Listes, favoris, listes par règle, historique et compteurs d\'écoute, réglages, apparence, filtres, égaliseur et images de fond. L\'import ajoute sans rien effacer ; les réglages ne sont repris que si vous le demandez.</string>
     <string name="settings_backup_drive_note">Pour Google Drive, choisis Drive dans la fenêtre qui s\'ouvre.</string>
     <string name="settings_export">Exporter</string>
     <string name="settings_import">Importer</string>
+    <string name="backup_import_title">Importer une sauvegarde</string>
+    <string name="backup_import_text">Les listes, favoris, écoutes et images de la sauvegarde s\'ajoutent à ceux du téléphone, sans rien effacer.</string>
+    <string name="backup_import_settings">Reprendre aussi les réglages</string>
+    <string name="backup_import_settings_note">Remplace les réglages actuels : lecture, apparence, filtres, tris et égaliseur. La lecture automatique Bluetooth et le lecteur sur l\'écran de verrouillage restent ceux de ce téléphone.</string>
+    <string name="backup_import_choose">Choisir le fichier</string>
     <string name="settings_import_note">L\'import ajoute à l\'existant : il ne supprime aucune liste ni aucun favori.</string>
 
     <!-- Filtre de la bibliothèque -->

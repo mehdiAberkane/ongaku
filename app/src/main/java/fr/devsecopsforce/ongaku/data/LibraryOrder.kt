@@ -113,16 +113,16 @@ class LibrarySortStore(context: Context) {
     private val prefs = context.getSharedPreferences("ongaku_library_sort", Context.MODE_PRIVATE)
 
     var trackSort: TrackSort
-        get() = enumValueOrDefault(prefs.getString(KEY_TRACKS, null), TrackSort.TITLE)
+        get() = enumValueOrDefault(prefs.stringOrNull(KEY_TRACKS), TrackSort.TITLE)
         set(value) = prefs.edit { putString(KEY_TRACKS, value.name) }
 
     var albumSort: AlbumSort
-        get() = enumValueOrDefault(prefs.getString(KEY_ALBUMS, null), AlbumSort.NAME)
+        get() = enumValueOrDefault(prefs.stringOrNull(KEY_ALBUMS), AlbumSort.NAME)
         set(value) = prefs.edit { putString(KEY_ALBUMS, value.name) }
 
     /** Albums en grille de pochettes plutôt qu'en liste. */
     var albumGrid: Boolean
-        get() = prefs.getBoolean(KEY_ALBUM_GRID, false)
+        get() = prefs.booleanOr(KEY_ALBUM_GRID, false)
         set(value) = prefs.edit { putBoolean(KEY_ALBUM_GRID, value) }
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(name: String?, default: T): T =

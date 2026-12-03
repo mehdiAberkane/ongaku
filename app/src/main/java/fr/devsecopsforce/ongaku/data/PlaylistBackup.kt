@@ -242,8 +242,11 @@ object PlaylistBackup {
                 }
             }
         }.orEmpty()
+        // Seuls les réglages connus, du bon type et dans leurs bornes ([SettingsRules]).
         val settings = root.optJSONObject("settings")?.let { json ->
-            SETTINGS_FILES.mapNotNull { name -> json.optJSONObject(name)?.let { name to PrefsCodec.decode(it) } }.toMap()
+            SettingsRules.sanitize(
+                SETTINGS_FILES.mapNotNull { name -> json.optJSONObject(name)?.let { name to PrefsCodec.decode(it) } }.toMap(),
+            )
         }.orEmpty()
         val images = root.optJSONObject("images")
         fun imagePath(key: String) = images?.optString(key)?.takeIf { BackupArchive.isSafeImagePath(it) }

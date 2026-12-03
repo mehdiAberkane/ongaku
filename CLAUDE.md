@@ -6,7 +6,7 @@ Les chemins et identifiants propres à la machine (dossier Todoom, ids des colon
 
 ## Tickets (règle impérative)
 
-Les tickets sont dans le tableau Todoom « Ongaku » (un fichier JSON par carte).
+Les tickets sont dans le tableau Todoom « Ongaku », lu et modifié par l'outil MCP todoom.
 
 1. **On ne fait que les tickets de la colonne « À faire ».** Ne jamais toucher aux autres colonnes (« Backlog », « En cours » d'un autre travail, « A verifier », « Terminé ») ni aux cartes qu'elles contiennent, même si on le demande en passant : le signaler à l'utilisateur.
 2. En commençant un ticket, le déplacer de « À faire » vers « En cours », avant de coder.
@@ -16,7 +16,9 @@ Les tickets sont dans le tableau Todoom « Ongaku » (un fichier JSON par carte)
 
 Les seuls déplacements permis à l'agent : « À faire » → « En cours » → « A verifier ». Si la pull request ne couvre qu'une partie d'un ticket, le dire et ne pas le déplacer vers « A verifier ».
 
-Déplacer une carte : modifier `columnId`, `order` et `updatedAt` dans son fichier JSON, en gardant le format `JSON.stringify(carte, null, 2)` sans saut de ligne final. Le premier ticket d'une colonne est celui dont `order` est le plus bas (il peut être négatif : l'utilisateur réordonne les cartes).
+Ordre des tickets : toujours prendre la carte du haut de « À faire », telle que l'application Todoom l'affiche, puis descendre un par un. On l'obtient avec `next_card` (tableau Ongaku) ou `list_cards` sur « À faire », qui renvoient l'ordre d'affichage : ils appliquent le tri de la colonne (priorité, échéance, ordre manuel…) et suivent un changement de tri dans l'application. Ne jamais choisir par sujet ou par facilité, ni d'après le plus petit `order` des fichiers JSON.
+
+Déplacer une carte : avec `move_card` de l'outil MCP todoom. Ne jamais calculer l'ordre à partir des fichiers JSON du Drive ni les écrire à la main.
 
 ## Principes de l'application
 

@@ -56,11 +56,11 @@ class LibraryFilterStore private constructor(context: Context) {
     }
 
     private fun load() = LibraryFilter(
-        minSeconds = prefs.getInt("min_seconds", 0),
-        maxSeconds = prefs.getInt("max_seconds", 0),
-        excludedExtensions = prefs.getStringSet("excluded_extensions", null).orEmpty().toSet(),
-        watchAllFolders = prefs.getBoolean("watch_all_folders", true),
-        watchedFolders = prefs.getStringSet("watched_folders", null).orEmpty().toSet(),
+        minSeconds = prefs.intOr("min_seconds", 0),
+        maxSeconds = prefs.intOr("max_seconds", 0),
+        excludedExtensions = prefs.stringSetOrEmpty("excluded_extensions"),
+        watchAllFolders = prefs.booleanOr("watch_all_folders", true),
+        watchedFolders = prefs.stringSetOrEmpty("watched_folders"),
     )
 
     companion object {
