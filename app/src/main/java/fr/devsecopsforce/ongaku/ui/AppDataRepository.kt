@@ -39,6 +39,8 @@ import fr.devsecopsforce.ongaku.data.PlaylistBackup
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SafeFile
+import fr.devsecopsforce.ongaku.data.SettingsRules
+import fr.devsecopsforce.ongaku.data.longOr
 import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.data.backgroundNames
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
@@ -509,8 +511,11 @@ class AppDataRepository private constructor(private val app: Application) {
         BackupArchive.write(output, json, images)
     }
 
-    /** Fusionne la sauvegarde avec l'existant : un import n'efface jamais rien. */
-    fun importBackup(source: Uri, tracks: List<Track>) {
+    /**
+     * Fusionne la sauvegarde avec l'existant : un import n'efface jamais rien. Les réglages ne
+     * remplacent ceux du téléphone que si [withSettings] (choix de l'utilisateur avant l'import).
+     */
+    fun importBackup(source: Uri, tracks: List<Track>, withSettings: Boolean) {
         scope.launch {
             val raw = fileTags(tracks)
             val contents: BackupArchive.Contents
@@ -554,7 +559,7 @@ class AppDataRepository private constructor(private val app: Application) {
             if (imported.tagEdits.isNotEmpty()) LibraryCache.editsChanged()
             ListeningHistory.get(app).merge(imported.history, imported.listeningDays)
             PlayCounts(app).mergeMax(imported.playCounts)
-            restoreSettings(imported.settings)
+            restoreSettings(imported.settings, withSettings)
             WidgetDisplay.render(app)
             val missing = if (imported.missingTracks > 0) {
                 app.getString(R.string.backup_import_missing, imported.missingTracks)
@@ -566,21 +571,23 @@ class AppDataRepository private constructor(private val app: Application) {
     }
 
     /**
-     * Réglages d'une sauvegarde : repris tels quels, sauf le temps total d'écoute, dont on garde le
-     * plus grand (réimporter sur le même téléphone ne le double pas). Les réglages déjà chargés en
-     * mémoire (apparence, filtres) sont relus aussitôt.
+     * Réglages d'une sauvegarde, déjà triés par [SettingsRules] : repris si [replace], sauf le temps
+     * total d'écoute, toujours fusionné comme l'historique (on garde le plus grand : réimporter sur
+     * le même téléphone ne le double pas). Les réglages déjà chargés en mémoire (apparence, filtres)
+     * sont relus aussitôt.
      */
-    private fun restoreSettings(settings: Map<String, Map<String, Any>>) {
+    private fun restoreSettings(settings: Map<String, Map<String, Any>>, replace: Boolean) {
         if (settings.isEmpty()) return
         settings.forEach { (name, values) ->
             if (name !in PlaylistBackup.SETTINGS_FILES || values.isEmpty()) return@forEach
             val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
             prefs.edit(commit = true) {
                 values.forEach { (key, value) ->
-                    if (name == SETTINGS_PREFS && key == LISTENED_KEY) {
-                        if (value is Long && value > prefs.getLong(key, 0L)) putLong(key, value)
+                    if (name == SETTINGS_PREFS && key == SettingsRules.LISTENED_KEY) {
+                        if (value is Long && value > prefs.longOr(key, 0L)) putLong(key, value)
                         return@forEach
                     }
+                    if (!replace) return@forEach
                     when (value) {
                         is Boolean -> putBoolean(key, value)
                         is Int -> putInt(key, value)
@@ -701,7 +708,6 @@ class AppDataRepository private constructor(private val app: Application) {
         /** Une image en cours d'enregistrement n'est inscrite dans les données qu'à la fin. */
         private const val ORPHAN_MIN_AGE_MS = 60L * 60 * 1000
         private const val SETTINGS_PREFS = "ongaku_settings"
-        private const val LISTENED_KEY = "listened_ms"
 
         @Volatile
         private var instance: AppDataRepository? = null

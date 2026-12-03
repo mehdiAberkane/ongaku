@@ -60,17 +60,18 @@ class AppearanceStore private constructor(context: Context) {
     private fun load(): Appearance {
         val defaults = Appearance()
         return Appearance(
-            themeMode = enumValue(prefs.getString("theme_mode", null), defaults.themeMode),
-            accent = if (prefs.contains("accent")) prefs.getInt("accent", 0) else null,
-            pureBlack = prefs.getBoolean("pure_black", defaults.pureBlack),
-            backgroundDim = prefs.getFloat("background_dim", defaults.backgroundDim),
-            backgroundBlur = prefs.getInt("background_blur", defaults.backgroundBlur),
-            coverShape = enumValue(prefs.getString("cover_shape", null), defaults.coverShape),
-            accentFromArtwork = prefs.getBoolean("accent_from_artwork", defaults.accentFromArtwork),
-            textScale = prefs.getFloat("text_scale", defaults.textScale),
-            compactList = prefs.getBoolean("compact_list", defaults.compactList),
-            playerDim = prefs.getFloat("player_dim", defaults.playerDim),
-            startTab = prefs.getInt("start_tab", defaults.startTab),
+            themeMode = enumValue(prefs.stringOrNull("theme_mode"), defaults.themeMode),
+            accent = if (prefs.contains("accent")) prefs.intOr("accent", 0) else null,
+            pureBlack = prefs.booleanOr("pure_black", defaults.pureBlack),
+            backgroundDim = prefs.floatOr("background_dim", defaults.backgroundDim),
+            backgroundBlur = prefs.intOr("background_blur", defaults.backgroundBlur),
+            coverShape = enumValue(prefs.stringOrNull("cover_shape"), defaults.coverShape),
+            accentFromArtwork = prefs.booleanOr("accent_from_artwork", defaults.accentFromArtwork),
+            textScale = prefs.floatOr("text_scale", defaults.textScale),
+            compactList = prefs.booleanOr("compact_list", defaults.compactList),
+            playerDim = prefs.floatOr("player_dim", defaults.playerDim),
+            startTab = prefs.intOr("start_tab", defaults.startTab)
+                .takeIf { it in 0 until SettingsRules.LIBRARY_TAB_COUNT } ?: defaults.startTab,
         )
     }
 

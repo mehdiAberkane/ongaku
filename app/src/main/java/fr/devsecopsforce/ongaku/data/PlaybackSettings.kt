@@ -9,48 +9,48 @@ class PlaybackSettings(context: Context) {
         context.getSharedPreferences("ongaku_settings", Context.MODE_PRIVATE)
 
     var crossfadeSeconds: Int
-        get() = prefs.getInt(KEY_CROSSFADE, 0)
+        get() = prefs.intOr(KEY_CROSSFADE, 0).coerceIn(0, MAX_CROSSFADE_SECONDS)
         set(value) = prefs.edit { putInt(KEY_CROSSFADE, value) }
 
     var pauseOnNoisy: Boolean
-        get() = prefs.getBoolean(KEY_PAUSE_ON_NOISY, true)
+        get() = prefs.booleanOr(KEY_PAUSE_ON_NOISY, true)
         set(value) = prefs.edit { putBoolean(KEY_PAUSE_ON_NOISY, value) }
 
     var lockScreenPlayer: Boolean
-        get() = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        get() = prefs.booleanOr(KEY_LOCK_SCREEN_PLAYER, false)
         set(value) = prefs.edit { putBoolean(KEY_LOCK_SCREEN_PLAYER, value) }
 
     var bluetoothAutoplay: Boolean
-        get() = prefs.getBoolean(KEY_BLUETOOTH_AUTOPLAY, false)
+        get() = prefs.booleanOr(KEY_BLUETOOTH_AUTOPLAY, false)
         set(value) = prefs.edit { putBoolean(KEY_BLUETOOTH_AUTOPLAY, value) }
 
     /** Adresses des appareils choisis : contrairement au nom, elles ne changent jamais. */
     var bluetoothDevices: Set<String>
-        get() = prefs.getStringSet(KEY_BLUETOOTH_DEVICES, null).orEmpty().toSet()
+        get() = prefs.stringSetOrEmpty(KEY_BLUETOOTH_DEVICES)
         set(value) = prefs.edit { putStringSet(KEY_BLUETOOTH_DEVICES, value) }
 
     /** Range « A feat. B » sous l'artiste A dans la liste des artistes. */
     var mergeFeaturing: Boolean
-        get() = prefs.getBoolean(KEY_MERGE_FEATURING, true)
+        get() = prefs.booleanOr(KEY_MERGE_FEATURING, true)
         set(value) = prefs.edit { putBoolean(KEY_MERGE_FEATURING, value) }
 
     /** Minuteur de sommeil : le volume baisse sur la dernière minute avant l'arrêt. */
     var sleepFade: Boolean
-        get() = prefs.getBoolean(KEY_SLEEP_FADE, true)
+        get() = prefs.booleanOr(KEY_SLEEP_FADE, true)
         set(value) = prefs.edit { putBoolean(KEY_SLEEP_FADE, value) }
 
     /** Gestes de l'écran de lecture et du mini-lecteur (voir [PlayerGestures]). */
     var playerGestures: Boolean
-        get() = prefs.getBoolean(KEY_PLAYER_GESTURES, true)
+        get() = prefs.booleanOr(KEY_PLAYER_GESTURES, true)
         set(value) = prefs.edit { putBoolean(KEY_PLAYER_GESTURES, value) }
 
     /** Taille des listes automatiques (ajouts récents, plus écoutés…) : voir [SmartLists.SIZES]. */
     var smartListSize: Int
-        get() = SmartLists.size(prefs.getInt(KEY_SMART_SIZE, SmartLists.DEFAULT_SIZE))
+        get() = SmartLists.size(prefs.intOr(KEY_SMART_SIZE, SmartLists.DEFAULT_SIZE))
         set(value) = prefs.edit { putInt(KEY_SMART_SIZE, SmartLists.size(value)) }
 
     var listenedMs: Long
-        get() = prefs.getLong(KEY_LISTENED, 0)
+        get() = prefs.longOr(KEY_LISTENED, 0)
         set(value) = prefs.edit { putLong(KEY_LISTENED, value) }
 
     companion object {
