@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,21 +27,57 @@ class FullBackupTest {
 
     private fun tempFile(bytes: ByteArray) = File.createTempFile("img", ".img").apply { writeBytes(bytes); deleteOnExit() }
 
+    private val tempDir get() = File(context.cacheDir, "import")
+
+    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** Images lues par la deuxième passe, par chemin. */
+    private fun images(archive: ByteArray, wanted: Set<String>): Map<String, ByteArray> = buildMap {
+        BackupArchive.readImages(ByteArrayInputStream(archive), wanted, tempDir) { path, file -> put(path, file.readBytes()) }
+    }
+
+    private fun assertRefused(block: () -> Unit) {
+        try {
+            block()
+            fail("archive acceptée")
+        } catch (e: BackupArchive.TooLargeException) {
+            // attendu
+        }
+    }
+
     @Test
     fun `l'archive garde la description et les images`() {
         val out = ByteArrayOutputStream()
-        BackupArchive.write(out, """{"format":"ongaku-backup"}""", mapOf("images/a.img" to tempFile(byteArrayOf(1, 2, 3))))
+        BackupArchive.write(
+            out,
+            """{"format":"ongaku-backup"}""",
+            mapOf("images/a.img" to tempFile(byteArrayOf(1, 2, 3)), "images/b.img" to tempFile(byteArrayOf(4))),
+        )
+        val archive = out.toByteArray()
 
-        val contents = BackupArchive.read(ByteArrayInputStream(out.toByteArray()))
-        assertEquals("""{"format":"ongaku-backup"}""", contents.json)
-        assertArrayEquals(byteArrayOf(1, 2, 3), contents.images["images/a.img"])
+        assertEquals("""{"format":"ongaku-backup"}""", BackupArchive.readDescription(ByteArrayInputStream(archive)))
+        // Seules les images demandées sont lues, une à la fois, et leur fichier temporaire disparaît.
+        val read = images(archive, setOf("images/a.img"))
+        assertEquals(setOf("images/a.img"), read.keys)
+        assertArrayEquals(byteArrayOf(1, 2, 3), read["images/a.img"])
+        assertTrue(tempDir.listFiles().isNullOrEmpty())
     }
 
     @Test
     fun `une ancienne sauvegarde JSON se lit encore`() {
-        val contents = BackupArchive.read(ByteArrayInputStream("""{"format":"ongaku-backup"}""".toByteArray()))
-        assertEquals("""{"format":"ongaku-backup"}""", contents.json)
-        assertTrue(contents.images.isEmpty())
+        val json = """{"format":"ongaku-backup"}""".toByteArray()
+        assertEquals("""{"format":"ongaku-backup"}""", BackupArchive.readDescription(ByteArrayInputStream(json)))
+        assertTrue(images(json, setOf("images/a.img")).isEmpty())
     }
 
     @Test
@@ -51,29 +88,53 @@ class FullBackupTest {
         assertFalse(BackupArchive.isSafeImagePath("/data/x.img"))
         assertFalse(BackupArchive.isSafeImagePath("images/"))
 
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry("ongaku.json")); zip.write("{}".toByteArray()); zip.closeEntry()
-            zip.putNextEntry(ZipEntry("images/../../evil")); zip.write(byteArrayOf(9)); zip.closeEntry()
-        }
-        assertTrue(BackupArchive.read(ByteArrayInputStream(out.toByteArray())).images.isEmpty())
+        val archive = zip("ongaku.json" to "{}".toByteArray(), "images/../../evil" to byteArrayOf(9))
+        assertTrue(images(archive, setOf("images/../../evil")).isEmpty())
     }
 
     @Test
-    fun `une image trop lourde fait refuser l'archive`() {
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry("ongaku.json")); zip.write("{}".toByteArray()); zip.closeEntry()
-            zip.putNextEntry(ZipEntry("images/big.img")); zip.write(ByteArray((BackupArchive.MAX_IMAGE_BYTES + 1).toInt())); zip.closeEntry()
-        }
+    fun `une archive sans description est refusée`() {
         try {
-            BackupArchive.read(ByteArrayInputStream(out.toByteArray()))
+            BackupArchive.readDescription(ByteArrayInputStream(zip("images/a.img" to byteArrayOf(1))))
             fail("archive acceptée")
-        } catch (e: BackupArchive.TooLargeException) {
+        } catch (e: java.io.IOException) {
             // attendu
         }
     }
 
+    @Test
+    fun `une image trop lourde fait refuser l'archive, demandée ou non`() {
+        val archive = zip("ongaku.json" to "{}".toByteArray(), "images/big.img" to ByteArray((BackupArchive.MAX_IMAGE_BYTES + 1).toInt()))
+        // La description, écrite en premier, se lit sans toucher à l'image.
+        assertEquals("{}", BackupArchive.readDescription(ByteArrayInputStream(archive)))
+        assertRefused { images(archive, setOf("images/big.img")) }
+        assertRefused { images(archive, setOf("images/autre.img")) }
+        assertTrue(tempDir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun `des entrées en trop font refuser l'archive`() {
+        val entries = (0..BackupArchive.MAX_ENTRIES).map { "images/$it.img" to byteArrayOf(1) }.toTypedArray()
+        val archive = zip("ongaku.json" to "{}".toByteArray(), *entries)
+        assertRefused { images(archive, setOf("images/absente.img")) }
+    }
+
+    @Test
+    fun `l'historique importé est borné`() {
+        val now = 1_790_000_000_000L
+        val long = "x".repeat(PlaylistBackup.MAX_TAG_LENGTH + 100)
+        val json = JSONObject(PlaylistBackup.serialize(AppData(), library))
+        json.put(
+            "history",
+            JSONObject("""{"tracks":[["$long","A","X"]],"plays":[[${now - 1000},0],[1000,0],[${now + 2 * 86_400_000L},0],[${now - 500},7]],"days":{"2026-09-01":60000,"1990-01-01":5,"2026-09-02":999999999,"2030-01-01":5}}"""),
+        )
+
+        val imported = PlaylistBackup.parse(json.toString(), library, nowMs = now)
+        // Seule l'écoute datée de façon plausible et au morceau décrit est gardée, titre coupé.
+        assertEquals(listOf(now - 1000), imported.history.map { it.timeMs })
+        assertEquals(PlaylistBackup.MAX_TAG_LENGTH, imported.history.single().title.length)
+        assertEquals(mapOf(java.time.LocalDate.parse("2026-09-01") to 60_000L), imported.listeningDays)
+    }
     @Test
     fun `les préférences gardent leur type`() {
         val values = mapOf("b" to true, "i" to 7, "l" to 1_795_000_000_000L, "f" to 0.72f, "s" to "DARK", "set" to setOf("mp3", "ogg"))

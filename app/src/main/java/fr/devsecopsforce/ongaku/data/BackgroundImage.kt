@@ -7,7 +7,9 @@ import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /** Image de fond choisie par l'utilisateur, ramenée à la taille de l'écran avant d'être gardée. */
 object BackgroundImage {
@@ -17,10 +19,13 @@ object BackgroundImage {
      * Décode l'image [source], la redresse selon son orientation (photos d'appareil), la réduit pour
      * couvrir l'écran ([ImportLimits.fitSize]) et la réencode. null si ce n'est pas une image.
      */
-    fun prepare(context: Context, source: Uri): ByteArray? {
-        val resolver = context.contentResolver
-        fun open() = resolver.openInputStream(source) ?: throw IOException("image illisible")
+    fun prepare(context: Context, source: Uri): ByteArray? =
+        prepare(context) { context.contentResolver.openInputStream(source) ?: throw IOException("image illisible") }
 
+    /** Même préparation pour une image d'une sauvegarde, copiée dans un fichier temporaire. */
+    fun prepare(context: Context, source: File): ByteArray? = prepare(context) { source.inputStream() }
+
+    private fun prepare(context: Context, open: () -> InputStream): ByteArray? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open().use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -51,7 +56,7 @@ object BackgroundImage {
     }
 
     /** Rotation ou miroir à appliquer selon l'orientation enregistrée par l'appareil photo. */
-    private fun orientation(input: java.io.InputStream): Matrix {
+    private fun orientation(input: InputStream): Matrix {
         val value = try {
             input.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
         } catch (e: IOException) {

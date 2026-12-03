@@ -162,8 +162,17 @@ object PlaylistBackup {
         .put("artist", track.artist)
         .put("album", track.album)
 
+    /** Bornes de l'historique importé : un fichier trafiqué ne peut pas le gonfler sans limite. */
+    const val MAX_IMPORTED_PLAYS = 200_000
+    const val MAX_TAG_LENGTH = 500
+
+    /** Plus ancienne date plausible pour une écoute (1er janvier 2000). */
+    const val MIN_PLAY_TIME_MS = 946_684_800_000L
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    /** [nowMs] : une écoute datée de plus d'un jour dans le futur est ignorée. */
     @Throws(JSONException::class)
-    fun parse(text: String, tracks: List<Track>): Imported {
+    fun parse(text: String, tracks: List<Track>, nowMs: Long = System.currentTimeMillis()): Imported {
         val root = JSONObject(text)
         if (root.getString("format") != FORMAT) throw JSONException("format inconnu")
 
@@ -206,25 +215,32 @@ object PlaylistBackup {
         }.orEmpty()
         // Absent des sauvegardes d'avant l'historique.
         val historyJson = root.optJSONObject("history")
+        // Bornes : textes coupés, écoutes aux dates impossibles ou au morceau inconnu ignorées, et
+        // seulement les plus récentes au-delà de MAX_IMPORTED_PLAYS.
+        val playTimes = MIN_PLAY_TIME_MS..nowMs + DAY_MS
         val history = historyJson?.let { json ->
             val described = json.getJSONArray("tracks").let { array ->
                 List(array.length()) { index ->
                     val entry = array.getJSONArray(index)
-                    Triple(entry.getString(0), entry.getString(1), entry.getString(2))
+                    Triple(entry.getString(0).take(MAX_TAG_LENGTH), entry.getString(1).take(MAX_TAG_LENGTH), entry.getString(2).take(MAX_TAG_LENGTH))
                 }
             }
             json.getJSONArray("plays").let { array ->
-                List(array.length()) { index ->
+                (0 until array.length()).mapNotNull { index ->
                     val entry = array.getJSONArray(index)
-                    val (title, artist, album) = described[entry.getInt(1)]
+                    val time = entry.getLong(0)
+                    if (time !in playTimes) return@mapNotNull null
+                    val (title, artist, album) = described.getOrNull(entry.getInt(1)) ?: return@mapNotNull null
                     val track = exact[Triple(title.norm(), artist.norm(), album.norm())] ?: loose[title.norm() to artist.norm()]
-                    Play(entry.getLong(0), track?.id ?: 0L, title, artist, album)
+                    Play(time, track?.id ?: 0L, title, artist, album)
                 }
-            }
+            }.sortedBy { it.timeMs }.takeLast(MAX_IMPORTED_PLAYS)
         }.orEmpty()
+        val dayRange = ListeningHistory.dayOf(MIN_PLAY_TIME_MS)..ListeningHistory.dayOf(nowMs + DAY_MS)
         val days = historyJson?.optJSONObject("days")?.let { json ->
             json.keys().asSequence().mapNotNull { key ->
                 runCatching { LocalDate.parse(key) to json.getLong(key) }.getOrNull()
+                    ?.takeIf { (day, ms) -> day in dayRange && ms in 0..DAY_MS }
             }.toMap()
         }.orEmpty()
         fun trackOf(ref: JSONObject): Track? {

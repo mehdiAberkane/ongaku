@@ -19,7 +19,6 @@ import fr.devsecopsforce.ongaku.data.TagEdit
 import android.provider.OpenableColumns
 import java.io.OutputStream
 import java.time.LocalDateTime
-import android.graphics.BitmapFactory
 import androidx.core.content.edit
 import fr.devsecopsforce.ongaku.data.AppearanceStore
 import fr.devsecopsforce.ongaku.data.BackupArchive
@@ -519,39 +518,36 @@ class AppDataRepository private constructor(private val app: Application) {
     fun importBackup(source: Uri, tracks: List<Track>, withSettings: Boolean) {
         scope.launch {
             val raw = fileTags(tracks)
-            val contents: BackupArchive.Contents
+            fun open() = app.contentResolver.openInputStream(source) ?: throw IOException("fichier illisible")
+            // Les images ne sont lues qu'ensuite, une à la fois : seules celles qui trouveront une
+            // place libre sont copiées, après la même préparation qu'une image choisie dans l'app.
+            val saved = HashMap<String, String>()
             val imported = try {
-                val input = app.contentResolver.openInputStream(source)
-                    ?: throw IOException("fichier illisible")
-                contents = input.use { BackupArchive.read(it) }
-                PlaylistBackup.parse(contents.json, raw)
+                val parsed = PlaylistBackup.parse(open().use { BackupArchive.readDescription(it) }, raw)
+                val needed = PlaylistBackup.neededImages(_state.value, parsed)
+                if (needed.isNotEmpty()) {
+                    open().use { input ->
+                        BackupArchive.readImages(input, needed, File(app.cacheDir, "import")) { path, file ->
+                            saveImportedImage(file)?.let { saved[path] = it }
+                        }
+                    }
+                }
+                parsed
             } catch (e: BackupArchive.TooLargeException) {
-                toast(R.string.backup_too_large)
+                failImport(R.string.backup_too_large, saved)
+                return@launch
+            } catch (e: OutOfMemoryError) {
+                failImport(R.string.backup_too_large, saved)
                 return@launch
             } catch (e: JSONException) {
-                toast(R.string.backup_not_ongaku)
+                failImport(R.string.backup_not_ongaku, saved)
                 return@launch
             } catch (e: IOException) {
-                toast(R.string.backup_read_failed)
+                failImport(R.string.backup_read_failed, saved)
                 return@launch
             } catch (e: SecurityException) {
-                toast(R.string.backup_read_failed)
+                failImport(R.string.backup_read_failed, saved)
                 return@launch
-            }
-            // Seules les images qui trouveront une place libre sont copiées, et seulement si ce sont
-            // bien des images.
-            val saved = HashMap<String, String>()
-            PlaylistBackup.neededImages(_state.value, imported).forEach { path ->
-                val bytes = contents.images[path] ?: return@forEach
-                if (!isImage(bytes)) return@forEach
-                val name = "${UUID.randomUUID()}.img"
-                try {
-                    backgroundsDir.mkdirs()
-                    SafeFile.write(File(backgroundsDir, name), bytes)
-                    saved[path] = name
-                } catch (e: IOException) {
-                    // Image perdue, le reste de l'import continue.
-                }
             }
             applyChange { data ->
                 val merged = PlaylistBackup.merge(data, imported) { UUID.randomUUID().toString() }
@@ -604,11 +600,33 @@ class AppDataRepository private constructor(private val app: Application) {
         LibraryFilterStore.get(app).reload()
     }
 
-    /** Une image que le téléphone sait décoder : un autre fichier glissé dans l'archive est ignoré. */
-    private fun isImage(bytes: ByteArray): Boolean {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        return options.outWidth > 0 && options.outHeight > 0
+    /**
+     * Image d'une sauvegarde, décodée, redressée et réduite comme une image choisie : un fichier qui
+     * ne se décode pas, ou trop grand pour la mémoire, est ignoré. Rend le nom du fichier enregistré.
+     */
+    private fun saveImportedImage(file: File): String? {
+        val bytes = try {
+            BackgroundImage.prepare(app, file)
+        } catch (e: IOException) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        } ?: return null
+        val name = "${UUID.randomUUID()}.img"
+        return try {
+            backgroundsDir.mkdirs()
+            SafeFile.write(File(backgroundsDir, name), bytes)
+            name
+        } catch (e: IOException) {
+            // Image perdue, le reste de l'import continue.
+            null
+        }
+    }
+
+    /** Import abandonné : les images déjà copiées ne servent à rien. */
+    private suspend fun failImport(@StringRes message: Int, saved: Map<String, String>) {
+        saved.values.forEach { backgroundFile(it)?.delete() }
+        toast(message)
     }
 
     /**
