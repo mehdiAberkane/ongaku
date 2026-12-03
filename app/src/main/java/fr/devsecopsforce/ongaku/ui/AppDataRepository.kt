@@ -507,7 +507,8 @@ class AppDataRepository private constructor(private val app: Application) {
             trackImages = data.trackBackgrounds.mapNotNull { (id, name) -> image(name)?.let { id to it } }.toMap(),
             coverImages = data.tagEdits.mapNotNull { (id, edit) -> image(edit.cover)?.let { id to it } }.toMap(),
         )
-        val json = PlaylistBackup.serialize(data, tracks, history.plays.value, history.days.value, extras)
+        // Toutes les écoutes, même celles pas encore écrites sur le disque.
+        val json = PlaylistBackup.serialize(data, tracks, history.allPlays(), history.days.value, extras)
         BackupArchive.write(output, json, images)
     }
 
