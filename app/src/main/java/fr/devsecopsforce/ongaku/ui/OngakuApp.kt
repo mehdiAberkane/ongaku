@@ -939,6 +939,9 @@ fun OngakuApp(
         )
     }
 
+    // Nouvelle version trouvée sur GitHub (vérification quotidienne ou bouton des réglages).
+    UpdateDialog()
+
     if (trashOpen) {
         PlaylistTrashDialog(
             trash = data.trashedPlaylists,

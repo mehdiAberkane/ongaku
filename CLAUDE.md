@@ -24,7 +24,8 @@ Déplacer une carte : modifier `columnId`, `order` et `updatedAt` dans son fichi
 - **Identifiants de morceaux** : Android peut les redistribuer. Tout nouvel endroit qui enregistre un identifiant de morceau doit être recalé par `LibraryIdentity` (ajouter ses identifiants à `referenced` et leur appliquer `remap`), avec un test dans `LibraryIdentityTest`. Un identifiant négatif désigne un morceau introuvable gardé de côté.
 - **Écriture de fichiers** : passer par `SafeFile.write` (tout-ou-rien), pas par `AtomicFile`.
 - **Format de `ongaku.json`** : un nouveau champ est facultatif à la lecture (valeur par défaut s'il manque). Un changement de structure augmente `AppDataStore.VERSION` et ajoute son étape dans `migrate`, avec un test qui relit un fichier de l'ancienne version.
-- **Pas d'accès à Internet** : ne pas ajouter la permission `INTERNET`. La sauvegarde vers Google Drive passe par le sélecteur de fichiers d'Android.
+- **Internet pour les mises à jour seulement** (choix de l'utilisateur, 2026-12-03) : la permission `INTERNET` ne sert qu'à `AppUpdater`, en HTTPS vers les adresses de GitHub de `UpdateRules.GITHUB_HOSTS`. Aucune autre fonction ne s'en sert (paroles, pochettes, sauvegarde : jamais de réseau). La sauvegarde vers Google Drive passe par le sélecteur de fichiers d'Android. Un APK n'est installé que si son SHA-256 est celui de la release, son paquet et sa clé ceux d'Ongaku, et sa version plus récente.
+- **Numéro de version** : `app/version.properties`. Une publication = augmenter ce numéro dans une pull request, puis tag `vX.Y.Z` sur `main` (workflow `release.yml`, clé dans l'environnement GitHub `release`).
 - **Options d'apparence désactivables** : toute nouvelle option d'apparence peut être coupée dans les réglages.
 - **Permissions facultatives** : une fonction qui demande une permission en plus (Bluetooth, superposition) doit rester utilisable sans elle et l'expliquer à l'utilisateur.
 - Textes de l'interface en français.

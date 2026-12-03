@@ -1,7 +1,8 @@
 # Ongaku
 
 Lecteur de musique Android pour les fichiers audio stockés sur le téléphone. Aucun compte, aucune
-publicité, et pas d'accès à Internet : l'application ne demande pas cette permission.
+publicité. Internet ne sert qu'aux mises à jour : Ongaku interroge les releases de son dépôt
+GitHub et n'envoie rien d'autre.
 
 Écrit en Kotlin avec Jetpack Compose (Material 3) et Media3 / ExoPlayer.
 
@@ -115,6 +116,42 @@ listes ni ses réglages. Sans ce fichier, la version de publication est produite
 Gardez une copie de la clé et de son mot de passe en lieu sûr : sans elle, une mise à jour
 oblige à désinstaller l'application, ce qui efface les listes, les favoris et les réglages.
 
+## Publier une version
+
+Le numéro de version est dans `app/version.properties` (`versionName=1.2.3`, d'où
+`versionCode = 10203`). Pour publier : augmenter ce numéro dans une pull request, puis, une fois
+fusionnée, pousser le tag correspondant sur `main` :
+
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+Le workflow « Publication » (`.github/workflows/release.yml`) compile et signe l'APK, vérifie
+l'empreinte du certificat, puis crée la release GitHub avec `ongaku-1.2.3.apk` et son fichier
+`.sha256`. Il refuse un tag qui ne correspond pas à `app/version.properties`.
+
+La clé de signature n'est que dans l'environnement GitHub protégé `release` (branche `main` et tags
+`v*`), sous forme de secrets : `ONGAKU_KEYSTORE_BASE64` (le fichier `.jks` en base64),
+`ONGAKU_STORE_PASSWORD`, `ONGAKU_KEY_ALIAS` et `ONGAKU_KEY_PASSWORD`.
+
+Pour vérifier un APK téléchargé à la main :
+
+```bash
+sha256sum -c ongaku-1.2.3.apk.sha256
+apksigner verify --print-certs ongaku-1.2.3.apk   # SHA-256 du certificat : bbdd4b01…a52ba30e
+```
+
+### Mises à jour dans l'application
+
+Ongaku cherche la dernière release au lancement (au plus une fois par jour, désactivable dans les
+réglages) et par le bouton « Rechercher une mise à jour ». Il télécharge l'APK en HTTPS depuis
+GitHub seulement, et ne l'installe que si son empreinte est celle publiée, si c'est bien Ongaku,
+en version plus récente et signé avec la même clé. Android fait confirmer chaque installation.
+
+Pour essayer sans publier, la version de débogage accepte un faux serveur :
+`./gradlew assembleDebug -PupdateApi=http://10.0.2.2:8000/latest` (adresse de l'ordinateur vue
+depuis l'émulateur, seule adresse en clair autorisée, et seulement en débogage).
+
 ## Tests
 
 ```bash
@@ -134,6 +171,8 @@ vérification, avec la compilation des deux versions, tourne sur GitHub Actions 
 | Service au premier plan, `WAKE_LOCK` | Continuer la lecture écran éteint. |
 | Appareils à proximité (`BLUETOOTH_CONNECT`) | Lecture automatique quand un appareil Bluetooth choisi se connecte. Facultative. |
 | Superposition (`SYSTEM_ALERT_WINDOW`) | Ouvrir l'écran de lecture sur le verrouillage depuis l'arrière-plan ; Ongaku ne dessine aucune superposition. Facultative, demandée seulement si l'option est activée. |
+| Internet (`INTERNET`) | Mises à jour seulement : dernière release du dépôt GitHub et téléchargement de son APK, en HTTPS. |
+| Installer des applications (`REQUEST_INSTALL_PACKAGES`) | Installer la mise à jour téléchargée, après confirmation. Facultative : sans elle, Ongaku propose la page de la release. |
 
 ## Structure
 

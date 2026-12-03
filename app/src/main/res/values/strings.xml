@@ -435,7 +435,7 @@
 
     <!-- Sauvegarde automatique -->
     <string name="auto_backup_title">Sauvegarde automatique</string>
-    <string name="auto_backup_note">Une sauvegarde complète datée, écrite dans un dossier de ton choix quand Ongaku s\'ouvre ou que la lecture démarre. Ce dossier peut être synchronisé par une autre application (Drive, Syncthing…) ; Ongaku, lui, n\'utilise pas Internet.</string>
+    <string name="auto_backup_note">Une sauvegarde complète datée, écrite dans un dossier de ton choix quand Ongaku s\'ouvre ou que la lecture démarre. Ce dossier peut être synchronisé par une autre application (Drive, Syncthing…) ; Ongaku, lui, ne l\'envoie nulle part.</string>
     <string name="auto_backup_choose">Choisir le dossier</string>
     <string name="auto_backup_change">Changer de dossier</string>
     <string name="auto_backup_folder">Dossier : %1$s</string>
@@ -553,4 +553,27 @@
     <string name="playlist_trash_empty">Vider la corbeille</string>
     <string name="playlist_trash_empty_title">Vider la corbeille des listes ?</string>
     <string name="playlist_trash_empty_text">Les listes supprimées seront effacées pour de bon. Tes morceaux restent sur le téléphone.</string>
+    <string name="update_section">Mises à jour</string>
+    <string name="update_installed">Version installée : %1$s</string>
+    <string name="update_check">Rechercher une mise à jour</string>
+    <string name="update_checking">Recherche en cours…</string>
+    <string name="update_up_to_date">Ongaku est à jour.</string>
+    <string name="update_check_failed">Impossible de joindre GitHub. Vérifie la connexion et réessaie.</string>
+    <string name="update_auto">Vérifier chaque jour</string>
+    <string name="update_auto_note">Au plus une fois par jour, au lancement. Ongaku interroge seulement les releases de son dépôt GitHub : c\'est le seul usage d\'Internet de l\'application.</string>
+    <string name="update_available_title">Ongaku %1$s est disponible</string>
+    <string name="update_install">Installer</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_open_page">Voir sur GitHub</string>
+    <string name="update_permission_note">Pour installer la mise à jour, Android doit autoriser Ongaku à installer des applications. Sans cette autorisation, tu peux la télécharger depuis GitHub.</string>
+    <string name="update_allow">Autoriser</string>
+    <string name="update_downloading">Téléchargement : %1$d %%</string>
+    <string name="update_installing">Android va te demander de confirmer l\'installation.</string>
+    <string name="update_failed_title">Mise à jour impossible</string>
+    <string name="update_failed_download">Le téléchargement a échoué. Vérifie la connexion et réessaie.</string>
+    <string name="update_failed_checksum">Le fichier téléchargé ne correspond pas à l\'empreinte publiée : il n\'a pas été installé.</string>
+    <string name="update_failed_package">Le fichier téléchargé n\'est pas une version plus récente d\'Ongaku : il n\'a pas été installé.</string>
+    <string name="update_failed_signature">Le fichier téléchargé n\'est pas signé avec la clé d\'Ongaku : il n\'a pas été installé.</string>
+    <string name="update_failed_install">L\'installation n\'a pas abouti.</string>
+    <string name="update_retry">Réessayer</string>
 </resources>
