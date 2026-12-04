@@ -421,33 +421,72 @@ class AppDataRepository private constructor(private val app: Application) {
     /** « Sauvegarder maintenant » dans les réglages. */
     fun autoBackupNow() {
         scope.launch {
-            val done = runAutoBackup(force = true)
-            toast(if (done) R.string.auto_backup_done else R.string.auto_backup_failed)
+            toast(
+                when (runAutoBackup(force = true)) {
+                    AutoBackupResult.DONE -> R.string.auto_backup_done
+                    AutoBackupResult.EMPTY -> R.string.auto_backup_empty
+                    else -> R.string.auto_backup_failed
+                },
+            )
         }
     }
 
+    private enum class AutoBackupResult { DONE, NOT_DUE, EMPTY, FAILED }
+
     /**
      * Écrit une archive datée dans le dossier choisi, puis supprime les plus anciennes sauvegardes
-     * d'Ongaku au-delà du nombre gardé. Rend vrai si l'archive est écrite.
+     * d'Ongaku au-delà du nombre gardé. Rien n'est écrit s'il n'y a rien à sauvegarder
+     * ([AutoBackupRules.hasContent]) ; une archive dont l'écriture échoue est supprimée.
      */
-    private suspend fun runAutoBackup(force: Boolean): Boolean = autoBackupMutex.withLock {
+    private suspend fun runAutoBackup(force: Boolean): AutoBackupResult = autoBackupMutex.withLock {
         loading.join()
         val settings = AutoBackupSettings(app)
-        val folder = settings.folderUri?.toUri() ?: return@withLock false
+        // Archive laissée à moitié écrite par un arrêt de l'application : supprimée dès la première
+        // occasion, même si aucune sauvegarde n'est due, pour qu'elle ne compte pas parmi les gardées.
+        settings.pendingDocument?.let { leftover ->
+            if (deleteDocument(leftover.toUri())) settings.pendingDocument = null
+        }
+        val folder = settings.folderUri?.toUri() ?: return@withLock AutoBackupResult.NOT_DUE
         val now = System.currentTimeMillis()
         if (!force && !AutoBackupRules.isDue(settings.enabled, true, settings.lastRunMs, now, settings.intervalDays)) {
-            return@withLock false
+            return@withLock AutoBackupResult.NOT_DUE
         }
         val resolver = app.contentResolver
+        val plays = PlayCounts(app).all().size + ListeningHistory.get(app).allPlays().size
+        if (!AutoBackupRules.hasContent(_state.value, plays)) return@withLock AutoBackupResult.EMPTY
         try {
             val tracks = LibraryCache.rawTracks(app)
             val dir = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
             val name = AutoBackupRules.fileName(LocalDateTime.now())
             val document = DocumentsContract.createDocument(resolver, dir, "application/zip", name)
                 ?: throw IOException("création impossible")
-            val output = resolver.openOutputStream(document) ?: throw IOException("écriture impossible")
-            output.use { writeBackup(it, tracks) }
-            // Rotation : seulement les fichiers d'Ongaku, jamais ceux du dossier qui ne sont pas à lui.
+            settings.pendingDocument = document.toString()
+            try {
+                val output = resolver.openOutputStream(document) ?: throw IOException("écriture impossible")
+                output.use { writeBackup(it, tracks) }
+            } catch (e: Exception) {
+                // Stockage plein, Drive indisponible : pas de fichier incomplet sous un nom de sauvegarde.
+                if (deleteDocument(document)) settings.pendingDocument = null
+                throw e
+            }
+            settings.pendingDocument = null
+            settings.lastRunMs = now
+            settings.failures = 0
+            rotate(folder, dir, settings.keep)
+            AutoBackupResult.DONE
+        } catch (e: Exception) {
+            // Dossier supprimé, accès retiré, stockage plein : signalé dans les réglages, puis à
+            // l'ouverture s'il se répète.
+            Log.w("OngakuBackup", "sauvegarde automatique impossible", e)
+            settings.failures = settings.failures + 1
+            AutoBackupResult.FAILED
+        }
+    }
+
+    /** Rotation : seulement les fichiers d'Ongaku, jamais ceux du dossier qui ne sont pas à lui. */
+    private fun rotate(folder: Uri, dir: Uri, keep: Int) {
+        val resolver = app.contentResolver
+        try {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getDocumentId(dir))
             val existing = HashMap<String, String>()
             resolver.query(
@@ -457,20 +496,23 @@ class AppDataRepository private constructor(private val app: Application) {
             )?.use { cursor ->
                 while (cursor.moveToNext()) existing[cursor.getString(1)] = cursor.getString(0)
             }
-            AutoBackupRules.toDelete(existing.keys.toList(), settings.keep).forEach { old ->
-                existing[old]?.let { id ->
-                    runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(folder, id)) }
-                }
+            AutoBackupRules.toDelete(existing.keys.toList(), keep).forEach { old ->
+                existing[old]?.let { id -> deleteDocument(DocumentsContract.buildDocumentUriUsingTree(folder, id)) }
             }
-            settings.lastRunMs = now
-            settings.lastFailed = false
-            true
         } catch (e: Exception) {
-            // Dossier supprimé, accès retiré, stockage plein : signalé dans les réglages.
-            Log.w("OngakuBackup", "sauvegarde automatique impossible", e)
-            settings.lastFailed = true
-            false
+            // La nouvelle sauvegarde est écrite : les anciennes partiront à la prochaine.
+            Log.w("OngakuBackup", "rotation impossible", e)
         }
+    }
+
+    /** Vrai si le document n'existe plus (supprimé, ou déjà absent). */
+    private fun deleteDocument(document: Uri): Boolean = try {
+        DocumentsContract.deleteDocument(app.contentResolver, document)
+    } catch (e: java.io.FileNotFoundException) {
+        true
+    } catch (e: Exception) {
+        Log.w("OngakuBackup", "suppression impossible", e)
+        false
     }
 
     /** Archive complète : listes, écoutes, réglages et images de fond. */

@@ -462,6 +462,12 @@
     <string name="auto_backup_now">Sauvegarder maintenant</string>
     <string name="auto_backup_done">Sauvegarde enregistrée dans le dossier.</string>
     <string name="auto_backup_failed">Sauvegarde impossible dans ce dossier.</string>
+    <string name="auto_backup_empty">Rien à sauvegarder pour l\'instant : ni liste, ni favori, ni écoute.</string>
+    <plurals name="auto_backup_warning">
+        <item quantity="one">La sauvegarde automatique a échoué %1$d fois de suite.</item>
+        <item quantity="many">La sauvegarde automatique a échoué %1$d fois de suite.</item>
+        <item quantity="other">La sauvegarde automatique a échoué %1$d fois de suite.</item>
+    </plurals>
     <!-- Sélection multiple -->
     <plurals name="selection_count">
         <item quantity="one">%1$d sélectionné</item>
