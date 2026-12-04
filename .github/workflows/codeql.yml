@@ -55,3 +55,15 @@ jobs:
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           category: "/language:java-kotlin"
+
+      # Zéro alerte ne prouve rien si CodeQL n'a rien lu (version de Kotlin trop récente pour lui,
+      # compilation reprise d'un cache) : chaque fichier Kotlin de l'application doit être dans la base.
+      - name: Vérifier que tout le code Kotlin a été analysé
+        env:
+          DB: ${{ runner.temp }}/codeql_databases/java
+        run: |
+          expected=$(find app/src/main -name '*.kt' | wc -l)
+          analyzed=$(unzip -Z1 "$DB/src.zip" | grep -c '/app/src/main/.*\.kt$' || true)
+          echo "Fichiers Kotlin : $analyzed analysés sur $expected"
+          test "$expected" -gt 0
+          test "$analyzed" -eq "$expected"
