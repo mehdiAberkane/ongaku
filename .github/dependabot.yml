@@ -1,0 +1,38 @@
+# Propositions de mise à jour des dépendances (ONG-68).
+# Une version n'est proposée que deux semaines après sa publication (cooldown), comme le veut la
+# règle du dépôt. Les mises à jour de sécurité, si un jour elles sont activées, ne l'attendent pas.
+# Les PR Gradle échouent en CI tant que app/gradle.lockfile et gradle/verification-metadata.xml
+# n'ont pas été régénérés : voir « Mises à jour des dépendances » dans CLAUDE.md.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 3
+    groups:
+      # Une seule PR pour les versions mineures et correctives : une seule régénération par semaine.
+      gradle-mineures:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "Dépendances"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "Actions"
