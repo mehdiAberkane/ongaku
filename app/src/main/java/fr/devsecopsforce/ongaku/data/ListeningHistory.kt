@@ -2,6 +2,7 @@ package fr.devsecopsforce.ongaku.data
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -80,7 +81,7 @@ class ListeningHistory private constructor(context: Context) {
         val day = dayOf(nowMs)
         synchronized(lock) {
             val total = (_days.value[day] ?: 0L) + listenedMs
-            daysPrefs.edit().putLong(day.toString(), total).apply()
+            daysPrefs.edit { putLong(day.toString(), total) }
             _days.value = _days.value + (day to total)
         }
     }
@@ -127,9 +128,7 @@ class ListeningHistory private constructor(context: Context) {
         synchronized(lock) {
             val merged = _days.value.toMutableMap()
             importedDays.forEach { (day, ms) -> merged[day] = maxOf(merged[day] ?: 0L, ms) }
-            val editor = daysPrefs.edit()
-            merged.forEach { (day, ms) -> editor.putLong(day.toString(), ms) }
-            editor.apply()
+            daysPrefs.edit { merged.forEach { (day, ms) -> putLong(day.toString(), ms) } }
             _days.value = merged
         }
     }

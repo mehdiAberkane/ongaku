@@ -67,9 +67,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -200,7 +201,7 @@ fun OngakuApp(
     // Bandeau « Annuler » après la suppression d'une liste : elle part dans la corbeille des listes.
     val snackbars = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
-    val appResources = LocalContext.current.resources
+    val appResources = LocalResources.current
     val trashPlaylist = { playlist: Playlist ->
         appData.deletePlaylist(playlist.id)
         detail = null
@@ -433,8 +434,11 @@ fun OngakuApp(
     }
 
     // Paysage et grand écran : la bibliothèque à gauche, le lecteur toujours visible à droite.
-    val configuration = LocalConfiguration.current
-    val twoPane = PaneLayout.twoPane(configuration.screenWidthDp, configuration.screenHeightDp)
+    val windowSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val widthDp = with(density) { windowSize.width.toDp().value.toInt() }
+    val heightDp = with(density) { windowSize.height.toDp().value.toInt() }
+    val twoPane = PaneLayout.twoPane(widthDp, heightDp)
 
     // Sélection par appui long, proposée à toutes les listes de morceaux de cet écran.
     CompositionLocalProvider(LocalTrackSelection provides TrackSelection(selection) { id -> selected = SelectionRules.toggle(selection, id) }) {
@@ -776,7 +780,7 @@ fun OngakuApp(
 
                 if (twoPane) {
                     VerticalDivider()
-                    Box(Modifier.width(PaneLayout.playerWidthDp(configuration.screenWidthDp).dp).fillMaxHeight()) {
+                    Box(Modifier.width(PaneLayout.playerWidthDp(widthDp).dp).fillMaxHeight()) {
                         if (player.current != null) {
                             val trackId = player.current?.mediaId?.toLongOrNull()
                             FullPlayer(

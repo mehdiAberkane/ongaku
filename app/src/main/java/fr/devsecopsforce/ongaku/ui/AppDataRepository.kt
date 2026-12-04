@@ -27,6 +27,7 @@ import fr.devsecopsforce.ongaku.data.PlayCounts
 import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.StringRes
+import fr.devsecopsforce.ongaku.BuildConfig
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AppData
 import fr.devsecopsforce.ongaku.data.AppDataStore
@@ -559,7 +560,9 @@ class AppDataRepository private constructor(private val app: Application) {
             coverImages = data.tagEdits.mapNotNull { (id, edit) -> image(edit.cover)?.let { id to it } }.toMap(),
         )
         // Toutes les écoutes, même celles pas encore écrites sur le disque.
-        val json = PlaylistBackup.serialize(data, tracks, history.allPlays(), history.days.value, extras)
+        val json = PlaylistBackup.serialize(
+            data, tracks, history.allPlays(), history.days.value, extras, appVersion = BuildConfig.VERSION_NAME,
+        )
         BackupArchive.write(output, json, images)
     }
 

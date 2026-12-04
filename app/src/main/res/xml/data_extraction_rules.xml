@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 et plus récents : comme allowBackup="false", aucune sauvegarde dans le cloud de Google
+     (Ongaku a sa propre sauvegarde). Le transfert direct vers un nouveau téléphone reste celui d'avant. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+</data-extraction-rules>

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.get
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.devsecopsforce.ongaku.R
@@ -106,7 +107,7 @@ private suspend fun extractAccent(context: Context, uri: Uri): Int? = withContex
     val stepY = (bitmap.height / 32).coerceAtLeast(1)
     for (x in 0 until bitmap.width step stepX) {
         for (y in 0 until bitmap.height step stepY) {
-            ColorUtils.colorToHSL(bitmap.getPixel(x, y), hsl)
+            ColorUtils.colorToHSL(bitmap[x, y], hsl)
             if (hsl[1] > 0.25f && hsl[2] in 0.15f..0.85f) {
                 weights[(hsl[0] / 360f * HUE_BINS).toInt().coerceAtMost(HUE_BINS - 1)] += hsl[1]
             }
