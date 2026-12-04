@@ -61,12 +61,14 @@ Déplacer une carte : avec `move_card` de l'outil MCP todoom. Ne jamais calculer
 
 ## Mises à jour des dépendances (Dependabot)
 
-`.github/dependabot.yml` propose chaque lundi les nouvelles versions des bibliothèques Gradle et des actions GitHub, publiées depuis au moins deux semaines (`cooldown`). Les versions mineures et correctives arrivent groupées en une PR par écosystème ; une version majeure a sa propre PR.
+`.github/dependabot.yml` propose les nouvelles versions publiées depuis au moins deux semaines (`cooldown`) : actions GitHub le lundi, bibliothèques Gradle le mercredi (deux jours différents, pour qu'une PR ne mette pas l'autre en retard sur `main`). Les versions mineures et correctives arrivent groupées en une PR par écosystème ; une version majeure a sa propre PR. Chaque PR est assignée à l'utilisateur.
 
-- Ces PR ne sont pas des tickets : l'agent ne les traite que quand l'utilisateur le demande, et ne les fusionne jamais sans CI verte.
-- **Actions** : vérifier que l'empreinte de commit correspond au tag indiqué en commentaire (`gh api repos/<action>/git/ref/tags/<vX.Y.Z>`), puis `gh pr merge <n> --auto --squash`.
-- **Gradle** : la CI échoue tant que `app/gradle.lockfile` et `gradle/verification-metadata.xml` n'ont pas suivi. Récupérer la branche de la PR (`gh pr checkout <n>`), régénérer les deux fichiers comme décrit plus haut (cache Gradle vide, empreinte `aapt2` Linux à la main), lancer la commande de la CI en local, commiter et pousser sur la même branche, puis `gh pr merge <n> --auto --squash`. Une version majeure (AGP, Kotlin, Compose) se teste aussi sur l'émulateur.
-- Une PR en retard sur `main` (contrôles en mode strict) : `gh pr update-branch <n>`.
+Le workflow `.github/workflows/dependabot.yml` (choix de l'utilisateur, 2026-12-04) les traite seul :
+- **PR Gradle** : il régénère `app/gradle.lockfile` et `gradle/verification-metadata.xml` sous Linux avec un cache vide, y ajoute l'empreinte de l'`aapt2` Windows (prise sur Google Maven, SHA-1 vérifiée), et pousse ces deux fichiers sur la branche de la PR.
+- **Versions mineures et correctives** : il active la fusion automatique ; GitHub fusionne quand la CI est verte. Les tests unitaires servent de garde-fou.
+- **Versions majeures** : rien d'automatique. L'agent crée une carte dans le Backlog quand il en voit une ; elle se traite comme un ticket, avec un essai sur l'émulateur pour AGP, Kotlin ou Compose.
+- Le jeton `DEPENDABOT_PAT` (secret **Dependabot**, jeton à granularité fine limité à ce dépôt, droits Contents et Pull requests en écriture) sert à pousser et à fusionner : un push fait avec le jeton par défaut ne relancerait pas la CI. Il n'est jamais donné au job qui exécute Gradle. Quand il expire, les PR Gradle restent rouges et rien n'est fusionné.
+- Une PR restée en retard sur `main` (contrôles en mode strict) : `gh pr update-branch <n>`. Une PR Gradle bloquée se répare à la main : `gh pr checkout <n>`, régénérer comme décrit plus haut, pousser.
 - Dependabot ne suit pas gitleaks ni OSV-Scanner, téléchargés dans `ci.yml` : leurs versions et empreintes se mettent à jour à la main.
 
 ## Tester sur l'émulateur (d'abord)
