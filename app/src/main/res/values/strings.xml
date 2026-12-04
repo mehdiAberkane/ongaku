@@ -154,6 +154,8 @@
     <string name="menu_remove_from_playlist">Retirer de cette liste</string>
     <string name="menu_pick_background">Choisir une image de fond</string>
     <string name="menu_remove_background">Retirer l\'image de fond</string>
+    <string name="menu_pick_album_background">Choisir une image de fond pour l\'album</string>
+    <string name="menu_remove_album_background">Retirer l\'image de fond de l\'album</string>
 
     <!-- Dialogues des listes -->
     <string name="dialog_add_tracks_to_playlist">Ajouter %1$s à une liste</string>
@@ -185,7 +187,7 @@
     <string name="appearance_backgrounds">Images de fond</string>
     <string name="appearance_background_app">Application</string>
     <string name="appearance_background_player">Écran de lecture</string>
-    <string name="appearance_background_track_note">Pour une image propre à un morceau, ouvre le menu ⋮ de ce morceau.</string>
+    <string name="appearance_background_track_note">Pour une image propre à un album, ouvre le menu ⋮ de la page de l\'album ; pour un morceau, le menu ⋮ de ce morceau. L\'image du morceau passe avant celle de l\'album.</string>
     <plurals name="appearance_missing_track_images">
         <item quantity="one">%1$d image de morceaux qui ne sont plus sur le téléphone</item>
         <item quantity="many">%1$d images de morceaux qui ne sont plus sur le téléphone</item>

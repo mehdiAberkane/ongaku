@@ -68,6 +68,14 @@ fun List<Track>.albums(): List<TrackGroup> = groupBy { it.albumId }
     }
     .sortedBy { it.title.searchKey() }
 
+/** Clé de l'album ([TrackGroup.key]) de chaque morceau, d'après le même regroupement que [albums]. */
+fun List<Track>.albumKeys(): Map<Long, String> = buildMap {
+    albums().forEach { album -> album.tracks.forEach { put(it.id, album.key) } }
+}
+
+/** Un groupe qui est un album (et non un artiste, un genre ou une décennie). */
+val TrackGroup.isAlbum: Boolean get() = key.startsWith("album:")
+
 /**
  * Artistes, sans tenir compte de la casse. Avec [mergeFeaturing], « A feat. B » est rangé sous A.
  * Les morceaux d'un artiste sont classés par album, du plus récent au plus ancien.

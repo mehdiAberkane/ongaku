@@ -221,6 +221,10 @@ internal fun QueueMenuButton(
     onAddToPlaylist: () -> Unit,
     /** Sélection seulement : mettre les fichiers à la corbeille d'Android. */
     onTrash: (() -> Unit)? = null,
+    /** Page d'un album : choisir l'image de fond de l'écran de lecture pour ses morceaux. */
+    onPickBackground: (() -> Unit)? = null,
+    /** Page d'un album qui a une image de fond : la retirer. */
+    onRemoveBackground: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -239,6 +243,18 @@ internal fun QueueMenuButton(
             MenuEntry(stringResource(R.string.menu_add_to_playlist), Icons.AutoMirrored.Rounded.PlaylistAdd) {
                 open = false
                 onAddToPlaylist()
+            }
+            onPickBackground?.let { pick ->
+                MenuEntry(stringResource(R.string.menu_pick_album_background), Icons.Rounded.Image) {
+                    open = false
+                    pick()
+                }
+            }
+            onRemoveBackground?.let { remove ->
+                MenuEntry(stringResource(R.string.menu_remove_album_background), Icons.Rounded.Delete) {
+                    open = false
+                    remove()
+                }
             }
             onTrash?.let { trash ->
                 MenuEntry(stringResource(R.string.menu_trash_files), Icons.Rounded.DeleteOutline) {

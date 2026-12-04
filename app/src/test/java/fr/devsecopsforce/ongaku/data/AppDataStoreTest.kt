@@ -25,6 +25,7 @@ class AppDataStoreTest {
         appBackground = "fond.img",
         playerBackground = null,
         trackBackgrounds = mapOf(5L to "cinq.img"),
+        albumBackgrounds = mapOf("album:hybrid|artiste" to "album.img"),
         widgetBackground = "widget.img",
         tagEdits = mapOf(7L to TagEdit(title = "Titre corrigé", year = 1999, cover = "p.img"), 5L to TagEdit(genre = "Jazz")),
         trashedPlaylists = listOf(TrashedPlaylist(Playlist("p3", "Ancienne", listOf(5)), deletedAt = 1_700_000_000_000, index = 1)),
@@ -70,6 +71,7 @@ class AppDataStoreTest {
         assertEquals(setOf(3L, 4L), data.favorites)
         assertEquals(listOf(Playlist("p", "Ancienne", listOf(4))), data.playlists)
         assertEquals(emptyMap<Long, String>(), data.trackBackgrounds)
+        assertEquals(emptyMap<String, String>(), data.albumBackgrounds)
         assertNull(data.appBackground)
         assertNull(AppDataStore.pendingNotice.value)
     }
