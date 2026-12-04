@@ -59,6 +59,16 @@ Déplacer une carte : avec `move_card` de l'outil MCP todoom. Ne jamais calculer
 - **Dépendances vérifiées** : Gradle contrôle l'empreinte de chaque bibliothèque téléchargée (`gradle/verification-metadata.xml`) et les versions livrées dans l'application sont verrouillées (`app/gradle.lockfile`). Après un ajout ou une mise à jour de dépendance : `./gradlew :app:dependencies --write-locks`, puis `./gradlew --write-verification-metadata sha256 lintDebug testDebugUnitTest assembleDebug assembleRelease` **avec un cache Gradle vide** (`GRADLE_USER_HOME` pointant vers un dossier neuf, supprimé ensuite) : avec le cache habituel, des fichiers de métadonnées déjà résolus ne sont pas retéléchargés, manquent dans le fichier, et la CI échoue. Sous Windows, l'empreinte de `aapt2` pour Linux (utilisée par la CI) n'est pas générée : la reprendre sur le dépôt Maven de Google et l'ajouter à la main.
 - La CI cherche aussi les secrets dans tout l'historique (gitleaks) et les vulnérabilités connues des bibliothèques de `app/gradle.lockfile` (OSV-Scanner). Ces outils sont téléchargés depuis leurs publications officielles et vérifiés par empreinte.
 
+## Mises à jour des dépendances (Dependabot)
+
+`.github/dependabot.yml` propose chaque lundi les nouvelles versions des bibliothèques Gradle et des actions GitHub, publiées depuis au moins deux semaines (`cooldown`). Les versions mineures et correctives arrivent groupées en une PR par écosystème ; une version majeure a sa propre PR.
+
+- Ces PR ne sont pas des tickets : l'agent ne les traite que quand l'utilisateur le demande, et ne les fusionne jamais sans CI verte.
+- **Actions** : vérifier que l'empreinte de commit correspond au tag indiqué en commentaire (`gh api repos/<action>/git/ref/tags/<vX.Y.Z>`), puis `gh pr merge <n> --auto --squash`.
+- **Gradle** : la CI échoue tant que `app/gradle.lockfile` et `gradle/verification-metadata.xml` n'ont pas suivi. Récupérer la branche de la PR (`gh pr checkout <n>`), régénérer les deux fichiers comme décrit plus haut (cache Gradle vide, empreinte `aapt2` Linux à la main), lancer la commande de la CI en local, commiter et pousser sur la même branche, puis `gh pr merge <n> --auto --squash`. Une version majeure (AGP, Kotlin, Compose) se teste aussi sur l'émulateur.
+- Une PR en retard sur `main` (contrôles en mode strict) : `gh pr update-branch <n>`.
+- Dependabot ne suit pas gitleaks ni OSV-Scanner, téléchargés dans `ci.yml` : leurs versions et empreintes se mettent à jour à la main.
+
 ## Tester sur l'émulateur (d'abord)
 
 Un appareil Android virtuel sert aux essais courants : il n'a aucune donnée de l'utilisateur, on peut tout y faire (accorder ou retirer des autorisations, remplir et vider les listes, lancer la lecture) sans sauvegarde ni restauration.
