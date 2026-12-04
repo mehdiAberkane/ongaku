@@ -61,6 +61,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +95,11 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.CoverShape
+import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.albumKeys
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import fr.devsecopsforce.ongaku.playback.QueueOrder
 import java.io.File
 import kotlin.math.roundToInt
@@ -111,13 +118,29 @@ fun LockScreenPlayer(
     val data by appData.state.collectAsStateWithLifecycle()
     val trackId = player.current?.mediaId?.toLongOrNull()
     val actions = remember(data) { TrackActions.favoriteOnly(data, appData::toggleFavorite) }
+    // Album du morceau, pour son image de fond : lu dans la bibliothèque déjà en mémoire, sans l'afficher.
+    val context = LocalContext.current
+    val albumKey by produceState<String?>(null, trackId, data.albumBackgrounds.isEmpty()) {
+        value = if (trackId == null || data.albumBackgrounds.isEmpty()) {
+            null
+        } else {
+            try {
+                withContext(Dispatchers.IO) { LibraryCache.tracks(context).albumKeys()[trackId] }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Bibliothèque illisible (permission retirée…) : l'image par défaut suffit.
+                null
+            }
+        }
+    }
     ArtworkAccentEffect(player.current?.mediaMetadata?.artworkUri)
     FullPlayer(
         player = player,
         viewModel = playerViewModel,
         trackId = trackId,
         actions = actions,
-        background = appData.backgroundFile(playerBackgroundName(data, trackId)),
+        background = appData.backgroundFile(playerBackgroundName(data, trackId, albumKey)),
         onClose = onUnlock,
         onLockScreen = true,
     )

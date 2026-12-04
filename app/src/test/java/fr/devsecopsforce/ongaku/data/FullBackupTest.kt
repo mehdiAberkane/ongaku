@@ -149,6 +149,7 @@ class FullBackupTest {
             settings = mapOf("ongaku_settings" to mapOf("crossfade_seconds" to 4), "inconnu" to mapOf("x" to 1)),
             appImage = "images/app.img",
             trackImages = mapOf(2L to "images/t2.img"),
+            albumImages = mapOf("album:y|b" to "images/a.img"),
         )
         val text = PlaylistBackup.serialize(AppData(), library, extras = extras)
         // Sur un autre téléphone, les morceaux ont d'autres identifiants.
@@ -160,6 +161,8 @@ class FullBackupTest {
         assertEquals("images/app.img", imported.appImage)
         assertNull(imported.playerImage)
         assertEquals(mapOf(20L to "images/t2.img"), imported.trackImages)
+        // Les albums sont désignés par leur nom et leur artiste : rien à retrouver par les tags.
+        assertEquals(mapOf("album:y|b" to "images/a.img"), imported.albumImages)
     }
 
     @Test
@@ -168,15 +171,24 @@ class FullBackupTest {
             favorites = emptySet(), playlists = emptyList(), missingTracks = 0,
             appImage = "images/app.img", playerImage = "images/player.img",
             trackImages = mapOf(1L to "images/t1.img", 2L to "images/t2.img"),
+            albumImages = mapOf("album:x|a" to "images/ax.img", "album:y|b" to "images/ay.img"),
         )
-        val local = AppData(appBackground = "mine.img", trackBackgrounds = mapOf(1L to "mine1.img"))
+        val local = AppData(
+            appBackground = "mine.img",
+            trackBackgrounds = mapOf(1L to "mine1.img"),
+            albumBackgrounds = mapOf("album:x|a" to "minex.img"),
+        )
 
-        assertEquals(setOf("images/player.img", "images/t2.img"), PlaylistBackup.neededImages(local, imported))
-        val saved = mapOf("images/player.img" to "p.img", "images/t2.img" to "t2.img")
+        assertEquals(
+            setOf("images/player.img", "images/t2.img", "images/ay.img"),
+            PlaylistBackup.neededImages(local, imported),
+        )
+        val saved = mapOf("images/player.img" to "p.img", "images/t2.img" to "t2.img", "images/ay.img" to "ay.img")
         val merged = PlaylistBackup.mergeImages(local, imported, saved)
         assertEquals("mine.img", merged.appBackground)
         assertEquals("p.img", merged.playerBackground)
         assertEquals(mapOf(1L to "mine1.img", 2L to "t2.img"), merged.trackBackgrounds)
+        assertEquals(mapOf("album:x|a" to "minex.img", "album:y|b" to "ay.img"), merged.albumBackgrounds)
     }
 
     @Test

@@ -28,6 +28,11 @@ data class AppData(
     val appBackground: String? = null,
     val playerBackground: String? = null,
     val trackBackgrounds: Map<Long, String> = emptyMap(),
+    /**
+     * Image de fond par album, rangée sous la clé de l'album ([TrackGroup.key], son nom et son
+     * artiste) : elle ne dépend pas des identifiants d'Android. Champ facultatif, absent des fichiers d'avant.
+     */
+    val albumBackgrounds: Map<String, String> = emptyMap(),
     /** Image du widget : prioritaire sur l'image du morceau, la pochette et l'image par défaut. */
     val widgetBackground: String? = null,
     /** Listes par règle ; champ facultatif, absent des fichiers d'avant. */
@@ -162,6 +167,10 @@ class AppDataStore(context: Context) {
                 },
             )
             .put(
+                "albumBackgrounds",
+                JSONObject().apply { data.albumBackgrounds.forEach { (key, name) -> put(key, name) } },
+            )
+            .put(
                 "tagEdits",
                 JSONObject().apply { data.tagEdits.forEach { (id, edit) -> put(id.toString(), tagEditJson(edit)) } },
             )
@@ -206,6 +215,12 @@ class AppDataStore(context: Context) {
         } else {
             emptyMap()
         }
+        val albumBackgrounds = if (json.has("albumBackgrounds") && !json.isNull("albumBackgrounds")) {
+            val objects = json.getJSONObject("albumBackgrounds")
+            objects.keys().asSequence().associateWith { key -> objects.getStringStrict(key) }
+        } else {
+            emptyMap()
+        }
         val ruleLists = json.optArray("ruleLists")?.let { array ->
             List(array.length()) { index -> parseRuleList(array.getJSONObject(index)) }
         } ?: emptyList()
@@ -224,6 +239,7 @@ class AppDataStore(context: Context) {
             appBackground = json.optStringStrict("appBackground"),
             playerBackground = json.optStringStrict("playerBackground"),
             trackBackgrounds = backgrounds,
+            albumBackgrounds = albumBackgrounds,
             widgetBackground = json.optStringStrict("widgetBackground"),
             ruleLists = ruleLists,
             tagEdits = tagEdits,
@@ -340,7 +356,7 @@ class AppDataStore(context: Context) {
         const val MAX_CORRUPT_COPIES = 5
         private val KNOWN_FIELDS = setOf(
             "version", "favorites", "playlists", "appBackground", "playerBackground", "trackBackgrounds",
-            "widgetBackground", "ruleLists", "tagEdits", "trashedPlaylists",
+            "albumBackgrounds", "widgetBackground", "ruleLists", "tagEdits", "trashedPlaylists",
         )
 
         /**

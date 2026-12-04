@@ -68,6 +68,9 @@ sealed interface BackgroundTarget {
     data object App : BackgroundTarget
     data object Player : BackgroundTarget
     data class Track(val id: Long) : BackgroundTarget
+
+    /** [key] : clé de l'album ([fr.devsecopsforce.ongaku.data.TrackGroup.key]). */
+    data class Album(val key: String) : BackgroundTarget
     data object Widget : BackgroundTarget
 }
 
@@ -504,6 +507,7 @@ class AppDataRepository private constructor(private val app: Application) {
             playerImage = image(data.playerBackground),
             widgetImage = image(data.widgetBackground),
             trackImages = data.trackBackgrounds.mapNotNull { (id, name) -> image(name)?.let { id to it } }.toMap(),
+            albumImages = data.albumBackgrounds.mapNotNull { (key, name) -> image(name)?.let { key to it } }.toMap(),
             coverImages = data.tagEdits.mapNotNull { (id, edit) -> image(edit.cover)?.let { id to it } }.toMap(),
         )
         // Toutes les écoutes, même celles pas encore écrites sur le disque.
@@ -709,6 +713,16 @@ class AppDataRepository private constructor(private val app: Application) {
                             data.trackBackgrounds - target.id
                         } else {
                             data.trackBackgrounds + (target.id to name)
+                        },
+                    )
+                }
+                is BackgroundTarget.Album -> {
+                    previous = data.albumBackgrounds[target.key]
+                    data.copy(
+                        albumBackgrounds = if (name == null) {
+                            data.albumBackgrounds - target.key
+                        } else {
+                            data.albumBackgrounds + (target.key to name)
                         },
                     )
                 }

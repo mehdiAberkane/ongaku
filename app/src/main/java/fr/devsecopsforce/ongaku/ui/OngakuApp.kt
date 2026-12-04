@@ -101,6 +101,7 @@ import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.decades
 import fr.devsecopsforce.ongaku.data.genres
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
+import fr.devsecopsforce.ongaku.data.isAlbum
 import fr.devsecopsforce.ongaku.data.search
 import fr.devsecopsforce.ongaku.data.sorted
 import java.io.File
@@ -319,6 +320,8 @@ fun OngakuApp(
         library.tracks.sorted(trackSort, counts)
     }
     val albums = remember(library.tracks) { library.tracks.albums() }
+    // Pour l'image de fond propre à l'album du morceau en cours.
+    val albumKeys = remember(albums) { albums.flatMap { album -> album.tracks.map { it.id to album.key } }.toMap() }
     val sortedAlbums = remember(albums, albumSort) { albums.sorted(albumSort) }
     var mergeFeaturing by remember { mutableStateOf(settings.mergeFeaturing) }
     val artists = remember(library.tracks, mergeFeaturing) { library.tracks.artists(mergeFeaturing) }
@@ -502,10 +505,15 @@ fun OngakuApp(
                                         else -> emptyList()
                                     }
                                     if (detailTracks.isNotEmpty()) {
+                                        val album = openGroup?.takeIf { currentDetail is Detail.Group && it.isAlbum }
                                         QueueMenuButton(
                                             onPlayNext = { enqueue(detailTracks, true) },
                                             onAddToQueue = { enqueue(detailTracks, false) },
                                             onAddToPlaylist = { adding = detailTracks.map { it.id } },
+                                            onPickBackground = album?.let { { pickImage(albumTarget(it.key)) } },
+                                            onRemoveBackground = album?.takeIf { it.key in data.albumBackgrounds }?.let {
+                                                { appData.removeBackground(BackgroundTarget.Album(it.key)) }
+                                            },
                                         )
                                     }
                                     if (currentPlaylist != null) {
@@ -757,7 +765,7 @@ fun OngakuApp(
                                 viewModel = playerViewModel,
                                 trackId = trackId,
                                 actions = actions,
-                                background = appData.backgroundFile(playerBackgroundName(data, trackId)),
+                                background = appData.backgroundFile(playerBackgroundName(data, trackId, trackId?.let(albumKeys::get))),
                                 onClose = null,
                                 onAddQueueToPlaylist = { ids -> adding = ids },
                             )
@@ -785,7 +793,7 @@ fun OngakuApp(
                     viewModel = playerViewModel,
                     trackId = trackId,
                     actions = actions,
-                    background = appData.backgroundFile(playerBackgroundName(data, trackId)),
+                    background = appData.backgroundFile(playerBackgroundName(data, trackId, trackId?.let(albumKeys::get))),
                     onClose = { playerOpen = false },
                     onAddQueueToPlaylist = { ids -> adding = ids },
                 )
@@ -953,8 +961,20 @@ fun OngakuApp(
     }
 }
 
-internal fun playerBackgroundName(data: AppData, trackId: Long?): String? =
-    trackId?.let(data.trackBackgrounds::get) ?: data.playerBackground ?: data.appBackground
+/**
+ * Image de l'écran de lecture : celle du morceau, sinon celle de son album ([albumKey], voir
+ * [fr.devsecopsforce.ongaku.data.albumKeys]), sinon celle de l'écran de lecture, sinon celle de l'application.
+ */
+internal fun playerBackgroundName(data: AppData, trackId: Long?, albumKey: String? = null): String? =
+    trackId?.let(data.trackBackgrounds::get)
+        ?: albumKey?.let(data.albumBackgrounds::get)
+        ?: data.playerBackground
+        ?: data.appBackground
+
+/** Cible du sélecteur d'image pour le fond d'un album, relue par [decodeTarget]. */
+internal fun albumTarget(key: String) = "$ALBUM_TARGET$key"
+
+private const val ALBUM_TARGET = "albumbg:"
 
 internal fun decodeTarget(value: String?): BackgroundTarget? = when {
     value == "app" -> BackgroundTarget.App
@@ -962,6 +982,8 @@ internal fun decodeTarget(value: String?): BackgroundTarget? = when {
     value == "widget" -> BackgroundTarget.Widget
     value?.startsWith("track:") == true ->
         value.removePrefix("track:").toLongOrNull()?.let(BackgroundTarget::Track)
+    value?.startsWith(ALBUM_TARGET) == true ->
+        value.removePrefix(ALBUM_TARGET).takeIf { it.startsWith("album:") }?.let(BackgroundTarget::Album)
     else -> null
 }
 

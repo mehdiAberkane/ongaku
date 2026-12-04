@@ -34,6 +34,8 @@ object PlaylistBackup {
         val playerImage: String? = null,
         val widgetImage: String? = null,
         val trackImages: Map<Long, String> = emptyMap(),
+        /** Image de fond par album : clé de l'album ([AppData.albumBackgrounds]) → chemin dans l'archive. */
+        val albumImages: Map<String, String> = emptyMap(),
         /** Pochettes corrigées ([TagEdit.cover]) : chemin dans l'archive. */
         val coverImages: Map<Long, String> = emptyMap(),
     )
@@ -57,6 +59,8 @@ object PlaylistBackup {
         val trackImages: Map<Long, String> = emptyMap(),
         /** Corrections par morceau de ce téléphone ; [TagEdit.cover] y est un chemin dans l'archive. */
         val tagEdits: Map<Long, TagEdit> = emptyMap(),
+        /** Image de fond par album : clé de l'album → chemin dans l'archive. */
+        val albumImages: Map<String, String> = emptyMap(),
     )
 
     fun serialize(
@@ -115,6 +119,10 @@ object PlaylistBackup {
                     .put(
                         "tracks",
                         JSONArray(extras.trackImages.mapNotNull { (id, path) -> byId[id]?.let { toRef(it).put("path", path) } }),
+                    )
+                    .put(
+                        "albums",
+                        JSONArray(extras.albumImages.map { (key, path) -> JSONObject().put("key", key).put("path", path) }),
                     ),
             )
             // Les morceaux y sont décrits par les tags de leurs fichiers ([tracks] sans corrections).
@@ -276,6 +284,17 @@ object PlaylistBackup {
                 }
             }
         }.orEmpty()
+        // Absentes des sauvegardes d'avant les images par album.
+        val albumImages = images?.optJSONArray("albums")?.let { array ->
+            buildMap {
+                for (index in 0 until array.length()) {
+                    val entry = array.optJSONObject(index) ?: continue
+                    val key = entry.optString("key").takeIf { it.startsWith("album:") } ?: continue
+                    val path = entry.optString("path").takeIf { BackupArchive.isSafeImagePath(it) } ?: continue
+                    put(key, path)
+                }
+            }
+        }.orEmpty()
         // Absentes des sauvegardes d'avant les corrections.
         val tagEdits = root.optJSONArray("tagEdits")?.let { array ->
             buildMap {
@@ -300,6 +319,7 @@ object PlaylistBackup {
         return Imported(
             favorites, playlists, missing, ruleLists, history, days,
             playCounts, settings, imagePath("app"), imagePath("player"), imagePath("widget"), trackImages, tagEdits,
+            albumImages,
         )
     }
 
@@ -341,6 +361,7 @@ object PlaylistBackup {
         if (data.playerBackground == null) imported.playerImage?.let(::add)
         if (data.widgetBackground == null) imported.widgetImage?.let(::add)
         imported.trackImages.forEach { (id, path) -> if (id !in data.trackBackgrounds) add(path) }
+        imported.albumImages.forEach { (key, path) -> if (key !in data.albumBackgrounds) add(path) }
         imported.tagEdits.forEach { (id, edit) -> if (id !in data.tagEdits) edit.cover?.let(::add) }
     }
 
@@ -348,6 +369,8 @@ object PlaylistBackup {
         fun pick(current: String?, path: String?) = current ?: path?.let(saved::get)
         val tracks = data.trackBackgrounds.toMutableMap()
         imported.trackImages.forEach { (id, path) -> if (id !in tracks) saved[path]?.let { tracks[id] = it } }
+        val albums = data.albumBackgrounds.toMutableMap()
+        imported.albumImages.forEach { (key, path) -> if (key !in albums) saved[path]?.let { albums[key] = it } }
         // Corrections : seulement pour les morceaux qui n'en ont pas déjà sur ce téléphone.
         val edits = data.tagEdits.toMutableMap()
         imported.tagEdits.forEach { (id, edit) ->
@@ -361,6 +384,7 @@ object PlaylistBackup {
             playerBackground = pick(data.playerBackground, imported.playerImage),
             widgetBackground = pick(data.widgetBackground, imported.widgetImage),
             trackBackgrounds = tracks,
+            albumBackgrounds = albums,
         )
     }
 
