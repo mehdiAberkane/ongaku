@@ -56,4 +56,24 @@ class AutoBackupRulesTest {
         assertEquals(5, AutoBackupRules.keep(4))
         assertEquals("Download/Ongaku", AutoBackupRules.folderLabel("primary:Download/Ongaku"))
     }
+
+    @Test
+    fun `sans liste, favori, écoute, correction ni image, rien n'est sauvegardé`() {
+        assertFalse(AutoBackupRules.hasContent(AppData(), plays = 0))
+        // Une liste vide compte : l'utilisateur l'a créée.
+        assertTrue(AutoBackupRules.hasContent(AppData(playlists = listOf(Playlist("p", "Vide"))), plays = 0))
+        assertTrue(AutoBackupRules.hasContent(AppData(favorites = setOf(1)), plays = 0))
+        assertTrue(AutoBackupRules.hasContent(AppData(), plays = 1))
+        assertTrue(AutoBackupRules.hasContent(AppData(tagEdits = mapOf(1L to TagEdit(title = "T"))), plays = 0))
+        assertTrue(AutoBackupRules.hasContent(AppData(albumBackgrounds = mapOf("album:a|b" to "a.img")), plays = 0))
+        assertTrue(AutoBackupRules.hasContent(AppData(playerBackground = "p.img"), plays = 0))
+    }
+
+    @Test
+    fun `l'ouverture prévient à partir de deux échecs de suite, si la sauvegarde est active`() {
+        assertFalse(AutoBackupRules.shouldWarn(enabled = true, failures = 0))
+        assertFalse(AutoBackupRules.shouldWarn(enabled = true, failures = 1))
+        assertTrue(AutoBackupRules.shouldWarn(enabled = true, failures = 2))
+        assertFalse(AutoBackupRules.shouldWarn(enabled = false, failures = 5))
+    }
 }

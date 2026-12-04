@@ -101,6 +101,8 @@ import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.decades
 import fr.devsecopsforce.ongaku.data.genres
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
+import fr.devsecopsforce.ongaku.data.AutoBackupRules
+import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.isAlbum
 import fr.devsecopsforce.ongaku.data.search
 import fr.devsecopsforce.ongaku.data.sorted
@@ -212,6 +214,23 @@ fun OngakuApp(
             if (result == SnackbarResult.ActionPerformed) appData.restorePlaylist(playlist.id)
         }
         Unit
+    }
+    // Sauvegarde automatique qui échoue plusieurs fois de suite : prévenu une fois par ouverture,
+    // avec un accès direct au réglage (sinon l'échec ne se voit que dans les réglages).
+    var backupWarned by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (backupWarned) return@LaunchedEffect
+        backupWarned = true
+        val backup = AutoBackupSettings(context)
+        val failures = backup.failures
+        if (AutoBackupRules.shouldWarn(backup.enabled && backup.folderUri != null, failures)) {
+            val result = snackbars.showSnackbar(
+                message = appResources.getQuantityString(R.plurals.auto_backup_warning, failures, failures),
+                actionLabel = appResources.getString(R.string.main_title_settings),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) detail = Detail.Settings
+        }
     }
     // Morceaux sélectionnés par appui long, dans l'ordre des choix ; vide hors du mode sélection.
     var selected by rememberSaveable(stateSaver = TrackIdsSaver) { mutableStateOf<List<Long>?>(emptyList()) }

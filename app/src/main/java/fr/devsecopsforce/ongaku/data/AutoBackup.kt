@@ -41,6 +41,23 @@ object AutoBackupRules {
     fun toDelete(names: List<String>, keep: Int): List<String> =
         names.filter(::isOurs).sortedDescending().drop(keep.coerceAtLeast(1))
 
+    /** À partir de combien d'échecs de suite l'ouverture d'Ongaku le signale. */
+    const val WARN_AFTER_FAILURES = 2
+
+    /**
+     * Il y a quelque chose à sauvegarder : une liste, un favori, une écoute, une correction ou une
+     * image. Sans cela (application réinstallée, puis même dossier choisi), une sauvegarde vide
+     * chasserait les bonnes par la rotation. Toutes les sauvegardes écrites ont donc du contenu, et
+     * la rotation ne supprime jamais la dernière sauvegarde non vide.
+     */
+    fun hasContent(data: AppData, plays: Int): Boolean =
+        plays > 0 || data.favorites.isNotEmpty() || data.playlists.isNotEmpty() || data.ruleLists.isNotEmpty() ||
+            data.tagEdits.isNotEmpty() || data.trackBackgrounds.isNotEmpty() || data.albumBackgrounds.isNotEmpty() ||
+            data.appBackground != null || data.playerBackground != null || data.widgetBackground != null
+
+    /** Prévenir à l'ouverture : la sauvegarde est active et a échoué plusieurs fois de suite. */
+    fun shouldWarn(enabled: Boolean, failures: Int): Boolean = enabled && failures >= WARN_AFTER_FAILURES
+
     fun interval(stored: Int): Int = if (stored in INTERVALS_DAYS) stored else DEFAULT_INTERVAL_DAYS
 
     fun keep(stored: Int): Int = if (stored in KEEP_COUNTS) stored else DEFAULT_KEEP
@@ -74,10 +91,24 @@ class AutoBackupSettings(context: Context) {
         get() = prefs.getLong(KEY_LAST_RUN, 0L)
         set(value) = prefs.edit { putLong(KEY_LAST_RUN, value) }
 
-    /** La dernière tentative a échoué (dossier supprimé, accès retiré…). */
-    var lastFailed: Boolean
-        get() = prefs.getBoolean(KEY_FAILED, false)
-        set(value) = prefs.edit { putBoolean(KEY_FAILED, value) }
+    /** Tentatives échouées de suite (dossier supprimé, accès retiré, stockage plein…) ; 0 après une réussite. */
+    var failures: Int
+        // Avant le compteur, seul « la dernière a échoué » était gardé.
+        get() = prefs.getInt(KEY_FAILURES, if (prefs.getBoolean(KEY_FAILED, false)) 1 else 0)
+        set(value) = prefs.edit {
+            putInt(KEY_FAILURES, value.coerceAtLeast(0))
+            remove(KEY_FAILED)
+        }
+
+    val lastFailed: Boolean get() = failures > 0
+
+    /**
+     * Document en cours d'écriture : s'il est encore là au passage suivant, l'écriture a été
+     * interrompue (application arrêtée) et le fichier incomplet est supprimé.
+     */
+    var pendingDocument: String?
+        get() = prefs.getString(KEY_PENDING, null)
+        set(value) = prefs.edit(commit = true) { if (value == null) remove(KEY_PENDING) else putString(KEY_PENDING, value) }
 
     private companion object {
         const val KEY_ENABLED = "enabled"
@@ -86,5 +117,7 @@ class AutoBackupSettings(context: Context) {
         const val KEY_FOLDER = "folder_uri"
         const val KEY_LAST_RUN = "last_run_ms"
         const val KEY_FAILED = "last_failed"
+        const val KEY_FAILURES = "failures"
+        const val KEY_PENDING = "pending_document"
     }
 }

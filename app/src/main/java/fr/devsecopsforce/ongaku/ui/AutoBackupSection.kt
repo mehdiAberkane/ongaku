@@ -76,7 +76,7 @@ internal fun AutoBackupSection(onBackupNow: () -> Unit) {
         )
         settings.folderUri = uri.toString()
         settings.enabled = true
-        settings.lastFailed = false
+        settings.failures = 0
     }
     val folder = current.folder
     val enabled = current.enabled
