@@ -123,7 +123,8 @@ class ResumptionCallback(
 
     /**
      * Ongaku envoie des morceaux complets ; la voiture n'envoie qu'un identifiant ou une demande
-     * vocale, que [CarLibrary] transforme en file.
+     * vocale, que [CarLibrary] transforme en file. Une adresse donnée par un autre contrôleur que
+     * Ongaku n'est jamais lue telle quelle ([SessionAccess.mayProvideAddresses]).
      */
     override fun onSetMediaItems(
         mediaSession: MediaSession,
@@ -132,11 +133,26 @@ class ResumptionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        if (mediaItems.isNotEmpty() && mediaItems.all { it.localConfiguration != null }) {
+        if (fromOngaku(controller) && mediaItems.isNotEmpty() && mediaItems.all { it.localConfiguration != null }) {
             super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         } else {
             car.resolve(mediaItems)
         }
+
+    /** Ajout à la file : réservé à Ongaku, seul à pouvoir donner l'adresse des fichiers. */
+    override fun onAddMediaItems(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: MutableList<MediaItem>,
+    ): ListenableFuture<MutableList<MediaItem>> =
+        if (fromOngaku(controller)) {
+            super.onAddMediaItems(mediaSession, controller, mediaItems)
+        } else {
+            Futures.immediateFailedFuture(UnsupportedOperationException("ajout à la file réservé à Ongaku"))
+        }
+
+    private fun fromOngaku(controller: MediaSession.ControllerInfo) =
+        SessionAccess.mayProvideAddresses(controller.packageName, context.packageName)
 
     override fun onConnect(
         session: MediaSession,

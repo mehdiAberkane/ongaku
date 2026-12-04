@@ -16,12 +16,12 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import fr.devsecopsforce.ongaku.R
-import fr.devsecopsforce.ongaku.data.AppDataStore
 import fr.devsecopsforce.ongaku.data.CarBrowser
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.toMediaItem
+import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,7 +44,10 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
     }
 
     /** Derniers résultats de recherche, par demande : la voiture les relit page par page. */
-    private val searches = HashMap<String, List<MediaItem>>()
+    private val searches = RecentSearches<List<MediaItem>>(MAX_SEARCHES)
+
+    /** Bibliothèque filtrée, gardée tant que la musique, le filtre, les données et le réglage n'ont pas changé. */
+    private val sources = LastValueCache<CarBrowser.Source>()
 
     fun root(params: LibraryParams?): LibraryResult<MediaItem> =
         LibraryResult.ofItem(folder(CarBrowser.ROOT, context.getString(R.string.app_name)), params)
@@ -108,14 +111,19 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
         MediaSession.MediaItemsWithStartPosition(tracks.map { it.toMediaItem() }, index, C.TIME_UNSET)
     }
 
-    /** Bibliothèque telle qu'affichée dans Ongaku (filtre compris), listes et favoris. */
+    /**
+     * Bibliothèque telle qu'affichée dans Ongaku (filtre compris), listes et favoris. Les listes et
+     * favoris viennent de l'état en mémoire d'Ongaku, sans relire le fichier ; la bibliothèque n'est
+     * refiltrée que si l'une de ses sources a changé.
+     */
     private suspend fun source(): CarBrowser.Source = withContext(Dispatchers.IO) {
         val filter = LibraryFilterStore.get(context).state.value
-        CarBrowser.Source(
-            tracks = LibraryCache.tracks(context).filter(filter::matches),
-            data = synchronized(AppDataStore.lock) { AppDataStore(context).load() },
-            mergeFeaturing = PlaybackSettings(context).mergeFeaturing,
-        )
+        val tracks = LibraryCache.tracks(context)
+        val data = AppDataRepository.get(context).loaded()
+        val mergeFeaturing = PlaybackSettings(context).mergeFeaturing
+        sources.get(listOf(tracks, filter, data, mergeFeaturing)) {
+            CarBrowser.Source(tracks = tracks.filter(filter::matches), data = data, mergeFeaturing = mergeFeaturing)
+        }
     }
 
     private fun <T> load(block: suspend () -> T): ListenableFuture<T> {
@@ -151,5 +159,8 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
         /** Assez pour une demande vocale ; une recherche trop large ne remplit pas la file de milliers de morceaux. */
         const val MAX_RESULTS = 200
         const val SEARCH_PREFIX = "search/"
+
+        /** Recherches dont les résultats sont gardés : la voiture ne relit que les plus récentes. */
+        const val MAX_SEARCHES = 10
     }
 }

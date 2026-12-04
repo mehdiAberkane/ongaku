@@ -29,6 +29,13 @@ object SessionAccess {
      */
     const val LEGACY_BINDING = "android.media.session.MediaController"
 
+    /**
+     * Seul Ongaku peut donner directement l'adresse des fichiers à lire. Les autres contrôleurs
+     * acceptés (système, voiture, Assistant) ne désignent que des éléments de la bibliothèque, par
+     * leur identifiant ou une demande vocale : ils ne peuvent pas faire lire une adresse quelconque.
+     */
+    fun mayProvideAddresses(controllerPackage: String, ownPackage: String): Boolean = controllerPackage == ownPackage
+
     /** Liaison au service : la règle complète, sauf pour la liaison par l'ancienne interface. */
     fun bindingAllowed(controllerPackage: String, ownPackage: String, trusted: Boolean, systemApp: Boolean = false): Boolean =
         controllerPackage == LEGACY_BINDING || allowed(controllerPackage, ownPackage, trusted, systemApp)

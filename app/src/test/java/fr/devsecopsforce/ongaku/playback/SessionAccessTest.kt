@@ -45,4 +45,14 @@ class SessionAccessTest {
         assertFalse(SessionAccess.allowed(SessionAccess.LEGACY_BINDING, own, trusted = false))
         assertFalse(SessionAccess.bindingAllowed("com.example.espion", own, trusted = false))
         assertTrue(SessionAccess.bindingAllowed(own, own, trusted = false))
-    }}
+    }
+
+    @Test
+    fun `seul Ongaku peut donner l'adresse des fichiers à lire`() {
+        assertTrue(SessionAccess.mayProvideAddresses(own, own))
+        // Android Auto, l'Assistant ou l'interface du système ne désignent que la bibliothèque.
+        assertFalse(SessionAccess.mayProvideAddresses("com.google.android.projection.gearhead", own))
+        assertFalse(SessionAccess.mayProvideAddresses("com.android.systemui", own))
+        assertFalse(SessionAccess.mayProvideAddresses(SessionAccess.LEGACY_BINDING, own))
+    }
+}
