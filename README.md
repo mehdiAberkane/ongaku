@@ -130,8 +130,13 @@ git tag v1.2.3 && git push origin v1.2.3
 ```
 
 Le workflow « Publication » (`.github/workflows/release.yml`) compile et signe l'APK, vérifie
-l'empreinte du certificat, puis crée la release GitHub avec `ongaku-1.2.3.apk` et son fichier
-`.sha256`. Il refuse un tag qui ne correspond pas à `app/version.properties`.
+l'empreinte du certificat, puis crée la release GitHub avec `ongaku-1.2.3.apk`, son fichier
+`.sha256` et `ongaku-1.2.3.cdx.json`. Il refuse un tag qui ne correspond pas à `app/version.properties`.
+
+`ongaku-1.2.3.cdx.json` est le SBOM (format CycloneDX) : la liste des bibliothèques livrées dans
+l'APK, tirée du verrou `app/gradle.lockfile` (`releaseRuntimeClasspath`), avec l'empreinte SHA-256
+de chaque `.aar` ou `.jar` vérifiée par Gradle (`gradle/verification-metadata.xml`). Le script
+`tools/sbom.py` le produit, sans plugin Gradle ; la CI le construit à chaque pull request.
 
 La clé de signature n'est que dans l'environnement GitHub protégé `release` (branche `main` et tags
 `v*`), sous forme de secrets : `ONGAKU_KEYSTORE_BASE64` (le fichier `.jks` en base64),
