@@ -128,6 +128,12 @@ class AppDataRepository private constructor(private val app: Application) {
 
     fun backgroundFile(name: String?): File? = name?.let { File(backgroundsDir, it) }
 
+    /** Les données, une fois le fichier lu : pour le service de lecture, qui peut démarrer avant l'écran. */
+    suspend fun loaded(): AppData {
+        loading.join()
+        return _state.value
+    }
+
     private fun mutate(transform: (AppData) -> AppData) {
         scope.launch { applyChange(transform) }
     }
