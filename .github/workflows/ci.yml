@@ -43,6 +43,12 @@ jobs:
       - name: Couverture des tests unitaires
         run: python3 tools/coverage.py app/build/reports/coverage/test/debug/report.xml --min 25
 
+      # Le SBOM joint aux releases : ses tests, et la preuve qu'il se construit avec le verrou actuel.
+      - name: SBOM des bibliothèques livrées
+        run: |
+          python3 -m unittest discover -s tools -p "test_*.py"
+          python3 tools/sbom.py --version "$(sed -n 's/^versionName=//p' app/version.properties | tr -d '\r')" --out "$RUNNER_TEMP/ongaku.cdx.json"
+
   secrets:
     name: Secrets dans l'historique
     if: github.event_name != 'schedule'

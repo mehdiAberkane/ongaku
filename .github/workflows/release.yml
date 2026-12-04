@@ -1,7 +1,7 @@
 name: Publication
 
-# Un tag vX.Y.Z publie une release GitHub avec l'APK signé et son empreinte SHA-256 :
-# c'est là qu'Ongaku cherche ses mises à jour. Le tag doit correspondre à app/version.properties.
+# Un tag vX.Y.Z publie une release GitHub avec l'APK signé, son empreinte SHA-256 et son SBOM
+# (CycloneDX) : c'est là qu'Ongaku cherche ses mises à jour. Le tag doit correspondre à app/version.properties.
 on:
   push:
     tags: ["v*"]
@@ -89,9 +89,14 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           cat "$apk.sha256"
 
+      # Bibliothèques livrées dans l'APK (verrou releaseRuntimeClasspath), avec les empreintes
+      # que Gradle a vérifiées en compilant.
+      - name: SBOM des bibliothèques livrées
+        run: python3 tools/sbom.py --version "$VERSION" --out "ongaku-$VERSION.cdx.json"
+
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "ongaku-$VERSION.apk" "ongaku-$VERSION.apk.sha256" \
+          gh release create "$GITHUB_REF_NAME" "ongaku-$VERSION.apk" "ongaku-$VERSION.apk.sha256" "ongaku-$VERSION.cdx.json" \
             --title "Ongaku $VERSION" --generate-notes --verify-tag
