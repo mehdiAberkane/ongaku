@@ -1,5 +1,6 @@
 package fr.devsecopsforce.ongaku.data
 
+import android.annotation.SuppressLint
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -15,6 +16,8 @@ object M3u {
     const val MAX_BYTES = 2L * 1024 * 1024
 
     private const val INTERNAL = "/storage/emulated/0/"
+    // Chemin écrit par d'autres lecteurs dans leurs listes : on le lit, on ne s'en sert pas pour ouvrir un fichier.
+    @SuppressLint("SdCardPath")
     private const val SDCARD = "/sdcard/"
     private const val STORAGE = "/storage/"
     private const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"

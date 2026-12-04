@@ -555,11 +555,13 @@
     <string name="playlist_trash_title">Listes supprimées</string>
     <plurals name="playlist_trash_subtitle">
         <item quantity="one">%d liste, gardée trente jours</item>
+        <item quantity="many">%d de listes, gardées trente jours</item>
         <item quantity="other">%d listes, gardées trente jours</item>
     </plurals>
     <string name="playlist_trash_note">Une liste supprimée reste ici trente jours, puis elle est effacée. Tes morceaux restent sur le téléphone.</string>
     <plurals name="playlist_trash_days_left">
         <item quantity="one">effacée dans %d jour</item>
+        <item quantity="many">effacée dans %d de jours</item>
         <item quantity="other">effacée dans %d jours</item>
     </plurals>
     <string name="playlist_trash_restore">Remettre</string>

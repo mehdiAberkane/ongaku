@@ -1,8 +1,10 @@
 import java.util.Properties
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    jacoco
 }
 
 // Clé de signature gardée hors du dépôt : voir le README. Sans ce fichier, la version de
@@ -64,10 +66,18 @@ android {
         }
         getByName("debug") {
             buildConfigField("String", "UPDATE_API", "\"$debugUpdateApi\"")
+            // Couverture des tests unitaires (JaCoCo) : createDebugUnitTestCoverageReport.
+            enableUnitTestCoverage = true
             // Même clé que la publication : on passe de l'une à l'autre sur le téléphone sans
             // désinstaller, donc sans perdre les listes et les réglages.
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
+    }
+
+    // Tout avertissement bloque la CI ; exceptions dans app/lint.xml (contrôles liés à la date).
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
     }
 
     buildFeatures {
@@ -86,6 +96,15 @@ android {
 // vulnérabilités connues. Après un changement de dépendance : ./gradlew :app:dependencies --write-locks
 configurations.matching { it.name == "debugRuntimeClasspath" || it.name == "releaseRuntimeClasspath" }
     .configureEach { resolutionStrategy.activateDependencyLocking() }
+// Robolectric charge les classes de l'application par son propre chargeur, sans emplacement :
+// sans ce réglage, JaCoCo ne compte pas ce que ses tests couvrent.
+tasks.withType<Test>().configureEach {
+    extensions.findByType<JacocoTaskExtension>()?.apply {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

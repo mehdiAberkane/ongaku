@@ -136,6 +136,17 @@ class FullBackupTest {
         assertEquals(mapOf(java.time.LocalDate.parse("2026-09-01") to 60_000L), imported.listeningDays)
     }
     @Test
+    fun `la version d'Ongaku est écrite dans la sauvegarde, facultative à la lecture`() {
+        val text = PlaylistBackup.serialize(AppData(), library, appVersion = "0.2.0")
+        assertEquals("0.2.0", JSONObject(text).getString("appVersion"))
+        assertEquals("0.2.0", PlaylistBackup.parse(text, library).appVersion)
+
+        val older = PlaylistBackup.serialize(AppData(), library)
+        assertFalse(JSONObject(older).has("appVersion"))
+        assertEquals(null, PlaylistBackup.parse(older, library).appVersion)
+    }
+
+    @Test
     fun `les préférences gardent leur type`() {
         val values = mapOf("b" to true, "i" to 7, "l" to 1_795_000_000_000L, "f" to 0.72f, "s" to "DARK", "set" to setOf("mp3", "ogg"))
         assertEquals(values, PrefsCodec.decode(PrefsCodec.encode(values)))

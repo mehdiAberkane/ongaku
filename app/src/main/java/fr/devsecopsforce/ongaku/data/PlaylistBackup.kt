@@ -61,6 +61,8 @@ object PlaylistBackup {
         val tagEdits: Map<Long, TagEdit> = emptyMap(),
         /** Image de fond par album : clé de l'album → chemin dans l'archive. */
         val albumImages: Map<String, String> = emptyMap(),
+        /** Version d'Ongaku qui a écrit la sauvegarde ; null pour une sauvegarde plus ancienne. */
+        val appVersion: String? = null,
     )
 
     fun serialize(
@@ -69,12 +71,15 @@ object PlaylistBackup {
         history: List<Play> = emptyList(),
         listeningDays: Map<LocalDate, Long> = emptyMap(),
         extras: Extras = Extras(),
+        /** Version d'Ongaku qui écrit la sauvegarde ; champ facultatif, seulement informatif. */
+        appVersion: String? = null,
     ): String {
         val byId = tracks.associateBy { it.id }
         fun refs(ids: Iterable<Long>) = JSONArray(ids.mapNotNull(byId::get).map(::toRef))
         return JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
+            .apply { if (appVersion != null) put("appVersion", appVersion) }
             .put("favorites", refs(data.favorites))
             .put(
                 "playlists",
@@ -320,6 +325,7 @@ object PlaylistBackup {
             favorites, playlists, missing, ruleLists, history, days,
             playCounts, settings, imagePath("app"), imagePath("player"), imagePath("widget"), trackImages, tagEdits,
             albumImages,
+            root.optString("appVersion").ifBlank { null },
         )
     }
 
