@@ -64,7 +64,7 @@ jobs:
           } > keystore.properties
 
       - name: Tests et compilation de la version de publication
-        run: ./gradlew --console=plain testDebugUnitTest assembleRelease
+        run: bash tools/gradlew-ci.sh --console=plain testDebugUnitTest assembleRelease
 
       - name: Retirer la clé de signature
         if: always()
