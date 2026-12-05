@@ -1,0 +1,63 @@
+name: PR Dependabot en retard
+
+# Les contrôles de main sont en mode strict : une PR doit être à jour avec main pour être fusionnée,
+# et GitHub ne la met pas à jour seul. Quand main avance, chaque PR de Dependabot ouverte, en fusion
+# automatique et en retard sur main est refaite par Dependabot lui-même (ONG-76) :
+# - « @dependabot rebase » si la branche ne contient que ses commits ;
+# - « @dependabot recreate » sinon (verrou Gradle poussé par dependabot.yml, fusion faite à la main) :
+#   Dependabot refuse de rebaser une branche modifiée par quelqu'un d'autre.
+# Dependabot pousse alors lui-même : la CI se relance, dependabot.yml régénère le verrou et les
+# empreintes Gradle à partir du main à jour et réactive la fusion automatique. Pas de
+# « gh pr update-branch » : il fusionnerait deux verrous Gradle sans les régénérer.
+#
+# Sécurité : aucun code n'est récupéré ni exécuté, seul gh est appelé. Dependabot n'obéit qu'aux
+# commentaires d'un compte qui a les droits d'écriture : d'où le jeton DEPENDABOT_PAT, ici le secret
+# Actions de même nom (jeton à granularité fine limité à ce dépôt, Contents et Pull requests en
+# écriture), distinct du secret Dependabot que lit dependabot.yml.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-rebase
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    name: Remettre à jour les PR de Dependabot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Demander à Dependabot de refaire les PR en retard
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_PAT }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret Actions DEPENDABOT_PAT absent : les PR de Dependabot en retard ne seront pas mises à jour."
+            exit 1
+          fi
+          # Seules les PR en fusion automatique : une version majeure attend l'utilisateur.
+          prs=$(gh pr list --repo "$REPO" --author app/dependabot --state open --limit 50 \
+            --json number,autoMergeRequest --jq '.[] | select(.autoMergeRequest != null) | .number')
+          if [ -z "$prs" ]; then
+            echo "Aucune PR de Dependabot en fusion automatique."
+            exit 0
+          fi
+          for n in $prs; do
+            head=$(gh pr view "$n" --repo "$REPO" --json headRefOid --jq .headRefOid)
+            behind=$(gh api "repos/$REPO/compare/main...$head" --jq .behind_by)
+            if [ "$behind" = "0" ]; then
+              echo "PR $n : à jour avec main."
+              continue
+            fi
+            others=$(gh pr view "$n" --repo "$REPO" --json commits \
+              --jq '[.commits[].authors[].login | select(. != "dependabot[bot]")] | length')
+            if [ "$others" = "0" ]; then command=rebase; else command=recreate; fi
+            echo "PR $n : $behind commit(s) de retard, « @dependabot $command »."
+            gh pr comment "$n" --repo "$REPO" --body "@dependabot $command"
+          done
