@@ -43,6 +43,16 @@ jobs:
       - name: Couverture des tests unitaires
         run: python3 tools/coverage.py app/build/reports/coverage/test/debug/report.xml --min 25
 
+      # Rapport JaCoCo complet (HTML et XML) en artefact du job, même si le seuil n'est pas atteint.
+      - name: Rapport de couverture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: couverture
+          path: app/build/reports/coverage/test/debug/
+          if-no-files-found: ignore
+          retention-days: 14
+
       # Le SBOM joint aux releases : ses tests, et la preuve qu'il se construit avec le verrou actuel.
       - name: SBOM des bibliothèques livrées
         run: |
