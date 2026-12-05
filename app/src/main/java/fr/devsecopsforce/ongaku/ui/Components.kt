@@ -30,8 +30,11 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -287,6 +290,30 @@ internal fun TrackMenuButton(trackId: Long, actions: TrackActions, queueEntries:
             MenuEntry(stringResource(R.string.menu_add_to_playlist), Icons.AutoMirrored.Rounded.PlaylistAdd) {
                 open = false
                 actions.addToPlaylist(trackId)
+            }
+            actions.goToAlbum?.let { go ->
+                MenuEntry(stringResource(R.string.menu_go_to_album), Icons.Rounded.Album) {
+                    open = false
+                    go(trackId)
+                }
+            }
+            actions.goToArtist?.let { go ->
+                MenuEntry(stringResource(R.string.menu_go_to_artist), Icons.Rounded.Person) {
+                    open = false
+                    go(trackId)
+                }
+            }
+            actions.showInfo?.let { show ->
+                MenuEntry(stringResource(R.string.menu_track_info), Icons.Rounded.Info) {
+                    open = false
+                    show(trackId)
+                }
+            }
+            actions.shareFile?.let { share ->
+                MenuEntry(stringResource(R.string.menu_share_file), Icons.Rounded.Share) {
+                    open = false
+                    share(trackId)
+                }
             }
             actions.removeFromPlaylist?.let { remove ->
                 MenuEntry(stringResource(R.string.menu_remove_from_playlist), Icons.Rounded.Delete) {

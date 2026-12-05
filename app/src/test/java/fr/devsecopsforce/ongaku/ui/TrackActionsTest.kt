@@ -23,5 +23,9 @@ class TrackActionsTest {
         assertEquals(listOf(3L), toggled)
         assertEquals(setOf(7L), actions.data.favorites)
         assertNull(actions.removeFromPlaylist)
+        assertNull(actions.goToAlbum)
+        assertNull(actions.goToArtist)
+        assertNull(actions.showInfo)
+        assertNull(actions.shareFile)
     }
 }

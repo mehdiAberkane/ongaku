@@ -8,6 +8,8 @@ import android.Manifest
 import android.app.Activity
 import android.provider.MediaStore
 import androidx.activity.result.IntentSenderRequest
+import android.content.ClipData
+import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
@@ -98,6 +100,7 @@ import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackSort
 import fr.devsecopsforce.ongaku.data.albums
+import fr.devsecopsforce.ongaku.data.artistKey
 import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.decades
 import fr.devsecopsforce.ongaku.data.genres
@@ -130,6 +133,13 @@ internal data class TrackActions(
     val trashFile: ((Long) -> Unit)? = null,
     /** Ouvrir « Modifier les informations » ; null par-dessus le verrouillage. */
     val editTags: ((Long) -> Unit)? = null,
+    /** Ouvrir la page de l'album ou de l'artiste du morceau ; null par-dessus le verrouillage. */
+    val goToAlbum: ((Long) -> Unit)? = null,
+    val goToArtist: ((Long) -> Unit)? = null,
+    /** Informations du fichier (format, débit, taille, chemin, écoutes…) ; null par-dessus le verrouillage. */
+    val showInfo: ((Long) -> Unit)? = null,
+    /** Envoyer le fichier à une autre application (sélecteur de partage d'Android) ; null par-dessus le verrouillage. */
+    val shareFile: ((Long) -> Unit)? = null,
 ) {
     companion object {
         /** Écran du verrouillage : seul le favori agit, les autres actions n'y sont pas proposées. */
@@ -262,6 +272,8 @@ fun OngakuApp(
     // Corbeille : Android demande lui-même la confirmation ; rien n'est touché sans elle.
     var trashing by rememberSaveable { mutableStateOf<LongArray?>(null) }
     var editingTags by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Morceau dont les informations du fichier sont affichées.
+    var infoTrack by rememberSaveable { mutableStateOf<Long?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val ids = trashing?.toSet().orEmpty()
         trashing = null
@@ -363,8 +375,38 @@ fun OngakuApp(
         }
     }
 
+    // Page d'album ou d'artiste ouverte depuis le menu d'un morceau ; l'écran de lecture se ferme,
+    // le retour ramène là où on était.
+    val openGroupOf: (Long, (Track) -> String?) -> Unit = { id, keyOf ->
+        val key = tracksById[id]?.let(keyOf)
+        if (key == null) {
+            // Morceau masqué par le filtre de la bibliothèque : ni son album ni son artiste n'y sont.
+            Toast.makeText(context, resources.getString(R.string.menu_group_hidden), Toast.LENGTH_SHORT).show()
+        } else {
+            playerOpen = false
+            val current = detail
+            if (!(current is Detail.Group && current.key == key)) detail = Detail.Group(key, from = current)
+        }
+    }
+    val shareTrack: (Long) -> Unit = { id ->
+        allTracksById[id]?.let { track ->
+            // Le fichier lui-même, prêté en lecture à l'application choisie ; Ongaku n'envoie rien.
+            // Le ClipData prête aussi le fichier au sélecteur d'Android, qui affiche alors son nom.
+            val send = Intent(Intent.ACTION_SEND)
+                .setType(context.contentResolver.getType(track.uri) ?: "audio/*")
+                .putExtra(Intent.EXTRA_STREAM, track.uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newUri(context.contentResolver, track.title, track.uri)
+            runCatching {
+                context.startActivity(Intent.createChooser(send, resources.getString(R.string.share_chooser, track.title)))
+            }.onFailure {
+                Toast.makeText(context, resources.getString(R.string.share_failed), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     // Mémorisé : un objet neuf à chaque recomposition empêcherait Compose de sauter les lignes visibles.
-    val actions = remember(data, allTracksById) {
+    val actions = remember(data, allTracksById, tracksById, albumKeys, mergeFeaturing) {
         TrackActions(
             data = data,
             toggleFavorite = appData::toggleFavorite,
@@ -375,6 +417,10 @@ fun OngakuApp(
             addToQueue = { id -> allTracksById[id]?.let { enqueue(listOf(it), false) } },
             trashFile = trashTracks?.let { trash -> { id: Long -> trash(listOf(id)) } },
             editTags = { editingTags = it },
+            goToAlbum = { id -> openGroupOf(id) { albumKeys[it.id] } },
+            goToArtist = { id -> openGroupOf(id) { it.artistKey(mergeFeaturing) } },
+            showInfo = { infoTrack = it },
+            shareFile = shareTrack,
         )
     }
 
@@ -866,6 +912,15 @@ fun OngakuApp(
     }
 
     m3uReport?.let { report -> M3uReportDialog(report) { m3uReport = null } }
+
+    infoTrack?.let { id ->
+        val track = allTracksById[id]
+        if (track == null) {
+            infoTrack = null
+        } else {
+            TrackInfoDialog(track, plays = counts[id] ?: 0, onDismiss = { infoTrack = null })
+        }
+    }
 
     editingTags?.let { id ->
         TagEditDialog(

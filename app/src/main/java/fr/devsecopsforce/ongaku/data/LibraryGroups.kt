@@ -95,6 +95,9 @@ fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> =
         }
         .sortedBy { it.title.searchKey() }
 
+/** Clé ([TrackGroup.key]) de la page d'artiste où [artists] range ce morceau. */
+fun Track.artistKey(mergeFeaturing: Boolean = false): String = "artist:" + groupArtist(mergeFeaturing).lowercase()
+
 /**
  * Genres d'un tag : plusieurs peuvent être séparés par « ; » (ou par un caractère nul, selon
  * l'outil qui a écrit le fichier). Sans doublon, sans tenir compte de la casse.

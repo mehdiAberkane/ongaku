@@ -15,6 +15,9 @@ GitHub et n'envoie rien d'autre.
   parcourir vite les longues listes.
 - **Sélection multiple** : appui long sur un morceau, puis lire la sélection, la mettre en favoris,
   l'ajouter à la file ou à une liste.
+- **Menu d'un morceau** : aller à son album ou à son artiste, voir les informations du fichier
+  (format, débit, fréquence, durée, taille, emplacement, date d'ajout, écoutes), le partager avec
+  une autre application par le partage d'Android (le fichier est prêté en lecture, Ongaku n'envoie rien).
 - **Mettre un fichier à la corbeille** (Android 11 et plus) : depuis le menu d'un morceau ou une
   sélection. Android demande la confirmation et garde le fichier 30 jours dans sa corbeille ; le
   morceau quitte les favoris, les listes et la file.

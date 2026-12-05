@@ -1,6 +1,7 @@
 package fr.devsecopsforce.ongaku.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -203,5 +204,23 @@ class GroupingTest {
 
         val keys = artist.rows().map { it.key }
         assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun `la clé d'artiste d'un morceau mène à la page où il est rangé`() {
+        val tracks = listOf(
+            track(1, artist = "Daft Punk"),
+            track(2, artist = "daft punk feat. Pharrell"),
+            track(3, artist = "Artiste inconnu", artistMissing = true, albumArtist = "Air"),
+        )
+        for (merge in listOf(false, true)) {
+            val pages = tracks.artists(merge)
+            tracks.forEach { track ->
+                val page = pages.single { it.key == track.artistKey(merge) }
+                assertTrue("${track.id} absent de ${page.key}", track in page.tracks)
+            }
+        }
+        assertEquals("artist:daft punk", tracks[1].artistKey(mergeFeaturing = true))
+        assertEquals("artist:air", tracks[2].artistKey())
     }
 }
