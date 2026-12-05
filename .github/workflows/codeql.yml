@@ -50,7 +50,7 @@ jobs:
 
       # Compilateur Kotlin dans le processus de Gradle, sans démon : CodeQL doit le voir tourner.
       - name: Compiler
-        run: ./gradlew --console=plain --no-daemon --no-build-cache -Pkotlin.compiler.execution.strategy=in-process :app:compileDebugKotlin :app:compileReleaseKotlin
+        run: bash tools/gradlew-ci.sh --console=plain --no-daemon --no-build-cache -Pkotlin.compiler.execution.strategy=in-process :app:compileDebugKotlin :app:compileReleaseKotlin
 
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:

@@ -37,7 +37,7 @@ jobs:
 
       # Sans keystore.properties, la version de publication est compilée (R8 compris) mais pas signée.
       - name: Lint, tests unitaires, compilation
-        run: ./gradlew --console=plain lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
+        run: bash tools/gradlew-ci.sh --console=plain lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
 
       # Résumé sur la page du job ; échoue sous le seuil des lignes (27,3 % au départ, 2026-12-04).
       - name: Couverture des tests unitaires
