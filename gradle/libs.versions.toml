@@ -11,6 +11,9 @@ exifinterface = "1.4.2"
 guava = "33.7.2-android"
 junit = "4.13.2"
 robolectric = "4.17"
+# Image d'Android que Robolectric charge dans les tests (API 23), fournie par Gradle : voir app/build.gradle.kts.
+# Dépend de la version de Robolectric (suffixe -iN) : à changer avec elle si les tests la réclament.
+robolectricAndroid = "6.0.1_r3-robolectric-r1-i7"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -28,6 +31,7 @@ androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", vers
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
