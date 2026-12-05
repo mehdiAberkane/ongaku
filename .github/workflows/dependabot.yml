@@ -63,9 +63,11 @@ jobs:
         with:
           cache-disabled: true
 
+      # Les empreintes s'écrivent dès le premier appel : un plugin Gradle mis à jour (plugin Android,
+      # Kotlin) est résolu avant toute tâche, et sa vérification échouerait sinon.
       - name: Régénérer le verrou et les empreintes
         run: |
-          ./gradlew --console=plain :app:dependencies --write-locks
+          ./gradlew --console=plain --write-verification-metadata sha256 :app:dependencies --write-locks
           ./gradlew --console=plain --write-verification-metadata sha256 lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
 
       # La CI tourne sous Linux : Gradle n'a écrit que l'aapt2 Linux. Le poste de développement est
