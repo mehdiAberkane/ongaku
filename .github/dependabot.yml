@@ -17,6 +17,10 @@ updates:
       default-days: 14
     open-pull-requests-limit: 3
     assignees: [mehdiAberkane]
+    ignore:
+      # Image d'Android de Robolectric (ONG-75) : sa version suit l'API visée par les tests, pas la
+      # plus récente publiée. Elle se change à la main, avec Robolectric, si les tests la réclament.
+      - dependency-name: "org.robolectric:android-all-instrumented"
     groups:
       # Une seule PR pour les versions mineures et correctives.
       gradle-mineures:

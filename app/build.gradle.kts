@@ -94,11 +94,28 @@ android {
 // Versions exactes des bibliothèques livrées dans l'application, notées dans app/gradle.lockfile :
 // une version qui change sans qu'on l'ait voulu fait échouer la compilation, et la CI y cherche les
 // vulnérabilités connues. Après un changement de dépendance : ./gradlew :app:dependencies --write-locks
-configurations.matching { it.name == "debugRuntimeClasspath" || it.name == "releaseRuntimeClasspath" }
-    .configureEach { resolutionStrategy.activateDependencyLocking() }
+// Image d'Android de Robolectric : téléchargée par Gradle (verrouillée, vérifiée par empreinte, mise en
+// cache par la CI) et non par Robolectric pendant les tests, qui tournent hors ligne.
+val robolectricAndroid: Configuration by configurations.creating {
+    isTransitive = false
+    isCanBeConsumed = false
+}
+
+configurations.matching {
+    it.name == "debugRuntimeClasspath" || it.name == "releaseRuntimeClasspath" || it.name == "robolectricAndroid"
+}.configureEach { resolutionStrategy.activateDependencyLocking() }
 // Robolectric charge les classes de l'application par son propre chargeur, sans emplacement :
 // sans ce réglage, JaCoCo ne compte pas ce que ses tests couvrent.
 tasks.withType<Test>().configureEach {
+    // Robolectric ne télécharge rien : il prend l'image dans le dossier où Gradle l'a mise. Une image
+    // manquante fait échouer les tests avec son nom, au lieu d'aller la chercher sur le réseau.
+    inputs.files(robolectricAndroid).withPropertyName("robolectricAndroid").withNormalizer(ClasspathNormalizer::class)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "-Drobolectric.offline=true",
+            "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parentFile.absolutePath}",
+        )
+    })
     extensions.findByType<JacocoTaskExtension>()?.apply {
         isIncludeNoLocationClasses = true
         excludes = listOf("jdk.internal.*")
@@ -129,4 +146,5 @@ dependencies {
     testImplementation(libs.junit)
     // Classes Android (Uri, org.json, Context) dans les tests qui tournent sur l'ordinateur.
     testImplementation(libs.robolectric)
+    robolectricAndroid(libs.robolectric.android.all)
 }

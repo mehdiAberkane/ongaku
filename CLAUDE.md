@@ -52,6 +52,7 @@ Déplacer une carte : avec `move_card` de l'outil MCP todoom. Ne jamais calculer
 ```
 
 - Tests unitaires dans `app/src/test` (JUnit 4, Robolectric pour `Uri`, `org.json` et `Context`). Toute logique pure modifiée ou ajoutée vient avec ses tests dans la même pull request.
+- **Robolectric hors ligne** (ONG-75) : l'image d'Android qu'il charge (`android-all-instrumented`, API 23, `robolectricAndroid` dans `gradle/libs.versions.toml`) est téléchargée par Gradle, verrouillée et vérifiée par empreinte comme les autres bibliothèques ; les tests tournent avec `robolectric.offline=true` et ne téléchargent rien. Si une montée de Robolectric réclame une autre image (message « unable to find » avec son nom), changer `robolectricAndroid`, puis régénérer le verrou et les empreintes. Dependabot ignore cette image.
 - Le fondu enchaîné et le compteur d'écoutes décident dans `CrossfadeRules` (sans lecteur, donc testable) ; `CrossfadeController` ne fait qu'appliquer. Garder cette séparation.
 - Les API Media3 « instables » s'utilisent avec `@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)`, sinon le lint échoue.
 - **Lint bloquant** : tout avertissement fait échouer la CI (`warningsAsErrors`). Un avertissement se corrige ; sinon, il s'ignore à l'endroit précis (`tools:ignore`, `@SuppressLint`) avec un commentaire qui dit pourquoi. `app/lint.xml` ne coupe que les contrôles qui dépendent de la date (nouvelles versions disponibles), plus ce qui ne s'ignore pas dans le fichier lui-même (un dossier de ressources), chaque fois avec sa raison.
