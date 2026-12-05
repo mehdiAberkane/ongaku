@@ -537,6 +537,24 @@
         <item quantity="other">%d fichiers mis à la corbeille d\'Android (récupérables pendant 30 jours).</item>
     </plurals>    <!-- Corrections des informations -->
     <string name="menu_edit_tags">Modifier les informations</string>
+    <!-- Menu d'un morceau : album, artiste, informations et partage du fichier -->
+    <string name="menu_go_to_album">Aller à l\'album</string>
+    <string name="menu_go_to_artist">Aller à l\'artiste</string>
+    <string name="menu_group_hidden">Ce morceau est masqué par le filtre de la bibliothèque.</string>
+    <string name="menu_track_info">Informations du fichier</string>
+    <string name="menu_share_file">Partager le fichier</string>
+    <string name="share_chooser">Partager « %s »</string>
+    <string name="share_failed">Aucune application ne peut recevoir ce fichier.</string>
+    <string name="info_format">Format</string>
+    <string name="info_bitrate">Débit</string>
+    <string name="info_sample_rate">Fréquence d\'échantillonnage</string>
+    <string name="info_duration">Durée</string>
+    <string name="info_size">Taille</string>
+    <string name="info_path">Emplacement</string>
+    <string name="info_date_added">Ajouté le</string>
+    <string name="info_plays">Écoutes</string>
+    <string name="info_unknown">Inconnu</string>
+    <string name="info_reading">Lecture du fichier…</string>
     <string name="tags_title">Modifier les informations</string>
     <string name="tags_note">Les corrections restent dans Ongaku : le fichier n\'est pas modifié, et les autres applications voient toujours ses tags. Un champ vidé reprend la valeur du fichier.</string>
     <string name="tags_cover_choose">Choisir une pochette</string>
