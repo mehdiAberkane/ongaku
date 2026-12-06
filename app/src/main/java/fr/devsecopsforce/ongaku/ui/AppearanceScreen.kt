@@ -176,25 +176,12 @@ fun AppearanceScreen(
             }
         }
         Spacer(Modifier.height(16.dp))
-        var hue by remember(appearance.accent) {
-            mutableFloatStateOf(appearance.accent?.let(::colorToHue) ?: 220f)
+        Text(stringResource(R.string.appearance_custom_color))
+        Spacer(Modifier.height(8.dp))
+        AccentPicker(appearance.accent) { picked -> store.update { it.copy(accent = picked) } }
+        if (appearance.accentFromArtwork) {
+            Note(stringResource(R.string.appearance_accent_artwork_wins))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(Color(hueToColor(hue))),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.appearance_custom_color))
-        }
-        Slider(
-            value = hue,
-            valueRange = 0f..359f,
-            onValueChange = { hue = it },
-            onValueChangeFinished = { store.update { it.copy(accent = hueToColor(hue)) } },
-        )
         OptionSwitch(
             title = stringResource(R.string.appearance_accent_from_artwork),
             note = stringResource(R.string.appearance_accent_from_artwork_note),

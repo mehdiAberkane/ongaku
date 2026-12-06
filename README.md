@@ -79,7 +79,7 @@ GitHub et n'envoie rien d'autre.
   bibliothèque ni aux réglages. Son bouton « Déverrouiller » ouvre le déverrouillage d'Android
   (sur certains téléphones, l'empreinte ne marche pas tant que cet écran est affiché).
 - **Widgets** : trois formats pour l'écran d'accueil (ligne, rectangle, carré).
-- **Apparence** : couleurs du système ou couleur personnalisée, noir pur pour écran OLED, images de
+- **Apparence** : couleurs du système, pastilles ou couleur personnalisée au sélecteur (teinte, saturation, luminosité, aperçu clair et sombre, couleur corrigée si le thème devenait illisible), noir pur pour écran OLED, images de
   fond (générale ou par morceau) avec flou et assombrissement, taille du texte, affichage compact.
 - **Filtres** : extensions de fichier affichées, dossiers surveillés, durée minimale et maximale.
 - **Sauvegarde complète** : une archive ZIP avec les playlists, favoris, listes par règle,
