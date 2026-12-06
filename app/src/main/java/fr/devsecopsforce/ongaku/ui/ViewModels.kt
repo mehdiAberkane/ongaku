@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +22,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import fr.devsecopsforce.ongaku.R
+import fr.devsecopsforce.ongaku.data.AppShortcut
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.Track
@@ -173,6 +175,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Demande vocale arrivée avant la connexion au lecteur. */
     private var pendingSearch: String? = null
 
+    /** Raccourci de l'icône arrivé avant la connexion au lecteur. */
+    private var pendingShortcut: AppShortcut? = null
+
     private val listener = object : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             // Une durée découverte en cours de lecture change aussi la chronologie, pas la file.
@@ -193,9 +198,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 connected.addListener(listener)
                 syncState(connected)
                 val search = pendingSearch
+                val shortcut = pendingShortcut
                 if (search != null) {
                     pendingSearch = null
                     playFromSearch(search)
+                } else if (shortcut != null) {
+                    pendingShortcut = null
+                    playShortcut(shortcut)
                 } else {
                     restoreSavedQueue(connected)
                 }
@@ -379,6 +388,35 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         )
         player.prepare()
         player.play()
+    }
+
+    /**
+     * Raccourci de l'icône d'Ongaku ([AppShortcut]) : reprendre, tout en aléatoire, ou les favoris.
+     * Arrivé avant la connexion au lecteur, il attend.
+     */
+    fun playShortcut(shortcut: AppShortcut) {
+        if (controller == null) {
+            pendingShortcut = shortcut
+            return
+        }
+        val app = getApplication<Application>()
+        when (shortcut) {
+            AppShortcut.RESUME -> playFromSearch("")
+            AppShortcut.SHUFFLE_ALL -> viewModelScope.launch {
+                val filter = LibraryFilterStore.get(app).state.value
+                playAll(LibraryCache.tracks(app).filter(filter::matches), shuffled = true)
+            }
+            AppShortcut.FAVORITES -> viewModelScope.launch {
+                val favorites = AppDataRepository.get(app).loaded().favorites
+                val tracks = AppShortcut.favoriteTracks(LibraryCache.tracks(app), favorites)
+                if (tracks.isEmpty()) {
+                    Toast.makeText(app, R.string.shortcut_no_favorites, Toast.LENGTH_SHORT).show()
+                } else {
+                    controller?.shuffleModeEnabled = false
+                    play(tracks, 0)
+                }
+            }
+        }
     }
 
     fun next() {

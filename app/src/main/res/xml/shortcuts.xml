@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="resume"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_play"
+        android:shortcutShortLabel="@string/shortcut_resume_short"
+        android:shortcutLongLabel="@string/shortcut_resume_long">
+        <intent
+            android:action="fr.devsecopsforce.ongaku.action.RESUME"
+            android:targetClass="fr.devsecopsforce.ongaku.MainActivity"
+            android:targetPackage="fr.devsecopsforce.ongaku" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shuffle_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle_short"
+        android:shortcutLongLabel="@string/shortcut_shuffle_long">
+        <intent
+            android:action="fr.devsecopsforce.ongaku.action.SHUFFLE_ALL"
+            android:targetClass="fr.devsecopsforce.ongaku.MainActivity"
+            android:targetPackage="fr.devsecopsforce.ongaku" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_heart"
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
+        <intent
+            android:action="fr.devsecopsforce.ongaku.action.FAVORITES"
+            android:targetClass="fr.devsecopsforce.ongaku.MainActivity"
+            android:targetPackage="fr.devsecopsforce.ongaku" />
+    </shortcut>
+</shortcuts>

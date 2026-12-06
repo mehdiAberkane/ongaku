@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import fr.devsecopsforce.ongaku.data.AppShortcut
 import fr.devsecopsforce.ongaku.data.AppUpdater
 import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import fr.devsecopsforce.ongaku.ui.LibraryViewModel
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         // Recréée après une rotation : la demande a déjà été lancée.
         if (savedInstanceState == null) {
             handleVoiceSearch(intent)
+            handleShortcut(intent)
             handleInstallStatus(intent)
             // Sauvegarde automatique, si elle est due (rien sinon).
             appData.autoBackupIfDue()
@@ -42,7 +44,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleVoiceSearch(intent)
+        handleShortcut(intent)
         handleInstallStatus(intent)
+    }
+
+    /** Raccourci de l'icône : reprendre, tout en aléatoire, favoris. */
+    private fun handleShortcut(intent: Intent?) {
+        AppShortcut.fromAction(intent?.action)?.let(playerViewModel::playShortcut)
     }
 
     /** Résultat de l'installeur d'Android : écran de confirmation à afficher, ou fin de l'installation. */
