@@ -246,6 +246,12 @@
     <string name="settings_crossfade_off">Fondu enchaîné : désactivé</string>
     <string name="settings_crossfade">Fondu enchaîné : %1$d s</string>
     <string name="settings_crossfade_note">S\'applique quand un morceau se termine, pas quand tu passes au suivant toi-même.</string>
+    <string name="settings_replaygain">Normalisation du volume</string>
+    <string name="settings_replaygain_off">Désactivée</string>
+    <string name="settings_replaygain_track">Piste</string>
+    <string name="settings_replaygain_album">Album</string>
+    <string name="settings_replaygain_preamp">Préamplification : %1$d dB</string>
+    <string name="settings_replaygain_note">Utilise les étiquettes ReplayGain des fichiers : un morceau trop fort est baissé pour sonner comme les autres, jamais amplifié. Sans étiquette, rien ne change. Le mode album garde les écarts voulus dans un album. Les fichiers ne sont jamais modifiés.</string>
     <string name="settings_pause_on_noisy">Pause quand les écouteurs sont débranchés</string>
     <string name="settings_lock_screen_player">Écran de lecture Ongaku sur le verrouillage</string>
     <string name="settings_overlay_missing">Il manque l\'autorisation Android « Superposition ». Elle ne donne aucun accès à tes fichiers.</string>
@@ -548,6 +554,8 @@
     <string name="info_format">Format</string>
     <string name="info_bitrate">Débit</string>
     <string name="info_sample_rate">Fréquence d\'échantillonnage</string>
+    <string name="info_replaygain">Normalisation du volume (ReplayGain)</string>
+    <string name="info_replaygain_none">Aucune étiquette</string>
     <string name="info_duration">Durée</string>
     <string name="info_size">Taille</string>
     <string name="info_path">Emplacement</string>

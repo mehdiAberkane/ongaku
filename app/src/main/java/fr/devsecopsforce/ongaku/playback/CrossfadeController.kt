@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -19,6 +20,8 @@ import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.Play
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.ReplayGain
+import fr.devsecopsforce.ongaku.data.ReplayGainTags
 
 /**
  * ExoPlayer ne sait pas superposer deux morceaux : le fondu enchaîné utilise donc deux lecteurs qui
@@ -61,8 +64,17 @@ class CrossfadeController(
         set(value) {
             field = value.coerceIn(0f, 1f)
             // Pendant un fondu, le pas suivant en tient compte.
-            if (!fading) player.volume = field
+            if (!fading) player.volume = activeVolume()
         }
+
+    /** Étiquettes ReplayGain du morceau de chaque lecteur : la normalisation baisse son volume. */
+    private var activeTags = ReplayGainTags.NONE
+    private var incomingTags = ReplayGainTags.NONE
+
+    private fun gainOf(tags: ReplayGainTags) =
+        ReplayGain.volume(tags, settings.replayGainMode, settings.replayGainPreampDb)
+
+    private fun activeVolume() = volumeScale * gainOf(activeTags)
 
     /**
      * Minuteur réglé sur la fin du morceau : pas de fondu vers le suivant, le lecteur s'arrête au
@@ -112,6 +124,10 @@ class CrossfadeController(
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) evaluate()
         }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            incomingTags = ReplayGainReader.read(tracks)
+        }
     }
 
     init {
@@ -140,6 +156,12 @@ class CrossfadeController(
 
     override fun onPlaybackSuppressionReasonChanged(reason: Int) {
         if (reason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) cancelIncoming()
+    }
+
+    // Les étiquettes du morceau sont connues dès que le lecteur a ouvert le fichier, avant le premier son.
+    override fun onTracksChanged(tracks: Tracks) {
+        activeTags = ReplayGainReader.read(tracks)
+        if (!fading) player.volume = activeVolume()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -180,9 +202,12 @@ class CrossfadeController(
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = evaluate()
 
-    /** La durée du fondu a changé dans les réglages. */
+    /** La durée du fondu ou la normalisation du volume a changé dans les réglages. */
     fun onSettingsChanged() {
-        if (!fading) cancelIncoming()
+        if (!fading) {
+            cancelIncoming()
+            player.volume = activeVolume()
+        }
         evaluate()
     }
 
@@ -300,6 +325,7 @@ class CrossfadeController(
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         incomingIndex = nextIndex
+        incomingTags = ReplayGainTags.NONE
         incoming = createPlayer().apply {
             volume = 0f
             setMediaItem(player.getMediaItemAt(nextIndex))
@@ -369,8 +395,8 @@ class CrossfadeController(
             }
             CrossfadeRules.Fade.Finish -> finishFade()
             is CrossfadeRules.Fade.Volumes -> {
-                next.volume = step.incoming * volumeScale
-                player.volume = step.outgoing * volumeScale
+                next.volume = step.incoming * volumeScale * gainOf(incomingTags)
+                player.volume = step.outgoing * activeVolume()
             }
         }
     }
@@ -389,7 +415,8 @@ class CrossfadeController(
         // Le temps écouté jusqu'ici revient au morceau qui se termine.
         stopListening()
         old.removeListener(this)
-        next.volume = volumeScale
+        activeTags = incomingTags
+        next.volume = activeVolume()
         player = next
         next.addListener(this)
         resetTrackListening()
@@ -414,7 +441,7 @@ class CrossfadeController(
             fading = false
             handler.removeCallbacks(fadeStep)
             player.pauseAtEndOfMediaItems = stopAtTrackEnd
-            player.volume = volumeScale
+            player.volume = activeVolume()
         }
     }
 

@@ -136,7 +136,12 @@ class SettingsRulesTest {
         assertEquals(emptyMap<String, Map<String, Any>>(), SettingsRules.sanitize(settings))
         // Les bornes elles-mêmes restent permises.
         val limits = mapOf(
-            "ongaku_settings" to mapOf<String, Any>("crossfade_seconds" to 12, "smart_list_size" to 25),
+            "ongaku_settings" to mapOf<String, Any>(
+                "crossfade_seconds" to 12,
+                "smart_list_size" to 25,
+                "replaygain_mode" to "ALBUM",
+                "replaygain_preamp_db" to -12,
+            ),
             "ongaku_appearance" to mapOf<String, Any>("text_scale" to 0.85f, "background_blur" to 24, "start_tab" to 0),
             "ongaku_equalizer" to mapOf<String, Any>("band_levels" to ""),
         )
@@ -150,8 +155,12 @@ class SettingsRulesTest {
             putInt("pause_on_noisy", 3)
             putString("listened_ms", "beaucoup")
             putInt("bluetooth_devices", 1)
+            putInt("replaygain_mode", 2)
+            putString("replaygain_preamp_db", "fort")
         }
         val playback = PlaybackSettings(context)
+        assertEquals(ReplayGainMode.OFF, playback.replayGainMode)
+        assertEquals(0, playback.replayGainPreampDb)
         assertEquals(0, playback.crossfadeSeconds)
         assertEquals(true, playback.pauseOnNoisy)
         assertEquals(0L, playback.listenedMs)

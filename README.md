@@ -26,6 +26,11 @@ GitHub et n'envoie rien d'autre.
   n'est pas modifié) et entrent dans la sauvegarde ; un bouton revient aux tags du fichier.
 - **Lecture** : file d'attente, lecture aléatoire, répétition, fondu enchaîné réglable, pause quand
   les écouteurs sont débranchés, reprise de la dernière file au redémarrage.
+- **Normalisation du volume** (ReplayGain, désactivée par défaut) : un morceau trop fort est baissé
+  d'après les étiquettes REPLAYGAIN_TRACK_GAIN et REPLAYGAIN_ALBUM_GAIN du fichier (FLAC, Ogg, MP3,
+  M4A), en mode piste ou album, avec une préamplification réglable. Le volume d'Android ne sait que
+  baisser : un morceau n'est jamais amplifié, donc jamais saturé. Sans étiquette, rien ne change ; les
+  fichiers ne sont jamais modifiés. L'écran d'infos d'un morceau montre les gains lus.
 - **Gestes** : balayer la pochette pour changer de morceau ou vers le bas pour fermer l'écran de
   lecture, deux appuis sur un bord pour reculer ou avancer de 10 secondes, balayer le mini-lecteur
   pour changer de morceau. Désactivables dans les réglages.
