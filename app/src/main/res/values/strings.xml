@@ -3,6 +3,15 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name">Ongaku</string>
     <string name="widget_description">Lecteur Ongaku sur l\'écran d\'accueil</string>
+    <string name="shortcut_resume_short">Reprendre</string>
+    <string name="shortcut_resume_long">Reprendre la lecture</string>
+    <string name="shortcut_shuffle_short">Aléatoire</string>
+    <string name="shortcut_shuffle_long">Tout en lecture aléatoire</string>
+    <string name="shortcut_favorites_short">Favoris</string>
+    <string name="shortcut_favorites_long">Lire les favoris</string>
+    <string name="shortcut_no_favorites">Aucun favori à lire</string>
+    <string name="tile_playing">Lecture</string>
+    <string name="tile_paused">En pause</string>
     <string name="widget_line">Ongaku en ligne</string>
     <string name="widget_rectangle">Ongaku rectangle</string>
     <string name="widget_square">Ongaku carré</string>
