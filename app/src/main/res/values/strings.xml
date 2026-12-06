@@ -210,6 +210,10 @@
     <string name="appearance_player_dim">Assombrissement de l\'écran de lecture : %1$d %%</string>
     <string name="appearance_color">Couleur</string>
     <string name="appearance_custom_color">Couleur personnalisée</string>
+    <string name="appearance_accent_square">Saturation et luminosité de la couleur</string>
+    <string name="appearance_accent_hue">Teinte de la couleur</string>
+    <string name="appearance_accent_adjusted">Couleur corrigée : trop grise, trop sombre ou trop claire, elle rendrait l\'application difficile à lire.</string>
+    <string name="appearance_accent_artwork_wins">Tant que « Suivre la pochette du morceau » est activé, la couleur de la pochette passe avant celle-ci.</string>
     <string name="appearance_accent_from_artwork">Suivre la pochette du morceau</string>
     <string name="appearance_accent_from_artwork_note">Sans pochette colorée, ta couleur ci-dessus s\'applique.</string>
     <string name="appearance_theme">Thème</string>

@@ -29,6 +29,7 @@ import androidx.core.graphics.get
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.devsecopsforce.ongaku.R
+import fr.devsecopsforce.ongaku.data.AccentColors
 import fr.devsecopsforce.ongaku.data.Appearance
 import fr.devsecopsforce.ongaku.data.AppearanceStore
 import fr.devsecopsforce.ongaku.data.ThemeMode
@@ -129,11 +130,14 @@ private fun ColorScheme.withPureBlack() = copy(
 )
 
 /** Décline une couleur unique en palette complète, en conservant sa teinte. */
-private fun schemeFromSeed(seed: Int, dark: Boolean): ColorScheme {
+internal fun schemeFromSeed(seed: Int, dark: Boolean): ColorScheme {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(seed, hsl)
     val hue = hsl[0]
-    val saturation = hsl[1].coerceAtLeast(0.15f)
+    val saturation = hsl[1].coerceAtLeast(AccentColors.MIN_SATURATION)
+    // Une couleur plus claire ou plus sombre décale un peu la couleur principale ; le texte dessus
+    // est blanc ou noir selon le contraste.
+    val shift = AccentColors.lightnessShift(hsl[2])
 
     fun tone(lightness: Float, saturationFactor: Float = 1f, hueShift: Float = 0f) = Color(
         ColorUtils.HSLToColor(
@@ -147,8 +151,8 @@ private fun schemeFromSeed(seed: Int, dark: Boolean): ColorScheme {
 
     return if (dark) {
         darkColorScheme(
-            primary = tone(0.78f),
-            onPrimary = tone(0.16f),
+            primary = tone(0.78f + shift),
+            onPrimary = Color(AccentColors.onColor(tone(0.78f + shift).toArgb())),
             primaryContainer = tone(0.28f),
             onPrimaryContainer = tone(0.90f),
             secondary = tone(0.76f, 0.45f),
@@ -181,8 +185,8 @@ private fun schemeFromSeed(seed: Int, dark: Boolean): ColorScheme {
         )
     } else {
         lightColorScheme(
-            primary = tone(0.38f),
-            onPrimary = Color.White,
+            primary = tone(0.38f + shift),
+            onPrimary = Color(AccentColors.onColor(tone(0.38f + shift).toArgb())),
             primaryContainer = tone(0.88f),
             onPrimaryContainer = tone(0.14f),
             secondary = tone(0.38f, 0.4f),
