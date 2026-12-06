@@ -1,5 +1,6 @@
 package fr.devsecopsforce.ongaku.data
 
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -222,5 +223,52 @@ class GroupingTest {
         }
         assertEquals("artist:daft punk", tracks[1].artistKey(mergeFeaturing = true))
         assertEquals("artist:air", tracks[2].artistKey())
+    }
+
+    private val library = Uri.parse("content://media/external/audio/albumart/10")
+    private val own = Uri.parse("file:///data/files/backgrounds/pochette.img")
+
+    @Test
+    fun `la pochette choisie dans Ongaku sur un morceau devient celle de l'album, même s'il n'est pas le premier`() {
+        val tracks = listOf(
+            track(1, album = "Aube", albumId = 10, trackNumber = 1, artworkUri = library),
+            track(2, album = "Aube", albumId = 10, trackNumber = 2, artworkUri = own),
+        )
+
+        assertEquals(own, tracks.albums().single().artworkUri)
+        assertEquals(own, tracks.artists().single().artworkUri)
+        assertEquals(own, tracks.genres("?").single().artworkUri)
+    }
+
+    @Test
+    fun `sans pochette choisie, l'album garde celle du premier morceau`() {
+        val tracks = listOf(
+            track(1, album = "Aube", albumId = 10, trackNumber = 1, artworkUri = library),
+            track(2, album = "Aube", albumId = 10, trackNumber = 2, artworkUri = library),
+        )
+
+        assertEquals(library, tracks.albums().single().artworkUri)
+    }
+
+    @Test
+    fun `la page d'un artiste montre la pochette choisie dans l'en-tête de l'album`() {
+        val group = listOf(
+            track(1, album = "Aube", albumId = 10, trackNumber = 1, artworkUri = library),
+            track(2, album = "Aube", albumId = 10, trackNumber = 2, artworkUri = own),
+        ).artists().single()
+
+        assertEquals(own, group.rows().filterIsInstance<GroupRow.AlbumHeader>().single().artworkUri)
+    }
+
+    @Test
+    fun `la pochette d'un artiste ou d'un genre est celle de son premier album, pas d'un autre`() {
+        val other = Uri.parse("file:///data/files/backgrounds/autre.img")
+        val tracks = listOf(
+            track(1, album = "Aube", albumId = 10, year = 2020, artworkUri = library),
+            track(2, album = "Zénith", albumId = 20, year = 2010, artworkUri = other),
+        )
+
+        // Le plus récent d'abord : « Aube ». La pochette de « Zénith » ne lui est pas prêtée.
+        assertEquals(library, tracks.artists().single().artworkUri)
     }
 }
