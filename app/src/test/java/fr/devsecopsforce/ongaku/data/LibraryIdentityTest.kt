@@ -131,6 +131,18 @@ class LibraryIdentityTest {
     }
 
     @Test
+    fun `les positions des morceaux longs suivent leurs fichiers après une renumérotation`() {
+        val positions = TrackPositions(context)
+        positions.prefs.edit().clear().commit()
+        positions.remember(2, 1_800_000)
+        LibraryIdentity.resetForTests()
+
+        LibraryIdentity.check(context, listOf(a.renumbered(20), b.renumbered(30), c.renumbered(1)))
+
+        assertEquals(mapOf(30L to 1_800_000L), positions.all())
+    }
+
+    @Test
     fun `les écoutes d'un morceau mis à la corbeille restent, sans désigner de fichier`() {
         val history = ListeningHistory.get(context)
         history.forget(setOf(2))

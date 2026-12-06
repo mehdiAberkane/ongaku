@@ -94,6 +94,7 @@ import coil3.compose.AsyncImage
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.CoverShape
 import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.PlayerGestures
 import fr.devsecopsforce.ongaku.data.albumKeys
 import fr.devsecopsforce.ongaku.playback.QueueOrder
@@ -228,6 +229,7 @@ internal fun FullPlayer(
         if (drag == Offset.Zero) spring() else snap(),
         label = "coverY",
     )
+    val context = LocalContext.current
     var seekHint by remember { mutableStateOf<PlayerGestures.Side?>(null) }
     var seekCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(seekCount) {
@@ -243,7 +245,8 @@ internal fun FullPlayer(
     })
     val seek by rememberUpdatedState<(PlayerGestures.Side) -> Unit>({ side ->
         val progress = viewModel.progress.value
-        viewModel.seekTo(PlayerGestures.seekTarget(progress.positionMs, progress.durationMs, side))
+        val step = PlaybackSettings(context).skipSeconds * 1000L
+        viewModel.seekTo(PlayerGestures.seekTarget(progress.positionMs, progress.durationMs, side, step))
         seekHint = side
         seekCount++
     })
@@ -341,13 +344,8 @@ internal fun FullPlayer(
                         ) {
                             Text(
                                 stringResource(
-                                    if (side ==
-                                        PlayerGestures.Side.BACK
-                                    ) {
-                                        R.string.player_seek_back
-                                    } else {
-                                        R.string.player_seek_forward
-                                    },
+                                    if (side == PlayerGestures.Side.BACK) R.string.player_seek_back else R.string.player_seek_forward,
+                                    PlaybackSettings(context).skipSeconds,
                                 ),
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -379,7 +377,8 @@ internal fun FullPlayer(
                 }
                 Spacer(Modifier.height(16.dp))
                 ProgressBar(viewModel)
-                Spacer(Modifier.height(8.dp))
+                SpeedAndSkipRow(viewModel)
+                Spacer(Modifier.height(4.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     Arrangement.SpaceEvenly,

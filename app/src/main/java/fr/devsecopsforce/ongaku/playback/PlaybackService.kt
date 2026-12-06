@@ -55,6 +55,9 @@ class PlaybackService : MediaLibraryService() {
                 (session?.player as? ExoPlayer)
                     ?.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
             }
+            if (key == PlaybackSettings.KEY_SPEED || key == PlaybackSettings.KEY_KEEP_PITCH) {
+                crossfade?.applyPlaybackParameters()
+            }
             if (key == PlaybackSettings.KEY_CROSSFADE ||
                 key == PlaybackSettings.KEY_REPLAY_GAIN_MODE ||
                 key == PlaybackSettings.KEY_REPLAY_GAIN_PREAMP
@@ -104,7 +107,7 @@ class PlaybackService : MediaLibraryService() {
             )
         }
         session = builder.build()
-        stateKeeper = PlaybackStateKeeper(this, player, scope)
+        stateKeeper = PlaybackStateKeeper(this, player, scope, settings)
         crossfade = CrossfadeController(
             player,
             settings,
@@ -118,6 +121,7 @@ class PlaybackService : MediaLibraryService() {
                 sleepTimer?.onPlayerSwapped(next)
             },
         )
+        crossfade?.applyPlaybackParameters()
         sleepTimer = SleepTimer(settings) { crossfade }
         settings.prefs.registerOnSharedPreferenceChangeListener(settingsListener)
         // Lecture lancée sans ouvrir Ongaku (Bluetooth, voiture) : la sauvegarde due part aussi.

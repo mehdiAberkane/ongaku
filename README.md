@@ -48,6 +48,9 @@ GitHub et n'envoie rien d'autre.
   l'écran est assez large.
 - **Android Auto** : favoris, listes, albums, artistes et ajouts récents depuis la voiture,
   recherche vocale ; « Joue … sur Ongaku » marche aussi avec l'Assistant.
+- **Podcasts et livres audio** : vitesse de 0,5× à 2× depuis le lecteur (avec ou sans correction de
+  hauteur), boutons d'avance et de recul de 10 ou 30 secondes, et reprise des morceaux plus longs
+  qu'un seuil réglable (5 à 30 minutes) là où on les a laissés.
 - **Statistiques** : historique daté des écoutes, temps écouté par jour, semaine, mois et année,
   classements des morceaux, artistes et albums, bilan annuel. Tout reste sur le téléphone et
   entre dans la sauvegarde. Le **bilan d'écoute** d'un mois ou d'une année (temps écouté et

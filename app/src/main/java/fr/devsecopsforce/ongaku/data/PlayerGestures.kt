@@ -35,9 +35,7 @@ object PlayerGestures {
         else -> null
     }
 
-    /** Position après un saut de dix secondes, sans sortir du morceau ([durationMs] ≤ 0 : inconnue). */
-    fun seekTarget(positionMs: Long, durationMs: Long, side: Side): Long {
-        val target = positionMs + if (side == Side.FORWARD) SEEK_STEP_MS else -SEEK_STEP_MS
-        return target.coerceIn(0L, if (durationMs > 0) durationMs else Long.MAX_VALUE)
-    }
+    /** Position après un saut de [stepMs] (dix secondes par défaut), sans sortir du morceau ([durationMs] ≤ 0 : inconnue). */
+    fun seekTarget(positionMs: Long, durationMs: Long, side: Side, stepMs: Long = SEEK_STEP_MS): Long =
+        PlaybackRules.skipTarget(positionMs, durationMs, stepMs, forward = side == Side.FORWARD)
 }

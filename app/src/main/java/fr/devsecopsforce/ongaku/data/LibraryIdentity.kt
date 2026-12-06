@@ -65,12 +65,14 @@ object LibraryIdentity {
         val counts = PlayCounts(context)
         val history = ListeningHistory.get(context)
         val unreadable = UnreadableFiles(context)
+        val positions = TrackPositions(context)
         val resume = PlaybackStateKeeper.prefs(context)
         val queue = resume.getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
             .split(',').mapNotNull { it.toLongOrNull() }
         val current = resume.getString(PlaybackStateKeeper.KEY_CURRENT, null)?.toLongOrNull()
         val referenced =
-            data.referencedIds() + counts.referencedIds() + history.referencedIds() + unreadable.referencedIds() + queue +
+            data.referencedIds() + counts.referencedIds() + history.referencedIds() + unreadable.referencedIds() +
+                positions.referencedIds() + queue +
                 listOfNotNull(current) -
                 trashed
 
@@ -89,6 +91,7 @@ object LibraryIdentity {
             counts.remap(result.remap)
             history.remap(result.remap)
             unreadable.remap(result.remap)
+            positions.remap(result.remap)
             resume.edit {
                 if (queue.isNotEmpty()) {
                     putString(PlaybackStateKeeper.KEY_QUEUE, queue.map { result.remap[it] ?: it }.joinToString(","))
