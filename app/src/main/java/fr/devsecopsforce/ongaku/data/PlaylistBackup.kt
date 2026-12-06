@@ -64,7 +64,14 @@ object PlaylistBackup {
         val albumImages: Map<String, String> = emptyMap(),
         /** Version d'Ongaku qui a écrit la sauvegarde ; null pour une sauvegarde plus ancienne. */
         val appVersion: String? = null,
+        /** Morceaux de la sauvegarde absents de ce téléphone, sans doublon (au plus [MAX_LISTED_MISSING]). */
+        val missingList: List<MissingTrack> = emptyList(),
+        /** Heure de l'écriture de la sauvegarde ; null pour une sauvegarde plus ancienne. */
+        val createdAtMs: Long? = null,
     )
+
+    /** Un morceau de la sauvegarde que ce téléphone n'a pas : de quoi le recopier. */
+    data class MissingTrack(val title: String, val artist: String, val album: String)
 
     fun serialize(
         data: AppData,
@@ -74,6 +81,8 @@ object PlaylistBackup {
         extras: Extras = Extras(),
         /** Version d'Ongaku qui écrit la sauvegarde ; champ facultatif, seulement informatif. */
         appVersion: String? = null,
+        /** Heure d'écriture, pour que l'aperçu à l'import date la sauvegarde ; facultative. */
+        createdAtMs: Long? = null,
     ): String {
         val byId = tracks.associateBy { it.id }
         fun refs(ids: Iterable<Long>) = JSONArray(ids.mapNotNull(byId::get).map(::toRef))
@@ -81,6 +90,7 @@ object PlaylistBackup {
             .put("format", FORMAT)
             .put("version", VERSION)
             .apply { if (appVersion != null) put("appVersion", appVersion) }
+            .apply { if (createdAtMs != null) put("createdAt", createdAtMs) }
             .put("favorites", refs(data.favorites))
             .put(
                 "playlists",
@@ -180,6 +190,9 @@ object PlaylistBackup {
     const val MAX_IMPORTED_PLAYS = 200_000
     const val MAX_TAG_LENGTH = 500
 
+    /** Au-delà, les morceaux introuvables ne sont plus listés (le fichier peut être trafiqué). */
+    const val MAX_LISTED_MISSING = 5_000
+
     /** Plus ancienne date plausible pour une écoute (1er janvier 2000). */
     const val MIN_PLAY_TIME_MS = 946_684_800_000L
     private const val DAY_MS = 24L * 60 * 60 * 1000
@@ -193,6 +206,16 @@ object PlaylistBackup {
         val exact = tracks.associateBy { Triple(it.title.norm(), it.artist.norm(), it.album.norm()) }
         val loose = tracks.associateBy { it.title.norm() to it.artist.norm() }
         var missing = 0
+        val missingRefs = LinkedHashMap<Triple<String, String, String>, MissingTrack>()
+        fun noteMissing(ref: JSONObject) {
+            if (missingRefs.size >= MAX_LISTED_MISSING) return
+            val title = ref.getString("title")
+            val artist = ref.getString("artist")
+            val album = ref.getString("album")
+            missingRefs.getOrPut(Triple(title.norm(), artist.norm(), album.norm())) {
+                MissingTrack(title.take(MAX_TAG_LENGTH), artist.take(MAX_TAG_LENGTH), album.take(MAX_TAG_LENGTH))
+            }
+        }
 
         fun resolve(array: JSONArray): List<Long> = List(array.length()) { index ->
             val ref = array.getJSONObject(index)
@@ -200,7 +223,10 @@ object PlaylistBackup {
             val artist = ref.getString("artist").norm()
             val track = exact[Triple(title, artist, ref.getString("album").norm())]
                 ?: loose[title to artist]
-            if (track == null) missing++
+            if (track == null) {
+                missing++
+                noteMissing(ref)
+            }
             track?.id
         }.filterNotNull().distinct()
 
@@ -264,7 +290,9 @@ object PlaylistBackup {
         fun trackOf(ref: JSONObject): Track? {
             val title = ref.getString("title").norm()
             val artist = ref.getString("artist").norm()
-            return exact[Triple(title, artist, ref.getString("album").norm())] ?: loose[title to artist]
+            val track = exact[Triple(title, artist, ref.getString("album").norm())] ?: loose[title to artist]
+            if (track == null) noteMissing(ref)
+            return track
         }
         // Absents des sauvegardes d'avant la sauvegarde complète.
         val playCounts = root.optJSONArray("playCounts")?.let { array ->
@@ -331,6 +359,8 @@ object PlaylistBackup {
             playCounts, settings, imagePath("app"), imagePath("player"), imagePath("widget"), trackImages, tagEdits,
             albumImages,
             root.optString("appVersion").ifBlank { null },
+            missingRefs.values.toList(),
+            root.optLong("createdAt").takeIf { it > 0 },
         )
     }
 

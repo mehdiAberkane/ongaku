@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,13 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.devsecopsforce.ongaku.R
+import fr.devsecopsforce.ongaku.data.BackupSelection
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainMode
@@ -67,8 +65,10 @@ fun SettingsScreen(
     mergeFeaturing: Boolean,
     onMergeFeaturingChange: (Boolean) -> Unit,
     onExport: (Uri) -> Unit,
-    /** Fichier choisi, et reprise ou non des réglages (case cochée avant l'import). */
-    onImport: (Uri, Boolean) -> Unit,
+    /** Fichier choisi : lit la sauvegarde sans rien écrire et rend son aperçu. */
+    onPreviewImport: (Uri, (ImportPreview) -> Unit) -> Unit,
+    /** Aperçu validé, avec les parties cochées. */
+    onImport: (ImportPreview, Set<BackupSelection.Part>) -> Unit,
     onOpenEqualizer: () -> Unit,
     onAutoBackupNow: () -> Unit,
     smartSize: Int,
@@ -100,14 +100,22 @@ fun SettingsScreen(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(onExport) }
     var confirmImport by remember { mutableStateOf(false) }
-    var importSettings by remember { mutableStateOf(true) }
+    var preview by remember { mutableStateOf<ImportPreview?>(null) }
     val importer = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let { onImport(it, importSettings) } }
+    ) { uri -> uri?.let { onPreviewImport(it) { read -> preview = read } } }
+    preview?.let { read ->
+        ImportPreviewDialog(
+            preview = read,
+            onConfirm = { parts ->
+                preview = null
+                onImport(read, parts)
+            },
+            onDismiss = { preview = null },
+        )
+    }
     if (confirmImport) {
         ImportBackupDialog(
-            withSettings = importSettings,
-            onWithSettingsChange = { importSettings = it },
             onConfirm = {
                 confirmImport = false
                 importer.launch(
@@ -307,34 +315,13 @@ fun SettingsScreen(
     }
 }
 
-/** Avant le choix du fichier : ce que fait l'import, et la reprise des réglages, décochable. */
+/** Avant le choix du fichier : ce que fait l'import ; le choix des parties vient après, sur l'aperçu. */
 @Composable
-private fun ImportBackupDialog(
-    withSettings: Boolean,
-    onWithSettingsChange: (Boolean) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun ImportBackupDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_import_title)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.backup_import_text))
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = withSettings, role = Role.Checkbox, onValueChange = onWithSettingsChange),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = withSettings, onCheckedChange = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.backup_import_settings))
-                }
-                Hint(stringResource(R.string.backup_import_settings_note))
-            }
-        },
+        text = { Text(stringResource(R.string.backup_import_text)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.backup_import_choose)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )

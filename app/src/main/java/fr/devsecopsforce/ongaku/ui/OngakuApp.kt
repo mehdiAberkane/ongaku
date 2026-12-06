@@ -754,7 +754,8 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                     },
                                     // Tous les morceaux : un filtre ne doit pas vider la sauvegarde des listes.
                                     onExport = { appData.exportBackup(it, library.allTracks) },
-                                    onImport = { uri, withSettings -> appData.importBackup(uri, library.allTracks, withSettings) },
+                                    onPreviewImport = { uri, onReady -> appData.previewBackup(uri, library.allTracks, onReady) },
+                                    onImport = appData::importBackup,
                                     onOpenEqualizer = { detail = Detail.Equalizer },
                                     onAutoBackupNow = appData::autoBackupNow,
                                     smartSize = smartSize,
