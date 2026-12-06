@@ -19,6 +19,7 @@ import fr.devsecopsforce.ongaku.data.AutoBackupRules
 import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.BackgroundImage
 import fr.devsecopsforce.ongaku.data.BackupArchive
+import fr.devsecopsforce.ongaku.data.BackupSelection
 import fr.devsecopsforce.ongaku.data.ImportLimits
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
@@ -61,6 +62,9 @@ import java.io.IOException
 import java.io.OutputStream
 import java.time.LocalDateTime
 import java.util.UUID
+
+/** Sauvegarde lue, pas encore importée : [source] sert à relire ses images à la validation. */
+class ImportPreview(val source: Uri, val imported: PlaylistBackup.Imported)
 
 /** Compte rendu d'un import M3U : liste créée (si [added] > 0), morceaux introuvables, adresses web ignorées. */
 data class M3uImportResult(val name: String, val added: Int, val missing: List<String>, val ignored: Int)
@@ -573,48 +577,47 @@ class AppDataRepository private constructor(private val app: Application) {
             history.days.value,
             extras,
             appVersion = BuildConfig.VERSION_NAME,
+            createdAtMs = System.currentTimeMillis(),
         )
         BackupArchive.write(output, json, images)
     }
 
     /**
-     * Fusionne la sauvegarde avec l'existant : un import n'efface jamais rien. Les réglages ne
-     * remplacent ceux du téléphone que si [withSettings] (choix de l'utilisateur avant l'import).
+     * Première étape d'un import : lit la sauvegarde sans rien écrire ni copier, et rend ([onReady],
+     * sur le fil principal) de quoi montrer un aperçu. Annuler ensuite ne laisse aucune trace.
      */
-    fun importBackup(source: Uri, tracks: List<Track>, withSettings: Boolean) {
+    fun previewBackup(source: Uri, tracks: List<Track>, onReady: (ImportPreview) -> Unit) {
         scope.launch {
             val raw = fileTags(tracks)
-            fun open() = app.contentResolver.openInputStream(source) ?: throw IOException("fichier illisible")
-            // Les images ne sont lues qu'ensuite, une à la fois : seules celles qui trouveront une
-            // place libre sont copiées, après la même préparation qu'une image choisie dans l'app.
+            val imported = guardBackupRead(emptyMap()) {
+                val description = app.contentResolver.openInputStream(source)?.use { BackupArchive.readDescription(it) }
+                    ?: throw IOException("fichier illisible")
+                PlaylistBackup.parse(description, raw)
+            } ?: return@launch
+            withContext(Dispatchers.Main) { onReady(ImportPreview(source, imported)) }
+        }
+    }
+
+    /**
+     * Seconde étape : fusionne avec l'existant les [parts] choisies de la sauvegarde ; un import
+     * n'efface jamais rien. Les images ne sont lues qu'ensuite, une à la fois : seules celles qui
+     * trouveront une place libre sont copiées, après la même préparation qu'une image choisie dans l'app.
+     */
+    fun importBackup(preview: ImportPreview, parts: Set<BackupSelection.Part>) {
+        scope.launch {
+            val imported = BackupSelection.select(preview.imported, parts)
             val saved = HashMap<String, String>()
-            val imported = try {
-                val parsed = PlaylistBackup.parse(open().use { BackupArchive.readDescription(it) }, raw)
-                val needed = PlaylistBackup.neededImages(_state.value, parsed)
+            guardBackupRead(saved) {
+                val needed = PlaylistBackup.neededImages(_state.value, imported)
                 if (needed.isNotEmpty()) {
-                    open().use { input ->
-                        BackupArchive.readImages(input, needed, File(app.cacheDir, "import")) { path, file ->
-                            saveImportedImage(file)?.let { saved[path] = it }
+                    val input = app.contentResolver.openInputStream(preview.source) ?: throw IOException("fichier illisible")
+                    input.use {
+                        BackupArchive.readImages(it, needed, File(app.cacheDir, "import")) { path, file ->
+                            saveImportedImage(file)?.let { name -> saved[path] = name }
                         }
                     }
                 }
-                parsed
-            } catch (e: BackupArchive.TooLargeException) {
-                failImport(R.string.backup_too_large, saved)
-                return@launch
-            } catch (e: OutOfMemoryError) {
-                failImport(R.string.backup_too_large, saved)
-                return@launch
-            } catch (e: JSONException) {
-                failImport(R.string.backup_not_ongaku, saved)
-                return@launch
-            } catch (e: IOException) {
-                failImport(R.string.backup_read_failed, saved)
-                return@launch
-            } catch (e: SecurityException) {
-                failImport(R.string.backup_read_failed, saved)
-                return@launch
-            }
+            } ?: return@launch
             applyChange { data ->
                 val merged = PlaylistBackup.merge(data, imported) { UUID.randomUUID().toString() }
                 PlaylistBackup.mergeImages(merged, imported, saved)
@@ -622,15 +625,38 @@ class AppDataRepository private constructor(private val app: Application) {
             if (imported.tagEdits.isNotEmpty()) LibraryCache.editsChanged()
             ListeningHistory.get(app).merge(imported.history, imported.listeningDays)
             PlayCounts(app).mergeMax(imported.playCounts)
-            restoreSettings(imported.settings, withSettings)
+            restoreSettings(imported.settings, true)
             WidgetDisplay.render(app)
-            val missing = if (imported.missingTracks > 0) {
+            val missing = if (imported.missingTracks > 0 && BackupSelection.Part.PLAYLISTS in parts) {
                 app.getString(R.string.backup_import_missing, imported.missingTracks)
             } else {
                 ""
             }
             toast(R.string.backup_import_done, imported.playlists.size, missing)
         }
+    }
+
+    /**
+     * Lit la sauvegarde avec [block] ; en cas d'échec, dit pourquoi, jette les images déjà copiées
+     * ([saved]) et rend null.
+     */
+    private suspend fun <T> guardBackupRead(saved: Map<String, String>, block: () -> T): T? = try {
+        block()
+    } catch (e: BackupArchive.TooLargeException) {
+        failImport(R.string.backup_too_large, saved)
+        null
+    } catch (e: OutOfMemoryError) {
+        failImport(R.string.backup_too_large, saved)
+        null
+    } catch (e: JSONException) {
+        failImport(R.string.backup_not_ongaku, saved)
+        null
+    } catch (e: IOException) {
+        failImport(R.string.backup_read_failed, saved)
+        null
+    } catch (e: SecurityException) {
+        failImport(R.string.backup_read_failed, saved)
+        null
     }
 
     /**
