@@ -480,6 +480,22 @@
     <string name="stats_top_track">Morceau de l\'année</string>
     <string name="stats_top_artist">Artiste de l\'année</string>
     <string name="stats_top_album">Album de l\'année</string>
+    <string name="review_title">Bilan d\'écoute</string>
+    <string name="review_by_month">Par mois</string>
+    <string name="review_by_year">Par année</string>
+    <string name="review_empty">Aucune écoute pour l\'instant : le bilan se remplit avec l\'historique.</string>
+    <string name="review_vs_previous">Par rapport à %1$s</string>
+    <string name="review_same">identique</string>
+    <string name="review_busiest_day">Jour le plus actif</string>
+    <string name="review_discoveries">Morceaux découverts</string>
+    <string name="review_top_tracks">Morceaux les plus écoutés</string>
+    <string name="review_top_artists">Artistes les plus écoutés</string>
+    <string name="review_top_albums">Albums les plus écoutés</string>
+    <string name="review_top_discoveries">Découvertes les plus écoutées</string>
+    <string name="review_save">Enregistrer en image</string>
+    <string name="review_save_note">L\'image s\'écrit dans le fichier que tu choisis, sans quitter le téléphone.</string>
+    <string name="review_saved">Image enregistrée</string>
+    <string name="review_save_failed">Enregistrement impossible</string>
     <string name="stats_history">Dernières écoutes</string>
     <!-- Deux colonnes -->
     <string name="player_nothing_playing">Choisis un morceau : il s\'affichera ici.</string>
