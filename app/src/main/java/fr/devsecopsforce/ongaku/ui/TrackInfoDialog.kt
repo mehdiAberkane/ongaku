@@ -20,8 +20,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AudioDetails
+import fr.devsecopsforce.ongaku.data.ReplayGain
+import fr.devsecopsforce.ongaku.data.ReplayGainTags
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackDetails
+import fr.devsecopsforce.ongaku.playback.ReplayGainReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,6 +34,9 @@ internal fun TrackInfoDialog(track: Track, plays: Int, onDismiss: () -> Unit) {
     // L'en-tête du fichier se lit hors du fil principal ; null tant qu'il n'est pas lu.
     val details by produceState<AudioDetails?>(null, track.uri) {
         value = withContext(Dispatchers.IO) { TrackDetails.read(context, track.uri) }
+    }
+    val gain by produceState<ReplayGainTags?>(null, track.uri) {
+        value = ReplayGainReader.readFile(context, track.uri)
     }
     val unknown = stringResource(R.string.info_unknown)
     val reading = stringResource(R.string.info_reading)
@@ -49,6 +55,10 @@ internal fun TrackInfoDialog(track: Track, plays: Int, onDismiss: () -> Unit) {
                     InfoLine(
                         R.string.info_sample_rate,
                         if (read == null) reading else TrackDetails.sampleRate(read.sampleRate) ?: unknown,
+                    )
+                    InfoLine(
+                        R.string.info_replaygain,
+                        gain?.let { ReplayGain.describe(it) ?: stringResource(R.string.info_replaygain_none) } ?: reading,
                     )
                     InfoLine(R.string.info_duration, formatTime(track.durationMs))
                     InfoLine(R.string.info_size, TrackDetails.size(track.sizeBytes))

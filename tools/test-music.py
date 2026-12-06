@@ -46,6 +46,14 @@ BLOCK = 4096          # échantillons par trame FLAC
 VOLUME = 0.15         # note douce : pas de bruit fort dans les écouteurs
 
 
+# Normalisation du volume (ReplayGain) : gain de piste et d'album, pour essayer ces étiquettes.
+REPLAY_GAIN = {
+    "01 Aube.flac": ("-8.50 dB", "-6.00 dB"),
+    "02 Midi.flac": ("-3.00 dB", "-6.00 dB"),
+    "03 Crepuscule.flac": ("+2.50 dB", "-6.00 dB"),
+}
+
+
 def samples(frequency):
     total = SECONDS * RATE
     for i in range(total):
@@ -147,6 +155,9 @@ def main():
             ("DISCNUMBER", disc or None),
             ("LYRICS", TAG_LYRICS.get(name)),
         ]
+        gains = REPLAY_GAIN.get(name)
+        if gains:
+            tags += [("REPLAYGAIN_TRACK_GAIN", gains[0]), ("REPLAYGAIN_ALBUM_GAIN", gains[1])]
         target = os.path.join(directory, name)
         # Une note différente par morceau, pour les reconnaître à l'oreille.
         write_flac(target, 220 * 2 ** (index / 12), tags)

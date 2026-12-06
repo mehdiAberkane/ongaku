@@ -12,6 +12,19 @@ class PlaybackSettings(context: Context) {
         get() = prefs.intOr(KEY_CROSSFADE, 0).coerceIn(0, MAX_CROSSFADE_SECONDS)
         set(value) = prefs.edit { putInt(KEY_CROSSFADE, value) }
 
+    /** Normalisation du volume d'après les étiquettes ReplayGain du fichier (voir [ReplayGain]). */
+    var replayGainMode: ReplayGainMode
+        get() = enumValues<ReplayGainMode>().firstOrNull { it.name == prefs.stringOrNull(KEY_REPLAY_GAIN_MODE) }
+            ?: ReplayGainMode.OFF
+        set(value) = prefs.edit { putString(KEY_REPLAY_GAIN_MODE, value.name) }
+
+    /** Préamplification ajoutée au gain, en décibels. */
+    var replayGainPreampDb: Int
+        get() = prefs.intOr(KEY_REPLAY_GAIN_PREAMP, 0).coerceIn(ReplayGain.MIN_PREAMP_DB, ReplayGain.MAX_PREAMP_DB)
+        set(value) = prefs.edit {
+            putInt(KEY_REPLAY_GAIN_PREAMP, value.coerceIn(ReplayGain.MIN_PREAMP_DB, ReplayGain.MAX_PREAMP_DB))
+        }
+
     var pauseOnNoisy: Boolean
         get() = prefs.booleanOr(KEY_PAUSE_ON_NOISY, true)
         set(value) = prefs.edit { putBoolean(KEY_PAUSE_ON_NOISY, value) }
@@ -57,6 +70,8 @@ class PlaybackSettings(context: Context) {
         const val MAX_CROSSFADE_SECONDS = 12
         const val KEY_PAUSE_ON_NOISY = "pause_on_noisy"
         const val KEY_CROSSFADE = "crossfade_seconds"
+        const val KEY_REPLAY_GAIN_MODE = "replaygain_mode"
+        const val KEY_REPLAY_GAIN_PREAMP = "replaygain_preamp_db"
         private const val KEY_LISTENED = "listened_ms"
         private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
         private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"

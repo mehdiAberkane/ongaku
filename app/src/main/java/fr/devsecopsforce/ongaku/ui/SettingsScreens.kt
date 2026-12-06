@@ -48,6 +48,8 @@ import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.SmartLists
 import androidx.compose.material3.FilterChip
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.ReplayGain
+import fr.devsecopsforce.ongaku.data.ReplayGainMode
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
@@ -73,6 +75,8 @@ fun SettingsScreen(
     onSmartSizeChange: (Int) -> Unit,
 ) {
     var crossfade by remember { mutableFloatStateOf(settings.crossfadeSeconds.toFloat()) }
+    var replayGainMode by remember { mutableStateOf(settings.replayGainMode) }
+    var replayGainPreamp by remember { mutableFloatStateOf(settings.replayGainPreampDb.toFloat()) }
     var pauseOnNoisy by remember { mutableStateOf(settings.pauseOnNoisy) }
     var sleepFade by remember { mutableStateOf(settings.sleepFade) }
     var playerGestures by remember { mutableStateOf(settings.playerGestures) }
@@ -140,6 +144,43 @@ fun SettingsScreen(
             },
         )
         Hint(stringResource(R.string.settings_crossfade_note))
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.settings_replaygain))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReplayGainMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = mode == replayGainMode,
+                    onClick = {
+                        replayGainMode = mode
+                        settings.replayGainMode = mode
+                    },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (mode) {
+                                    ReplayGainMode.OFF -> R.string.settings_replaygain_off
+                                    ReplayGainMode.TRACK -> R.string.settings_replaygain_track
+                                    ReplayGainMode.ALBUM -> R.string.settings_replaygain_album
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        if (replayGainMode != ReplayGainMode.OFF) {
+            Text(stringResource(R.string.settings_replaygain_preamp, replayGainPreamp.roundToInt()))
+            Slider(
+                value = replayGainPreamp,
+                valueRange = ReplayGain.MIN_PREAMP_DB.toFloat()..ReplayGain.MAX_PREAMP_DB.toFloat(),
+                steps = ReplayGain.MAX_PREAMP_DB - ReplayGain.MIN_PREAMP_DB - 1,
+                onValueChange = {
+                    replayGainPreamp = it
+                    settings.replayGainPreampDb = it.roundToInt()
+                },
+            )
+        }
+        Hint(stringResource(R.string.settings_replaygain_note))
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_pause_on_noisy), Modifier.weight(1f))

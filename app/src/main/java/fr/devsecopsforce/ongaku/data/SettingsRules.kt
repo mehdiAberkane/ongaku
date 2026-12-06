@@ -63,6 +63,8 @@ object SettingsRules {
     private val RULES: Map<String, Map<String, Rule>> = mapOf(
         "ongaku_settings" to mapOf(
             "crossfade_seconds" to IntIn(0..PlaybackSettings.MAX_CROSSFADE_SECONDS),
+            "replaygain_mode" to OneOf(names<ReplayGainMode>()),
+            "replaygain_preamp_db" to IntIn(ReplayGain.MIN_PREAMP_DB..ReplayGain.MAX_PREAMP_DB),
             "pause_on_noisy" to Bool,
             "merge_featuring" to Bool,
             "sleep_fade" to Bool,

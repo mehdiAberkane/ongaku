@@ -54,7 +54,12 @@ class PlaybackService : MediaLibraryService() {
                 (session?.player as? ExoPlayer)
                     ?.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
             }
-            if (key == PlaybackSettings.KEY_CROSSFADE) crossfade?.onSettingsChanged()
+            if (key == PlaybackSettings.KEY_CROSSFADE ||
+                key == PlaybackSettings.KEY_REPLAY_GAIN_MODE ||
+                key == PlaybackSettings.KEY_REPLAY_GAIN_PREAMP
+            ) {
+                crossfade?.onSettingsChanged()
+            }
         }
 
     private val screenOffReceiver = object : BroadcastReceiver() {
