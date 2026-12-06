@@ -18,18 +18,12 @@ object SleepTimerRules {
      * Temps avant l'arrêt. Minuteur à durée : jusqu'à l'échéance. Fin du morceau : ce qui reste à
      * lire, à la vitesse de lecture ; null si la durée du morceau n'est pas encore connue.
      */
-    fun remainingMs(
-        atTrackEnd: Boolean,
-        nowMs: Long,
-        deadlineMs: Long,
-        positionMs: Long,
-        durationMs: Long?,
-        speed: Float,
-    ): Long? = if (atTrackEnd) {
-        durationMs?.let { ((it - positionMs).coerceAtLeast(0) / speed.coerceAtLeast(0.1f)).toLong() }
-    } else {
-        (deadlineMs - nowMs).coerceAtLeast(0)
-    }
+    fun remainingMs(atTrackEnd: Boolean, nowMs: Long, deadlineMs: Long, positionMs: Long, durationMs: Long?, speed: Float): Long? =
+        if (atTrackEnd) {
+            durationMs?.let { ((it - positionMs).coerceAtLeast(0) / speed.coerceAtLeast(0.1f)).toLong() }
+        } else {
+            (deadlineMs - nowMs).coerceAtLeast(0)
+        }
 
     /** Volume à appliquer (de 0 à 1) : plein jusqu'à la dernière minute, puis en baisse régulière. */
     fun volume(remainingMs: Long?, fadeEnabled: Boolean): Float = when {

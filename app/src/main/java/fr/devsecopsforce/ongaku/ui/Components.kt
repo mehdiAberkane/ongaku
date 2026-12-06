@@ -3,10 +3,10 @@
 
 package fr.devsecopsforce.ongaku.ui
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -37,12 +38,14 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,11 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.CoverShape
 import fr.devsecopsforce.ongaku.data.Track
@@ -160,13 +160,7 @@ internal val LocalTrackSelection = compositionLocalOf<TrackSelection?> { null }
  * le morceau au lieu de le lire.
  */
 @Composable
-internal fun TrackRow(
-    track: Track,
-    highlighted: Boolean,
-    actions: TrackActions,
-    extraLabel: String? = null,
-    onClick: () -> Unit,
-) {
+internal fun TrackRow(track: Track, highlighted: Boolean, actions: TrackActions, extraLabel: String? = null, onClick: () -> Unit) {
     val selection = LocalTrackSelection.current
     val selecting = selection?.active == true
     val selected = selection != null && track.id in selection.selected
@@ -411,12 +405,7 @@ internal fun ListRow(
 }
 
 @Composable
-internal fun Artwork(
-    uri: Uri?,
-    modifier: Modifier,
-    iconSize: Dp,
-    icon: ImageVector = Icons.Rounded.MusicNote,
-) {
+internal fun Artwork(uri: Uri?, modifier: Modifier, iconSize: Dp, icon: ImageVector = Icons.Rounded.MusicNote) {
     val shape = when (LocalAppearance.current.coverShape) {
         CoverShape.ROUNDED -> RoundedCornerShape(8.dp)
         CoverShape.CIRCLE -> CircleShape

@@ -38,8 +38,7 @@ object AutoBackupRules {
     fun isOurs(name: String): Boolean = name.startsWith(PREFIX) && name.endsWith(SUFFIX)
 
     /** Sauvegardes d'Ongaku à supprimer pour n'en garder que les [keep] plus récentes. */
-    fun toDelete(names: List<String>, keep: Int): List<String> =
-        names.filter(::isOurs).sortedDescending().drop(keep.coerceAtLeast(1))
+    fun toDelete(names: List<String>, keep: Int): List<String> = names.filter(::isOurs).sortedDescending().drop(keep.coerceAtLeast(1))
 
     /** À partir de combien d'échecs de suite l'ouverture d'Ongaku le signale. */
     const val WARN_AFTER_FAILURES = 2

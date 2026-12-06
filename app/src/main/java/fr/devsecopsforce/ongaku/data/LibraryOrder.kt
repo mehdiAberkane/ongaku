@@ -9,8 +9,7 @@ import java.text.Normalizer
 private val COMBINING_MARKS = Regex("\\p{Mn}+")
 
 /** Forme de comparaison : sans accents, en minuscules, sans espaces autour. « Été » devient « ete ». */
-fun String.searchKey(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase().trim()
+fun String.searchKey(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase().trim()
 
 /** Lettre de l'index alphabétique : A à Z, ou « # » pour tout le reste (chiffres, symboles…). */
 fun String.indexLetter(): Char {
@@ -33,8 +32,7 @@ enum class AlbumSort(@StringRes val label: Int, val alphabetical: Boolean) {
     YEAR(R.string.sort_year, false),
 }
 
-private fun <T> List<T>.sortedByKey(key: (T) -> String): List<T> =
-    map { key(it) to it }.sortedBy { it.first }.map { it.second }
+private fun <T> List<T>.sortedByKey(key: (T) -> String): List<T> = map { key(it) to it }.sortedBy { it.first }.map { it.second }
 
 /** Texte sur lequel porte un tri alphabétique : sert aussi à placer les lettres de l'index. */
 fun Track.sortText(sort: TrackSort): String = when (sort) {
@@ -80,11 +78,7 @@ fun <T> List<T>.letterPositions(text: (T) -> String): List<Pair<Char, Int>> {
     return seen.entries.sortedBy { if (it.key == '#') ' ' else it.key }.map { it.key to it.value }
 }
 
-data class SearchResults(
-    val tracks: List<Track>,
-    val albums: List<TrackGroup>,
-    val artists: List<TrackGroup>,
-) {
+data class SearchResults(val tracks: List<Track>, val albums: List<TrackGroup>, val artists: List<TrackGroup>) {
     val isEmpty: Boolean get() = tracks.isEmpty() && albums.isEmpty() && artists.isEmpty()
 }
 

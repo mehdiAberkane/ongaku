@@ -46,7 +46,9 @@ internal fun ruleSummary(rule: RuleList): String {
         rule.yearTo > 0 -> parts += stringResource(R.string.rule_summary_until, rule.yearTo)
     }
     when {
-        rule.minSeconds > 0 && rule.maxSeconds > 0 -> parts += "${formatTime(rule.minSeconds * 1000L)}–${formatTime(rule.maxSeconds * 1000L)}"
+        rule.minSeconds > 0 && rule.maxSeconds > 0 ->
+            parts +=
+                "${formatTime(rule.minSeconds * 1000L)}–${formatTime(rule.maxSeconds * 1000L)}"
         rule.minSeconds > 0 -> parts += stringResource(R.string.rule_summary_longer, formatTime(rule.minSeconds * 1000L))
         rule.maxSeconds > 0 -> parts += stringResource(R.string.rule_summary_shorter, formatTime(rule.maxSeconds * 1000L))
     }

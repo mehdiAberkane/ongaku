@@ -9,17 +9,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import fr.devsecopsforce.ongaku.widget.WidgetDisplay
-import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
 
 /** Retient la file d'attente pour la reprise et tient le widget à jour. */
-class PlaybackStateKeeper(
-    private val context: Context,
-    private var player: ExoPlayer,
-    private val scope: CoroutineScope,
-) : Player.Listener {
+class PlaybackStateKeeper(private val context: Context, private var player: ExoPlayer, private val scope: CoroutineScope) :
+    Player.Listener {
 
     private val prefs: SharedPreferences = prefs(context)
     private val handler = Handler(Looper.getMainLooper())
@@ -136,7 +133,6 @@ class PlaybackStateKeeper(
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_REPEAT = "repeat"
 
-        fun prefs(context: Context): SharedPreferences =
-            context.getSharedPreferences("ongaku_resume", Context.MODE_PRIVATE)
+        fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("ongaku_resume", Context.MODE_PRIVATE)
     }
 }

@@ -29,9 +29,8 @@ data class RuleList(
     }
 
     /** Morceaux de la liste : par artiste, puis par album, puis dans l'ordre des pistes. */
-    fun tracks(library: List<Track>): List<Track> =
-        library.filter(::matches)
-            .sortedWith(compareBy({ it.artist.searchKey() }, { it.album.searchKey() }, { it.trackNumber }, { it.title.searchKey() }))
+    fun tracks(library: List<Track>): List<Track> = library.filter(::matches)
+        .sortedWith(compareBy({ it.artist.searchKey() }, { it.album.searchKey() }, { it.trackNumber }, { it.title.searchKey() }))
 
     /** Au moins une condition : sinon la liste reprendrait toute la bibliothèque. */
     val hasRule: Boolean

@@ -112,7 +112,12 @@ internal fun ListeningSections() {
     plays.asReversed().take(HISTORY_SHOWN).forEach { play ->
         val time = Instant.ofEpochMilli(play.timeMs).atZone(ZoneId.systemDefault()).format(formatter)
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Text(time, Modifier.width(96.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                time,
+                Modifier.width(96.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 listOf(play.title, play.artist).filter { it.isNotBlank() }.joinToString(" — "),
                 maxLines = 1,

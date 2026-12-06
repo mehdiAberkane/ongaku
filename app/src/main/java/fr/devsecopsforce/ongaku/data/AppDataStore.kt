@@ -2,24 +2,20 @@ package fr.devsecopsforce.ongaku.data
 
 import android.content.Context
 import android.util.Log
-import java.io.File
-import java.io.IOException
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
-data class Playlist(
-    val id: String,
-    val name: String,
-    val trackIds: List<Long> = emptyList(),
-)
+data class Playlist(val id: String, val name: String, val trackIds: List<Long> = emptyList())
 
 /** Tout ce que l'utilisateur crée dans Ongaku ; rien de tout cela n'est écrit dans les fichiers audio. */
 data class AppData(
@@ -329,14 +325,11 @@ class AppDataStore(context: Context) {
     }
 
     /** Champ absent ou null : null. Présent mais d'un autre type : fichier abîmé. */
-    private fun JSONObject.optArray(key: String): JSONArray? =
-        if (!has(key) || isNull(key)) null else getJSONArray(key)
+    private fun JSONObject.optArray(key: String): JSONArray? = if (!has(key) || isNull(key)) null else getJSONArray(key)
 
-    private fun JSONObject.optStringStrict(key: String): String? =
-        if (!has(key) || isNull(key)) null else getStringStrict(key)
+    private fun JSONObject.optStringStrict(key: String): String? = if (!has(key) || isNull(key)) null else getStringStrict(key)
 
-    private fun JSONObject.getStringStrict(key: String): String =
-        get(key) as? String ?: throw JSONException("$key n'est pas un texte")
+    private fun JSONObject.getStringStrict(key: String): String = get(key) as? String ?: throw JSONException("$key n'est pas un texte")
 
     private fun JSONArray.longs(): List<Long> = List(length()) { index ->
         when (val value = get(index)) {
@@ -375,9 +368,8 @@ class AppDataStore(context: Context) {
         }
 
         /** Copies abîmées mises de côté, de la plus récente à la plus ancienne. */
-        internal fun corruptCopies(dir: File): List<File> =
-            dir.listFiles { candidate -> candidate.name.startsWith("$FILE_NAME.corrupt") }
-                .orEmpty()
-                .sortedByDescending { it.name }
+        internal fun corruptCopies(dir: File): List<File> = dir.listFiles { candidate -> candidate.name.startsWith("$FILE_NAME.corrupt") }
+            .orEmpty()
+            .sortedByDescending { it.name }
     }
 }

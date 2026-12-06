@@ -16,6 +16,7 @@ object M3u {
     const val MAX_BYTES = 2L * 1024 * 1024
 
     private const val INTERNAL = "/storage/emulated/0/"
+
     // Chemin écrit par d'autres lecteurs dans leurs listes : on le lit, on ne s'en sert pas pour ouvrir un fichier.
     @SuppressLint("SdCardPath")
     private const val SDCARD = "/sdcard/"
@@ -90,8 +91,7 @@ object M3u {
         return (List(from.size - common) { ".." } + to.drop(common)).joinToString("/")
     }
 
-    private fun volumeOf(path: String) =
-        if (path.startsWith(STORAGE)) path.removePrefix(STORAGE).substringBefore('/') else ""
+    private fun volumeOf(path: String) = if (path.startsWith(STORAGE)) path.removePrefix(STORAGE).substringBefore('/') else ""
 
     private fun segments(path: String): List<String> {
         val inVolume = if (path.startsWith(STORAGE)) path.removePrefix(STORAGE).substringAfter('/', "") else path
@@ -214,7 +214,9 @@ object M3u {
         var count = 0
         while (count < own.size && count < parts.size &&
             own[own.size - 1 - count].equals(parts[parts.size - 1 - count], ignoreCase = true)
-        ) count++
+        ) {
+            count++
+        }
         return count
     }
 }

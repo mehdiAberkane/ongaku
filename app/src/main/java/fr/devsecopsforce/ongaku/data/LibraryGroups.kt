@@ -36,8 +36,7 @@ private fun Track.groupArtist(mergeFeaturing: Boolean): String {
     return primaryArtist(own, mergeFeaturing)
 }
 
-private fun <K> List<Track>.mostCommon(selector: (Track) -> K): K =
-    groupingBy(selector).eachCount().maxBy { it.value }.key
+private fun <K> List<Track>.mostCommon(selector: (Track) -> K): K = groupingBy(selector).eachCount().maxBy { it.value }.key
 
 /** L'artiste de l'album s'il est renseigné, sinon l'artiste le plus présent. */
 private fun List<Track>.albumArtistOrMain(): String {
@@ -80,20 +79,19 @@ val TrackGroup.isAlbum: Boolean get() = key.startsWith("album:")
  * Artistes, sans tenir compte de la casse. Avec [mergeFeaturing], « A feat. B » est rangé sous A.
  * Les morceaux d'un artiste sont classés par album, du plus récent au plus ancien.
  */
-fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> =
-    groupBy { it.groupArtist(mergeFeaturing).lowercase() }
-        .map { (key, tracks) ->
-            val sorted = tracks.byAlbum()
-            TrackGroup(
-                key = "artist:$key",
-                title = tracks.mostCommon { it.groupArtist(mergeFeaturing) },
-                subtitle = "",
-                artworkUri = sorted.coverOfFirstAlbum(),
-                tracks = sorted,
-                isArtist = true,
-            )
-        }
-        .sortedBy { it.title.searchKey() }
+fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> = groupBy { it.groupArtist(mergeFeaturing).lowercase() }
+    .map { (key, tracks) ->
+        val sorted = tracks.byAlbum()
+        TrackGroup(
+            key = "artist:$key",
+            title = tracks.mostCommon { it.groupArtist(mergeFeaturing) },
+            subtitle = "",
+            artworkUri = sorted.coverOfFirstAlbum(),
+            tracks = sorted,
+            isArtist = true,
+        )
+    }
+    .sortedBy { it.title.searchKey() }
 
 /** Clé ([TrackGroup.key]) de la page d'artiste où [artists] range ce morceau. */
 fun Track.artistKey(mergeFeaturing: Boolean = false): String = "artist:" + groupArtist(mergeFeaturing).lowercase()
@@ -178,12 +176,7 @@ private fun List<Track>.byAlbum(): List<Track> = groupBy { it.albumKey() }
 sealed interface GroupRow {
     val key: String
 
-    data class AlbumHeader(
-        val title: String,
-        val artworkUri: Uri?,
-        val year: Int?,
-        val trackCount: Int,
-    ) : GroupRow {
+    data class AlbumHeader(val title: String, val artworkUri: Uri?, val year: Int?, val trackCount: Int) : GroupRow {
         override val key get() = "album:${title.trim().lowercase()}"
     }
 

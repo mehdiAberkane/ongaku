@@ -45,11 +45,7 @@ object WidgetDisplay {
     private const val ARTWORK_SIZE_PX = 300
     private val cache = WidgetImageCache<Bitmap>()
 
-    private data class Format(
-        val provider: Class<out OngakuWidget>,
-        val layout: Int,
-        val artworkPlaceholder: Int,
-    )
+    private data class Format(val provider: Class<out OngakuWidget>, val layout: Int, val artworkPlaceholder: Int)
 
     private val formats = listOf(
         Format(OngakuWidget::class.java, R.layout.widget_ongaku, R.drawable.ic_widget_note),
@@ -127,13 +123,12 @@ object WidgetDisplay {
         return views
     }
 
-    private fun action(context: Context, name: String): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            name.hashCode(),
-            Intent(context, WidgetActionReceiver::class.java).setAction(name),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+    private fun action(context: Context, name: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        name.hashCode(),
+        Intent(context, WidgetActionReceiver::class.java).setAction(name),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun loadArtwork(context: Context, uri: Uri): Bitmap? = try {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->

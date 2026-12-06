@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,10 +36,9 @@ import fr.devsecopsforce.ongaku.playback.AutoplayJournal
 
 private data class PairedDevice(val address: String, val name: String)
 
-private fun hasBluetoothPermission(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
-        PackageManager.PERMISSION_GRANTED
+private fun hasBluetoothPermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+    ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
+    PackageManager.PERMISSION_GRANTED
 
 private fun pairedDevices(context: Context): List<PairedDevice> = try {
     context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()

@@ -10,8 +10,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.Player
 import androidx.annotation.StringRes
+import androidx.media3.common.Player
 import androidx.media3.session.SessionCommand
 import fr.devsecopsforce.ongaku.R
 import kotlinx.coroutines.CoroutineScope
@@ -22,11 +22,7 @@ import kotlinx.coroutines.launch
  * puis la surveille quelques dizaines de secondes (voir [AutoplayRules]). Le service vit plus
  * longtemps que le récepteur de la connexion, qui ne fait que l'appeler.
  */
-class AutoplayGuard(
-    private val context: Context,
-    private val scope: CoroutineScope,
-    private val player: () -> Player?,
-) {
+class AutoplayGuard(private val context: Context, private val scope: CoroutineScope, private val player: () -> Player?) {
     private val handler = Handler(Looper.getMainLooper())
     private val checks = mutableListOf<Runnable>()
 

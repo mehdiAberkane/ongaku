@@ -1,21 +1,21 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 class FullBackupTest {
@@ -25,7 +25,10 @@ class FullBackupTest {
     private val other = track(2, title = "Other", artist = "B", album = "Y")
     private val library = listOf(song, other)
 
-    private fun tempFile(bytes: ByteArray) = File.createTempFile("img", ".img").apply { writeBytes(bytes); deleteOnExit() }
+    private fun tempFile(bytes: ByteArray) = File.createTempFile("img", ".img").apply {
+        writeBytes(bytes)
+        deleteOnExit()
+    }
 
     private val tempDir get() = File(context.cacheDir, "import")
 
@@ -126,7 +129,9 @@ class FullBackupTest {
         val json = JSONObject(PlaylistBackup.serialize(AppData(), library))
         json.put(
             "history",
-            JSONObject("""{"tracks":[["$long","A","X"]],"plays":[[${now - 1000},0],[1000,0],[${now + 2 * 86_400_000L},0],[${now - 500},7]],"days":{"2026-09-01":60000,"1990-01-01":5,"2026-09-02":999999999,"2030-01-01":5}}"""),
+            JSONObject(
+                """{"tracks":[["$long","A","X"]],"plays":[[${now - 1000},0],[1000,0],[${now + 2 * 86_400_000L},0],[${now - 500},7]],"days":{"2026-09-01":60000,"1990-01-01":5,"2026-09-02":999999999,"2030-01-01":5}}""",
+            ),
         )
 
         val imported = PlaylistBackup.parse(json.toString(), library, nowMs = now)
@@ -135,6 +140,7 @@ class FullBackupTest {
         assertEquals(PlaylistBackup.MAX_TAG_LENGTH, imported.history.single().title.length)
         assertEquals(mapOf(java.time.LocalDate.parse("2026-09-01") to 60_000L), imported.listeningDays)
     }
+
     @Test
     fun `la version d'Ongaku est écrite dans la sauvegarde, facultative à la lecture`() {
         val text = PlaylistBackup.serialize(AppData(), library, appVersion = "0.2.0")
@@ -179,8 +185,11 @@ class FullBackupTest {
     @Test
     fun `une image importée ne remplace jamais une image déjà choisie`() {
         val imported = PlaylistBackup.Imported(
-            favorites = emptySet(), playlists = emptyList(), missingTracks = 0,
-            appImage = "images/app.img", playerImage = "images/player.img",
+            favorites = emptySet(),
+            playlists = emptyList(),
+            missingTracks = 0,
+            appImage = "images/app.img",
+            playerImage = "images/player.img",
             trackImages = mapOf(1L to "images/t1.img", 2L to "images/t2.img"),
             albumImages = mapOf("album:x|a" to "images/ax.img", "album:y|b" to "images/ay.img"),
         )
@@ -228,4 +237,5 @@ class FullBackupTest {
         ListeningHistory.resetForTests()
         assertFalse(File(context.filesDir, ListeningHistory.FILE_NAME).exists())
         assertFalse(File(context.filesDir, ListeningHistory.LEGACY_FILE_NAME).exists())
-    }}
+    }
+}

@@ -44,19 +44,18 @@ data class Track(
 fun Track.toMediaItem(): MediaItem = mediaItem(id, title, artist, album, artworkUri)
 
 /** Élément de lecture d'un morceau de MediaStore, à partir de son identifiant et de ses tags. */
-fun mediaItem(id: Long, title: String, artist: String, album: String, artworkUri: Uri?): MediaItem =
-    MediaItem.Builder()
-        .setMediaId(id.toString())
-        .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id))
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(artist)
-                .setAlbumTitle(album)
-                .setArtworkUri(artworkUri)
-                .build(),
-        )
-        .build()
+fun mediaItem(id: Long, title: String, artist: String, album: String, artworkUri: Uri?): MediaItem = MediaItem.Builder()
+    .setMediaId(id.toString())
+    .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id))
+    .setMediaMetadata(
+        MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            .setArtworkUri(artworkUri)
+            .build(),
+    )
+    .build()
 
 class MusicRepository(private val context: Context) {
 

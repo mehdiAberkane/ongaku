@@ -55,8 +55,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import fr.devsecopsforce.ongaku.R
-import fr.devsecopsforce.ongaku.data.Appearance
 import fr.devsecopsforce.ongaku.data.AppData
+import fr.devsecopsforce.ongaku.data.Appearance
 import fr.devsecopsforce.ongaku.data.AppearanceStore
 import fr.devsecopsforce.ongaku.data.CoverShape
 import fr.devsecopsforce.ongaku.data.ThemeMode
@@ -312,12 +312,7 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun OptionSwitch(
-    title: String,
-    note: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
+private fun OptionSwitch(title: String, note: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title)
@@ -419,9 +414,8 @@ private fun SystemSwatch(selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Modifier.selectionBorder(selected: Boolean): Modifier =
-    if (selected) {
-        border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-    } else {
-        this
-    }
+private fun Modifier.selectionBorder(selected: Boolean): Modifier = if (selected) {
+    border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+} else {
+    this
+}

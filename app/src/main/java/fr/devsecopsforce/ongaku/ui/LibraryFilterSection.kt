@@ -170,12 +170,7 @@ fun LibraryFilterSection(allTracks: List<Track>, visibleCount: Int) {
 }
 
 @Composable
-private fun FolderRow(
-    folder: String,
-    count: Int,
-    filter: LibraryFilter,
-    onChange: (Boolean) -> Unit,
-) {
+private fun FolderRow(folder: String, count: Int, filter: LibraryFilter, onChange: (Boolean) -> Unit) {
     val checked = folder in filter.watchedFolders
     Row(
         Modifier
@@ -195,13 +190,7 @@ private fun secondsText(value: Int) = if (value == 0) "" else value.toString()
 private fun seconds(text: String) = text.toIntOrNull() ?: 0
 
 @Composable
-private fun SecondsField(
-    label: String,
-    text: String,
-    onChange: (String) -> Unit,
-    isError: Boolean,
-    modifier: Modifier,
-) {
+private fun SecondsField(label: String, text: String, onChange: (String) -> Unit, isError: Boolean, modifier: Modifier) {
     OutlinedTextField(
         value = text,
         onValueChange = { input -> onChange(input.filter(Char::isDigit).take(MAX_DIGITS)) },

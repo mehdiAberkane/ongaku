@@ -116,11 +116,10 @@ object SettingsRules {
     )
 
     /** Ce qui peut être repris d'une sauvegarde ; les fichiers sans aucune valeur valable disparaissent. */
-    fun sanitize(settings: Map<String, Map<String, Any>>): Map<String, Map<String, Any>> =
-        settings.mapNotNull { (file, values) ->
-            val rules = RULES[file] ?: return@mapNotNull null
-            values.filter { (key, value) -> rules[key]?.accepts(value) == true }
-                .takeIf { it.isNotEmpty() }
-                ?.let { file to it }
-        }.toMap()
+    fun sanitize(settings: Map<String, Map<String, Any>>): Map<String, Map<String, Any>> = settings.mapNotNull { (file, values) ->
+        val rules = RULES[file] ?: return@mapNotNull null
+        values.filter { (key, value) -> rules[key]?.accepts(value) == true }
+            .takeIf { it.isNotEmpty() }
+            ?.let { file to it }
+    }.toMap()
 }

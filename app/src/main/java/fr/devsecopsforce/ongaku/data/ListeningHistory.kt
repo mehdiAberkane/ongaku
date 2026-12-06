@@ -3,6 +3,11 @@ package fr.devsecopsforce.ongaku.data
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -13,11 +18,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Une écoute comptée : l'heure, le morceau, et ses tags au moment de l'écoute. Les tags gardent
@@ -99,8 +99,11 @@ class ListeningHistory private constructor(context: Context) {
     fun referencedIds(): Set<Long> = allPlays().mapTo(HashSet()) { it.trackId }.apply { remove(0L) }
 
     fun remap(remap: Map<Long, Long>) = rewrite { plays ->
-        if (plays.none { it.trackId in remap }) null
-        else plays.map { play -> remap[play.trackId]?.let { play.copy(trackId = it) } ?: play }
+        if (plays.none { it.trackId in remap }) {
+            null
+        } else {
+            plays.map { play -> remap[play.trackId]?.let { play.copy(trackId = it) } ?: play }
+        }
     }
 
     /**
@@ -108,8 +111,11 @@ class ListeningHistory private constructor(context: Context) {
      * ne désignent plus de fichier (identifiant 0, comme un morceau introuvable à l'import).
      */
     fun forget(ids: Set<Long>) = rewrite { plays ->
-        if (plays.none { it.trackId in ids }) null
-        else plays.map { play -> if (play.trackId in ids) play.copy(trackId = 0L) else play }
+        if (plays.none { it.trackId in ids }) {
+            null
+        } else {
+            plays.map { play -> if (play.trackId in ids) play.copy(trackId = 0L) else play }
+        }
     }
 
     /**
@@ -260,8 +266,7 @@ class ListeningHistory private constructor(context: Context) {
             instance = null
         }
 
-        fun dayOf(timeMs: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
-            Instant.ofEpochMilli(timeMs).atZone(zone).toLocalDate()
+        fun dayOf(timeMs: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate = Instant.ofEpochMilli(timeMs).atZone(zone).toLocalDate()
 
         /** Une écoute : [heure, id, titre, artiste, album], sur une ligne (JSON échappe les sauts de ligne). */
         fun formatLine(play: Play): String =

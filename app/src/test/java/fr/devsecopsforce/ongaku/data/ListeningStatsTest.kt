@@ -1,7 +1,5 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.time.LocalDate
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -9,6 +7,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 class ListeningStatsTest {
@@ -148,4 +148,5 @@ class ListeningStatsTest {
         assertEquals(listOf(9L, 9L, 0L), imported.history.map { it.trackId })
         assertEquals(listOf("Song", "Song", "Gone"), imported.history.map { it.title })
         assertEquals(days, imported.listeningDays)
-    }}
+    }
+}

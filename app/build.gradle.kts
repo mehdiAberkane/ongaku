@@ -1,5 +1,5 @@
-import java.util.Properties
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -110,12 +110,14 @@ tasks.withType<Test>().configureEach {
     // Robolectric ne télécharge rien : il prend l'image dans le dossier où Gradle l'a mise. Une image
     // manquante fait échouer les tests avec son nom, au lieu d'aller la chercher sur le réseau.
     inputs.files(robolectricAndroid).withPropertyName("robolectricAndroid").withNormalizer(ClasspathNormalizer::class)
-    jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf(
-            "-Drobolectric.offline=true",
-            "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parentFile.absolutePath}",
-        )
-    })
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Drobolectric.offline=true",
+                "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parentFile.absolutePath}",
+            )
+        },
+    )
     extensions.findByType<JacocoTaskExtension>()?.apply {
         isIncludeNoLocationClasses = true
         excludes = listOf("jdk.internal.*")

@@ -1,8 +1,8 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.net.URI
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.URI
 
 /** Dernière release publiée sur GitHub : version, notes, page, APK et son empreinte. */
 data class AppRelease(

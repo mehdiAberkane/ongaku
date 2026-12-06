@@ -20,8 +20,8 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import kotlinx.coroutines.CoroutineScope
@@ -51,10 +51,7 @@ object ResumeQueue {
             .mapNotNull(byId::get)
     }
 
-    private fun positioned(
-        context: Context,
-        tracks: List<Track>,
-    ): MediaSession.MediaItemsWithStartPosition {
+    private fun positioned(context: Context, tracks: List<Track>): MediaSession.MediaItemsWithStartPosition {
         val prefs = PlaybackStateKeeper.prefs(context)
         val currentId = prefs.getString(PlaybackStateKeeper.KEY_CURRENT, null)
         val index = tracks.indexOfFirst { it.id.toString() == currentId }
@@ -84,9 +81,7 @@ class ResumptionCallback(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
         params: LibraryParams?,
-    ): ListenableFuture<LibraryResult<MediaItem>> {
-        return Futures.immediateFuture(car.root(params))
-    }
+    ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(car.root(params))
 
     override fun onGetChildren(
         session: MediaLibrarySession,
@@ -95,9 +90,7 @@ class ResumptionCallback(
         page: Int,
         pageSize: Int,
         params: LibraryParams?,
-    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        return car.children(parentId, page, pageSize, params)
-    }
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = car.children(parentId, page, pageSize, params)
 
     override fun onGetItem(
         session: MediaLibrarySession,
@@ -144,20 +137,16 @@ class ResumptionCallback(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: MutableList<MediaItem>,
-    ): ListenableFuture<MutableList<MediaItem>> =
-        if (fromOngaku(controller)) {
-            super.onAddMediaItems(mediaSession, controller, mediaItems)
-        } else {
-            Futures.immediateFailedFuture(UnsupportedOperationException("ajout à la file réservé à Ongaku"))
-        }
+    ): ListenableFuture<MutableList<MediaItem>> = if (fromOngaku(controller)) {
+        super.onAddMediaItems(mediaSession, controller, mediaItems)
+    } else {
+        Futures.immediateFailedFuture(UnsupportedOperationException("ajout à la file réservé à Ongaku"))
+    }
 
     private fun fromOngaku(controller: MediaSession.ControllerInfo) =
         SessionAccess.mayProvideAddresses(controller.packageName, context.packageName)
 
-    override fun onConnect(
-        session: MediaSession,
-        controller: MediaSession.ControllerInfo,
-    ): MediaSession.ConnectionResult {
+    override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
         // Le vrai demandeur, y compris quand il s'est lié par l'ancienne interface (Android Auto).
         val pkg = controller.packageName
         if (!SessionAccess.allowed(pkg, context.packageName, controller.isTrusted, isCarSystemApp(pkg))) {
@@ -203,11 +192,7 @@ class ResumptionCallback(
     }
 
     /** Signale à la surveillance de la lecture automatique qui met en pause ou relance. */
-    override fun onPlayerCommandRequest(
-        session: MediaSession,
-        controller: MediaSession.ControllerInfo,
-        playerCommand: Int,
-    ): Int {
+    override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
         if (playerCommand == Player.COMMAND_PLAY_PAUSE || playerCommand == Player.COMMAND_STOP) {
             autoplay.onPlayPauseRequest(controller.packageName)
         }

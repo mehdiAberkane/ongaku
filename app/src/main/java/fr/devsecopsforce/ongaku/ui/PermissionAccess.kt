@@ -29,8 +29,7 @@ internal object PermissionRules {
      * propose plus non plus d'explication ([showRationale] faux). Avant toute demande,
      * [showRationale] est faux aussi : seul un refus déjà reçu ([asked]) distingue les deux cas.
      */
-    fun blocked(asked: Boolean, granted: Boolean, showRationale: Boolean): Boolean =
-        asked && !granted && !showRationale
+    fun blocked(asked: Boolean, granted: Boolean, showRationale: Boolean): Boolean = asked && !granted && !showRationale
 }
 
 /**
@@ -41,10 +40,7 @@ internal class PermissionAccess(val granted: Boolean, val blocked: Boolean, val 
 
 /** [permission] null : rien à demander sur cette version d'Android. */
 @Composable
-internal fun rememberPermissionAccess(
-    permission: String?,
-    onResult: (granted: Boolean) -> Unit = {},
-): PermissionAccess {
+internal fun rememberPermissionAccess(permission: String?, onResult: (granted: Boolean) -> Unit = {}): PermissionAccess {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun isGranted() = permission == null ||

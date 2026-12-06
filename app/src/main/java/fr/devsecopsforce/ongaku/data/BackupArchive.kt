@@ -1,5 +1,6 @@
 package fr.devsecopsforce.ongaku.data
 
+import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
@@ -8,7 +9,6 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import org.json.JSONObject
 
 /**
  * Sauvegarde complète : une archive ZIP qui contient la description de tout ([JSON_NAME], format de

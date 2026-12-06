@@ -1,11 +1,7 @@
 package fr.devsecopsforce.ongaku.data
 
 /** Liste supprimée, gardée dans la corbeille : sa place d'origine ([index]) sert à la remettre au même endroit. */
-data class TrashedPlaylist(
-    val playlist: Playlist,
-    val deletedAt: Long,
-    val index: Int = 0,
-)
+data class TrashedPlaylist(val playlist: Playlist, val deletedAt: Long, val index: Int = 0)
 
 /** Corbeille des listes, sans Android : une liste supprimée y reste [RETENTION_MS], puis disparaît. */
 object PlaylistTrash {

@@ -1,10 +1,10 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 
 class AutoBackupRulesTest {
 
@@ -30,7 +30,9 @@ class AutoBackupRulesTest {
     @Test
     fun `nom daté, rangé dans l'ordre chronologique`() {
         assertEquals("ongaku-auto-2026-11-22-183005.zip", AutoBackupRules.fileName(LocalDateTime.of(2026, 11, 22, 18, 30, 5)))
-        assertTrue(AutoBackupRules.fileName(LocalDateTime.of(2026, 1, 2, 9, 5)) < AutoBackupRules.fileName(LocalDateTime.of(2026, 11, 1, 0, 0)))
+        assertTrue(
+            AutoBackupRules.fileName(LocalDateTime.of(2026, 1, 2, 9, 5)) < AutoBackupRules.fileName(LocalDateTime.of(2026, 11, 1, 0, 0)),
+        )
     }
 
     @Test

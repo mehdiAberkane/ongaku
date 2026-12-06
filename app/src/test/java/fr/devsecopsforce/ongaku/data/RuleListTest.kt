@@ -1,6 +1,5 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,6 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class RuleListTest {
@@ -65,7 +65,8 @@ class RuleListTest {
     @Test
     fun `les listes par règle sont enregistrées et relues`() {
         val store = AppDataStore(context)
-        val rule = RuleList("id1", "Rock 90", genre = "Rock", yearFrom = 1990, yearTo = 1999, minSeconds = 60, maxSeconds = 600, folder = "Music")
+        val rule =
+            RuleList("id1", "Rock 90", genre = "Rock", yearFrom = 1990, yearTo = 1999, minSeconds = 60, maxSeconds = 600, folder = "Music")
         store.save(AppData(favorites = setOf(1), ruleLists = listOf(rule)))
 
         assertEquals(listOf(rule), AppDataStore(context).load().ruleLists)

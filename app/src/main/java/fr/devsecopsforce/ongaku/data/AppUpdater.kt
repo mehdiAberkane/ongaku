@@ -15,13 +15,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import fr.devsecopsforce.ongaku.BuildConfig
 import fr.devsecopsforce.ongaku.MainActivity
 import fr.devsecopsforce.ongaku.R
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.URL
-import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +24,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONException
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Mises à jour depuis les releases GitHub : seul endroit d'Ongaku qui se sert d'Internet.
@@ -186,12 +186,11 @@ class AppUpdater private constructor(private val context: Context) {
     }
 
     @Throws(IOException::class)
-    private fun get(url: String, maxBytes: Long, accept: String = "*/*"): ByteArray =
-        open(url, accept).use { (_, input) ->
-            val bytes = input.readNBytesCompat(maxBytes + 1)
-            if (bytes.size > maxBytes) throw IOException("réponse trop longue")
-            bytes
-        }
+    private fun get(url: String, maxBytes: Long, accept: String = "*/*"): ByteArray = open(url, accept).use { (_, input) ->
+        val bytes = input.readNBytesCompat(maxBytes + 1)
+        if (bytes.size > maxBytes) throw IOException("réponse trop longue")
+        bytes
+    }
 
     /** Connexion vers [url], redirections suivies à la main pour vérifier chaque adresse. */
     @Throws(IOException::class)
@@ -325,7 +324,8 @@ class AppUpdater private constructor(private val context: Context) {
 
         // Contexte de l'application, qui vit autant que le processus : pas de fuite.
         @SuppressLint("StaticFieldLeak")
-        @Volatile private var instance: AppUpdater? = null
+        @Volatile
+        private var instance: AppUpdater? = null
 
         fun get(context: Context): AppUpdater = instance ?: synchronized(this) {
             instance ?: AppUpdater(context.applicationContext).also { instance = it }

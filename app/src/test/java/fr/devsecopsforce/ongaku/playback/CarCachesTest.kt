@@ -14,8 +14,14 @@ class CarCachesTest {
         val data = Any()
         var computed = 0
 
-        val first = cache.get(listOf(tracks, data, true)) { computed++; tracks.filter { it != "b" } }
-        val second = cache.get(listOf(tracks, data, true)) { computed++; emptyList() }
+        val first = cache.get(listOf(tracks, data, true)) {
+            computed++
+            tracks.filter { it != "b" }
+        }
+        val second = cache.get(listOf(tracks, data, true)) {
+            computed++
+            emptyList()
+        }
 
         assertEquals(1, computed)
         assertSame(first, second)

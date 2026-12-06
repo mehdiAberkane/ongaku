@@ -72,8 +72,7 @@ object EqualizerLevels {
     fun presetName(raw: String): String = raw.substringBefore('\u0000').trim()
 
     /** Préréglage enregistré encore proposé par le téléphone, sinon « Personnalisé ». */
-    fun preset(stored: Int, presetCount: Int): Int =
-        if (stored in 0 until presetCount) stored else EqualizerSettings.CUSTOM
+    fun preset(stored: Int, presetCount: Int): Int = if (stored in 0 until presetCount) stored else EqualizerSettings.CUSTOM
 
     /** « 60 Hz », « 1 kHz », « 14 kHz » : fréquence centrale d'une bande, donnée en millihertz. */
     fun frequencyLabel(milliHertz: Int): String {
@@ -89,7 +88,13 @@ object EqualizerLevels {
     /** « +3 dB », « −1,5 dB », « 0 dB » : niveau donné en millibels. */
     fun levelLabel(milliBels: Int): String {
         val db = milliBels / 100.0
-        val text = if (db == db.toInt().toDouble()) "${kotlin.math.abs(db.toInt())}" else "%.1f".format(kotlin.math.abs(db)).replace('.', ',')
+        val text = if (db ==
+            db.toInt().toDouble()
+        ) {
+            "${kotlin.math.abs(db.toInt())}"
+        } else {
+            "%.1f".format(kotlin.math.abs(db)).replace('.', ',')
+        }
         return when {
             milliBels > 0 -> "+$text dB"
             milliBels < 0 -> "−$text dB"

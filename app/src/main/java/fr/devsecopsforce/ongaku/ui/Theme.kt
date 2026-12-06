@@ -32,9 +32,9 @@ import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.Appearance
 import fr.devsecopsforce.ongaku.data.AppearanceStore
 import fr.devsecopsforce.ongaku.data.ThemeMode
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 val LocalAppearance = compositionLocalOf { Appearance() }
 
@@ -216,8 +216,7 @@ private fun schemeFromSeed(seed: Int, dark: Boolean): ColorScheme {
     }
 }
 
-fun hueToColor(hue: Float): Int =
-    ColorUtils.HSLToColor(floatArrayOf(hue.coerceIn(0f, 359f), 0.7f, 0.5f))
+fun hueToColor(hue: Float): Int = ColorUtils.HSLToColor(floatArrayOf(hue.coerceIn(0f, 359f), 0.7f, 0.5f))
 
 fun colorToHue(color: Int): Float {
     val hsl = FloatArray(3)
