@@ -36,6 +36,8 @@ object TagEdits {
             title = edit.title ?: track.title,
             artist = edit.artist ?: track.artist,
             artistMissing = track.artistMissing && edit.artist == null,
+            titleMissing = track.titleMissing && edit.title == null,
+            albumMissing = track.albumMissing && edit.album == null,
             album = album,
             albumArtist = albumArtist,
             albumId = if (regrouped) albumIdOf(album, albumArtist.ifEmpty { edit.artist ?: track.artist }) else track.albumId,

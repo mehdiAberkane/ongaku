@@ -119,6 +119,18 @@ class LibraryIdentityTest {
     }
 
     @Test
+    fun `les fichiers illisibles suivent leurs fichiers après une renumérotation`() {
+        val unreadable = UnreadableFiles(context)
+        unreadable.prefs.edit().clear().commit()
+        unreadable.record(2, nowMs = 9_000)
+        LibraryIdentity.resetForTests()
+
+        LibraryIdentity.check(context, listOf(a.renumbered(20), b.renumbered(30), c.renumbered(1)))
+
+        assertEquals(mapOf(30L to 9_000L), unreadable.all())
+    }
+
+    @Test
     fun `les écoutes d'un morceau mis à la corbeille restent, sans désigner de fichier`() {
         val history = ListeningHistory.get(context)
         history.forget(setOf(2))

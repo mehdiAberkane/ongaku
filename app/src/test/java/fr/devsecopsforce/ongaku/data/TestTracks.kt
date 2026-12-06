@@ -19,6 +19,8 @@ internal fun track(
     sizeBytes: Long = 1_000L + id,
     albumArtist: String = "",
     artistMissing: Boolean = false,
+    titleMissing: Boolean = false,
+    albumMissing: Boolean = false,
     genre: String = "",
     artworkUri: Uri = Uri.EMPTY,
 ) = Track(
@@ -39,6 +41,8 @@ internal fun track(
     relativePath = relativePath,
     albumArtist = albumArtist,
     artistMissing = artistMissing,
+    titleMissing = titleMissing,
+    albumMissing = albumMissing,
     genre = genre,
 )
 
