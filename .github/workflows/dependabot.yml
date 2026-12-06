@@ -68,7 +68,7 @@ jobs:
       - name: Régénérer le verrou et les empreintes
         run: |
           bash tools/gradlew-ci.sh --console=plain --write-verification-metadata sha256 :app:dependencies --write-locks
-          bash tools/gradlew-ci.sh --console=plain --write-verification-metadata sha256 lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
+          bash tools/gradlew-ci.sh --console=plain --write-verification-metadata sha256 ktlintCheck lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
 
       # La CI tourne sous Linux : Gradle n'a écrit que l'aapt2 Linux. Le poste de développement est
       # sous Windows : ajouter l'aapt2 Windows, pris sur Google Maven et vérifié par sa SHA-1 publiée.

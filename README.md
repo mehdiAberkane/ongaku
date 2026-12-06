@@ -171,8 +171,11 @@ depuis l'émulateur, seule adresse en clair autorisée, et seulement en débogag
 ## Tests
 
 ```bash
-./gradlew lintDebug testDebugUnitTest
+./gradlew ktlintCheck lintDebug testDebugUnitTest
 ```
+
+`./gradlew ktlintFormat` corrige le formatage du Kotlin (ktlint, réglé par `.editorconfig`) ; la CI
+échoue sur du code mal formaté.
 
 Les tests unitaires (`app/src/test`) couvrent la sauvegarde des listes, le stockage des données, le
 filtre de la bibliothèque, le regroupement en albums et en artistes, et les décisions du fondu
