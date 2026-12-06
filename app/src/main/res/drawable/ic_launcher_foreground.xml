@@ -1,16 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo d'Ongaku : le kanji « son » en noir sur un disque bleu nuit. Généré par tools/logo.py, dans la zone sûre de 66 dp. -->
+<!-- Logo d'Ongaku : 音楽 dans un disque, en dégradé rose-orangé. Généré par tools/logo.py, dans la zone sûre de 66 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FF1E40AF" android:pathData="M28,50.5 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0 Z" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,30.5 L54,34" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M43,38 L65,38" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M48.5,42.5 L50,46.5" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M59.5,42.5 L58,46.5" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M38,50.5 L70,50.5" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M44,55 L64,55 L64,70 L44,70 Z" />
-    <path android:strokeColor="#FF111418" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M44,62.5 L64,62.5" />
+    <path android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M79.03,64.11 A27,27 0 1,1 78.06,41.74 M42.08,34.92 A22.5,22.5 0 0,1 64.56,34.13 M73.87,64.56 A22.5,22.5 0 0,1 60.95,75.4 M63.25,37.98 A18.5,18.5 0 0,1 70.02,44.75">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="27" android:startY="81" android:endX="81" android:endY="27">
+                <item android:offset="0" android:color="#FFE8436E" />
+                <item android:offset="0.5" android:color="#FFF2643F" />
+                <item android:offset="1" android:color="#FFF9B44A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M43,37.5 L43,40 M37.5,41.5 L48.5,41.5 M39.6,43.6 L40.6,46 M46.4,43.6 L45.4,46 M24.5,47.5 L51.5,47.5 M37.5,51 L48.5,51 L48.5,61.5 L37.5,61.5 Z M37.5,56.2 L48.5,56.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="27" android:startY="81" android:endX="81" android:endY="27">
+                <item android:offset="0" android:color="#FFE8436E" />
+                <item android:offset="0.5" android:color="#FFF2643F" />
+                <item android:offset="1" android:color="#FFF9B44A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M61.8,37.8 L61.8,46.2 L69,42 Z M57.2,38.6 L58.6,40.8 M56.8,43.2 L58.2,45.4 M73.6,38.6 L72.2,40.8 M74,43.2 L72.6,45.4 M55.5,49 L75.5,49 M65.4,48 L65.4,62.5 M64.8,51.2 C62.5,54.5 59.8,57.3 56.6,59.4 M66,51.2 C69,55.5 73.5,59.5 78.5,57.8 C82,56.6 84.2,52.6 85.6,48.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="27" android:startY="81" android:endX="81" android:endY="27">
+                <item android:offset="0" android:color="#FFE8436E" />
+                <item android:offset="0.5" android:color="#FFF2643F" />
+                <item android:offset="1" android:color="#FFF9B44A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M39,70 L45.5,70 L47.3,67.8 L49.8,72.6 L52.4,66.6 L55,72 L57,69 L58.8,70 L63,70">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="27" android:startY="81" android:endX="81" android:endY="27">
+                <item android:offset="0" android:color="#FFE8436E" />
+                <item android:offset="0.5" android:color="#FFF2643F" />
+                <item android:offset="1" android:color="#FFF9B44A" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
