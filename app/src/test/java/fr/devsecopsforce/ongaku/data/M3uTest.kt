@@ -13,6 +13,7 @@ class M3uTest {
     private val midi = track(2, title = "Midi", artist = "Les Essais", folder = "Music/Rock", extension = "flac")
     private val nuit = track(3, title = "Nuit", artistMissing = true, folder = "Music/Jazz")
     private val sd = track(4, title = "Loin", relativePath = "/storage/1234-ABCD/Music/Loin.mp3")
+
     // Même nom de fichier que « Nuit », dans un autre dossier et d'un autre artiste.
     private val nuitBis = track(5, title = "Nuit", artist = "Autre", folder = "Download")
     private val library = listOf(aube, midi, nuit, sd, nuitBis)

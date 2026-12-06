@@ -21,13 +21,7 @@ object CarBrowser {
     /** Taille de « Ajouts récents » dans la voiture. */
     const val RECENT_SIZE = 50
 
-    data class Labels(
-        val favorites: String,
-        val playlists: String,
-        val albums: String,
-        val artists: String,
-        val recent: String,
-    )
+    data class Labels(val favorites: String, val playlists: String, val albums: String, val artists: String, val recent: String)
 
     data class Node(
         val id: String,
@@ -40,11 +34,7 @@ object CarBrowser {
     )
 
     /** Ce que la voiture peut parcourir : la bibliothèque affichée et les données de l'utilisateur. */
-    data class Source(
-        val tracks: List<Track>,
-        val data: AppData,
-        val mergeFeaturing: Boolean,
-    ) {
+    data class Source(val tracks: List<Track>, val data: AppData, val mergeFeaturing: Boolean) {
         val albums by lazy { tracks.albums() }
         val artists by lazy { tracks.artists(mergeFeaturing) }
         val byId by lazy { tracks.associateBy { it.id } }
@@ -114,6 +104,10 @@ object CarBrowser {
         fun Track.exact() = artist.searchKey() == key || album.searchKey() == key
         return source.tracks
             .filter { it.title.searchKey().contains(key) || it.artist.searchKey().contains(key) || it.album.searchKey().contains(key) }
-            .sortedWith(compareByDescending<Track> { it.exact() }.thenBy { it.artist.searchKey() }.thenBy { it.album.searchKey() }.thenBy { it.trackNumber })
+            .sortedWith(
+                compareByDescending<Track> {
+                    it.exact()
+                }.thenBy { it.artist.searchKey() }.thenBy { it.album.searchKey() }.thenBy { it.trackNumber },
+            )
     }
 }

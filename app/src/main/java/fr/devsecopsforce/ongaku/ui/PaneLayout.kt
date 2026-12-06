@@ -14,8 +14,7 @@ object PaneLayout {
     const val PLAYER_MIN_DP = 320
     const val PLAYER_MAX_DP = 480
 
-    fun twoPane(widthDp: Int, heightDp: Int): Boolean =
-        widthDp >= WIDE_DP || (widthDp >= LANDSCAPE_MIN_DP && widthDp > heightDp)
+    fun twoPane(widthDp: Int, heightDp: Int): Boolean = widthDp >= WIDE_DP || (widthDp >= LANDSCAPE_MIN_DP && widthDp > heightDp)
 
     /** Largeur de la colonne du lecteur : un peu moins de la moitié, dans des bornes lisibles. */
     fun playerWidthDp(widthDp: Int): Int = (widthDp * 42 / 100).coerceIn(PLAYER_MIN_DP, PLAYER_MAX_DP)

@@ -48,38 +48,45 @@ internal fun Modifier.swipeGestures(
     threshold: Dp,
     onDrag: (Offset) -> Unit,
     onSwipe: (PlayerGestures.Swipe) -> Unit,
-): Modifier = if (!enabled) this else pointerInput(vertical, canClose, threshold) {
-    val limit = threshold.toPx()
-    var total = Offset.Zero
-    val start = { _: Offset -> total = Offset.Zero }
-    val end = {
-        PlayerGestures.swipe(total.x, total.y, limit, canClose)?.let(onSwipe)
-        total = Offset.Zero
-        onDrag(Offset.Zero)
-    }
-    val cancel = {
-        total = Offset.Zero
-        onDrag(Offset.Zero)
-    }
-    if (vertical) {
-        detectDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = cancel) { change, amount ->
-            change.consume()
-            total += amount
-            onDrag(total)
+): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(vertical, canClose, threshold) {
+        val limit = threshold.toPx()
+        var total = Offset.Zero
+        val start = { _: Offset -> total = Offset.Zero }
+        val end = {
+            PlayerGestures.swipe(total.x, total.y, limit, canClose)?.let(onSwipe)
+            total = Offset.Zero
+            onDrag(Offset.Zero)
         }
-    } else {
-        detectHorizontalDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = cancel) { change, amount ->
-            change.consume()
-            total += Offset(amount, 0f)
-            onDrag(total)
+        val cancel = {
+            total = Offset.Zero
+            onDrag(Offset.Zero)
+        }
+        if (vertical) {
+            detectDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = cancel) { change, amount ->
+                change.consume()
+                total += amount
+                onDrag(total)
+            }
+        } else {
+            detectHorizontalDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = cancel) { change, amount ->
+                change.consume()
+                total += Offset(amount, 0f)
+                onDrag(total)
+            }
         }
     }
 }
 
 /** Double appui sur un bord : recul ou avance de dix secondes (voir [PlayerGestures.side]). */
-internal fun Modifier.seekTaps(enabled: Boolean, onSeek: (PlayerGestures.Side) -> Unit): Modifier =
-    if (!enabled) this else pointerInput(Unit) {
+internal fun Modifier.seekTaps(enabled: Boolean, onSeek: (PlayerGestures.Side) -> Unit): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(Unit) {
         detectTapGestures(
             onDoubleTap = { position -> PlayerGestures.side(position.x, size.width.toFloat())?.let(onSeek) },
         )
     }
+}

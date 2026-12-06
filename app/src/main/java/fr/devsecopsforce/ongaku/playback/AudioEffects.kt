@@ -92,7 +92,9 @@ class AudioEffects(private val context: Context, private val audioSessionId: Int
             bands = bands,
             minLevel = range?.get(0)?.toInt() ?: 0,
             maxLevel = range?.get(1)?.toInt() ?: 0,
-            presets = eq?.let { safely { List(it.numberOfPresets.toInt()) { p -> EqualizerLevels.presetName(it.getPresetName(p.toShort())) } } }.orEmpty(),
+            presets = eq?.let {
+                safely { List(it.numberOfPresets.toInt()) { p -> EqualizerLevels.presetName(it.getPresetName(p.toShort())) } }
+            }.orEmpty(),
             levels = levels,
             bassSupported = bassBoost != null,
         )

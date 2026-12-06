@@ -49,12 +49,7 @@ import java.io.File
  * la valeur du fichier. Un champ vidé reprend la valeur du fichier.
  */
 @Composable
-internal fun TagEditDialog(
-    trackId: Long,
-    edit: TagEdit?,
-    onSave: (edit: TagEdit, newCover: Uri?) -> Unit,
-    onDismiss: () -> Unit,
-) {
+internal fun TagEditDialog(trackId: Long, edit: TagEdit?, onSave: (edit: TagEdit, newCover: Uri?) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var original by remember(trackId) { mutableStateOf<Track?>(null) }
     LaunchedEffect(trackId) {

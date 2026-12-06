@@ -1,12 +1,12 @@
 package fr.devsecopsforce.ongaku.data
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 
 class TagLyricsTest {
 
@@ -55,14 +55,24 @@ class TagLyricsTest {
         val out = ByteArrayOutputStream()
         fun int(value: Int) = out.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array())
         val vendor = "test".toByteArray()
-        int(vendor.size); out.write(vendor)
+        int(vendor.size)
+        out.write(vendor)
         int(entries.size)
-        entries.forEach { val bytes = it.toByteArray(Charsets.UTF_8); int(bytes.size); out.write(bytes) }
+        entries.forEach {
+            val bytes = it.toByteArray(Charsets.UTF_8)
+            int(bytes.size)
+            out.write(bytes)
+        }
         return out.toByteArray()
     }
 
-    private fun flacBlock(type: Int, last: Boolean, body: ByteArray) =
-        byteArrayOf(((if (last) 0x80 else 0) or type).toByte(), (body.size shr 16).toByte(), (body.size shr 8).toByte(), body.size.toByte()) + body
+    private fun flacBlock(type: Int, last: Boolean, body: ByteArray) = byteArrayOf(
+        ((if (last) 0x80 else 0) or type).toByte(),
+        (body.size shr 16).toByte(),
+        (body.size shr 8).toByte(),
+        body.size.toByte(),
+    ) +
+        body
 
     @Test
     fun `paroles d'un FLAC, après la pochette`() {

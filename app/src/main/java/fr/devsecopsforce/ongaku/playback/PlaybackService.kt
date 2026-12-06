@@ -17,14 +17,14 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
 import fr.devsecopsforce.ongaku.LockScreenActivity
 import fr.devsecopsforce.ongaku.data.ListeningHistory
-import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -126,19 +126,19 @@ class PlaybackService : MediaLibraryService() {
      * Le lecteur actif gère le focus audio et le débranchement des écouteurs ; un lecteur de relève
      * pour le fondu enchaîné ne les prend qu'en devenant actif.
      */
-    private fun buildPlayer(isActive: Boolean): ExoPlayer =
-        ExoPlayer.Builder(this)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                /* handleAudioFocus = */ isActive,
-            )
-            .setHandleAudioBecomingNoisy(isActive && settings.pauseOnNoisy)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
-            .also { if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) it.audioSessionId = audioSessionId }
+    private fun buildPlayer(isActive: Boolean): ExoPlayer = ExoPlayer.Builder(this)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build(),
+            /* handleAudioFocus = */
+            isActive,
+        )
+        .setHandleAudioBecomingNoisy(isActive && settings.pauseOnNoisy)
+        .setWakeMode(C.WAKE_MODE_LOCAL)
+        .build()
+        .also { if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) it.audioSessionId = audioSessionId }
 
     /** Voir [SessionAccess] : les autres applications reçoivent null et ne peuvent pas se connecter. */
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {

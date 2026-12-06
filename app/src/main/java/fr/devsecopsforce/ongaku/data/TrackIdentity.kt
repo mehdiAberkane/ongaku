@@ -4,13 +4,7 @@ package fr.devsecopsforce.ongaku.data
  * Ce qui reconnaît un fichier audio quand Android lui donne un autre identifiant : son chemin et sa
  * taille d'abord, ses tags ensuite (le fichier a pu être déplacé ou renommé).
  */
-data class TrackKey(
-    val path: String,
-    val size: Long,
-    val title: String,
-    val artist: String,
-    val album: String,
-)
+data class TrackKey(val path: String, val size: Long, val title: String, val artist: String, val album: String)
 
 fun Track.key() = TrackKey(relativePath, sizeBytes, title, artist, album)
 
@@ -21,20 +15,14 @@ fun Track.key() = TrackKey(relativePath, sizeBytes, title, artist, album)
  * - [index] : empreinte à enregistrer pour la prochaine vérification.
  * - [recovered] et [missing] : morceaux référencés retrouvés ailleurs, et introuvables.
  */
-data class Reconciliation(
-    val remap: Map<Long, Long>,
-    val index: Map<Long, TrackKey>,
-    val recovered: Int,
-    val missing: Int,
-)
+data class Reconciliation(val remap: Map<Long, Long>, val index: Map<Long, TrackKey>, val recovered: Int, val missing: Int)
 
 object TrackIdentity {
 
     private fun String.norm() = searchKey()
 
-    private fun TrackKey.sameTags(other: TrackKey) =
-        title.norm() == other.title.norm() && artist.norm() == other.artist.norm() &&
-            album.norm() == other.album.norm()
+    private fun TrackKey.sameTags(other: TrackKey) = title.norm() == other.title.norm() && artist.norm() == other.artist.norm() &&
+        album.norm() == other.album.norm()
 
     /** Même fichier : même chemin et même taille, ou mêmes tags (fichier remplacé ou retouché). */
     private fun Track.matches(key: TrackKey): Boolean {
@@ -46,11 +34,7 @@ object TrackIdentity {
      * Compare la bibliothèque à l'empreinte précédente ([previous], null au tout premier lancement).
      * [referenced] : identifiants utilisés par les listes, favoris, images, compteurs et la file.
      */
-    fun reconcile(
-        previous: Map<Long, TrackKey>?,
-        library: List<Track>,
-        referenced: Set<Long>,
-    ): Reconciliation {
+    fun reconcile(previous: Map<Long, TrackKey>?, library: List<Track>, referenced: Set<Long>): Reconciliation {
         val byId = library.associateBy { it.id }
         val remap = HashMap<Long, Long>()
         val index = HashMap<Long, TrackKey>()

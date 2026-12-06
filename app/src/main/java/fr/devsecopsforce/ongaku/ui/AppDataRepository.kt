@@ -2,55 +2,49 @@ package fr.devsecopsforce.ongaku.ui
 
 import android.app.Application
 import android.content.Context
-import android.provider.DocumentsContract
-import android.util.Log
-import androidx.core.net.toUri
-import fr.devsecopsforce.ongaku.data.AutoBackupRules
-import fr.devsecopsforce.ongaku.data.AutoBackupSettings
-import fr.devsecopsforce.ongaku.data.LibraryCache
-import fr.devsecopsforce.ongaku.data.ImportLimits
-import fr.devsecopsforce.ongaku.data.M3u
-import fr.devsecopsforce.ongaku.data.withoutTracks
-import fr.devsecopsforce.ongaku.data.emptyTrash
-import fr.devsecopsforce.ongaku.data.purgedTrash
-import fr.devsecopsforce.ongaku.data.restorePlaylist
-import fr.devsecopsforce.ongaku.data.trashPlaylist
-import fr.devsecopsforce.ongaku.data.TagEdit
-import android.provider.OpenableColumns
-import java.io.OutputStream
-import java.time.LocalDateTime
-import androidx.core.content.edit
-import fr.devsecopsforce.ongaku.data.AppearanceStore
-import fr.devsecopsforce.ongaku.data.BackupArchive
-import fr.devsecopsforce.ongaku.data.LibraryFilterStore
-import fr.devsecopsforce.ongaku.data.PlayCounts
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import fr.devsecopsforce.ongaku.BuildConfig
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AppData
 import fr.devsecopsforce.ongaku.data.AppDataStore
+import fr.devsecopsforce.ongaku.data.AppearanceStore
+import fr.devsecopsforce.ongaku.data.AutoBackupRules
+import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.BackgroundImage
+import fr.devsecopsforce.ongaku.data.BackupArchive
+import fr.devsecopsforce.ongaku.data.ImportLimits
+import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.LibraryIdentity
 import fr.devsecopsforce.ongaku.data.ListeningHistory
+import fr.devsecopsforce.ongaku.data.M3u
+import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistBackup
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SafeFile
-import fr.devsecopsforce.ongaku.data.SettingsRules
-import fr.devsecopsforce.ongaku.data.longOr
 import fr.devsecopsforce.ongaku.data.SelectionRules
+import fr.devsecopsforce.ongaku.data.SettingsRules
+import fr.devsecopsforce.ongaku.data.TagEdit
+import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.backgroundNames
+import fr.devsecopsforce.ongaku.data.emptyTrash
+import fr.devsecopsforce.ongaku.data.longOr
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
 import fr.devsecopsforce.ongaku.data.orphanBackgroundFiles
-import fr.devsecopsforce.ongaku.data.Track
+import fr.devsecopsforce.ongaku.data.purgedTrash
+import fr.devsecopsforce.ongaku.data.restorePlaylist
+import fr.devsecopsforce.ongaku.data.trashPlaylist
+import fr.devsecopsforce.ongaku.data.withoutTracks
 import fr.devsecopsforce.ongaku.widget.WidgetDisplay
-import java.io.File
-import java.io.IOException
-import java.util.UUID
-import org.json.JSONException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +55,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.time.LocalDateTime
+import java.util.UUID
 
 /** Compte rendu d'un import M3U : liste créée (si [added] > 0), morceaux introuvables, adresses web ignorées. */
 data class M3uImportResult(val name: String, val added: Int, val missing: List<String>, val ignored: Int)
@@ -352,7 +352,13 @@ class AppDataRepository private constructor(private val app: Application) {
                 val missing = playlist.trackIds.size - found.size
                 val done = app.resources.getQuantityString(R.plurals.m3u_exported, found.size, found.size)
                 toastText(
-                    if (missing == 0) done else done + " " + app.resources.getQuantityString(R.plurals.m3u_export_skipped, missing, missing),
+                    if (missing ==
+                        0
+                    ) {
+                        done
+                    } else {
+                        done + " " + app.resources.getQuantityString(R.plurals.m3u_export_skipped, missing, missing)
+                    },
                 )
             } catch (e: IOException) {
                 toast(R.string.m3u_export_failed)
@@ -499,7 +505,9 @@ class AppDataRepository private constructor(private val app: Application) {
             resolver.query(
                 children,
                 arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null, null, null,
+                null,
+                null,
+                null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) existing[cursor.getString(1)] = cursor.getString(0)
             }
@@ -522,17 +530,15 @@ class AppDataRepository private constructor(private val app: Application) {
         false
     }
 
-    /** Archive complète : listes, écoutes, réglages et images de fond. */
     /**
      * Les morceaux avec les tags de leurs fichiers : la sauvegarde les décrit ainsi, pour les retrouver
      * sur un autre téléphone, où les corrections s'appliquent ensuite par-dessus.
      */
-    private suspend fun fileTags(fallback: List<Track>): List<Track> =
-        try {
-            LibraryCache.rawTracks(app)
-        } catch (e: SecurityException) {
-            fallback
-        }
+    private suspend fun fileTags(fallback: List<Track>): List<Track> = try {
+        LibraryCache.rawTracks(app)
+    } catch (e: SecurityException) {
+        fallback
+    }
 
     /** [tracks] : avec les tags de leurs fichiers, voir [fileTags]. */
     private fun writeBackup(output: OutputStream, tracks: List<Track>) {
@@ -561,7 +567,12 @@ class AppDataRepository private constructor(private val app: Application) {
         )
         // Toutes les écoutes, même celles pas encore écrites sur le disque.
         val json = PlaylistBackup.serialize(
-            data, tracks, history.allPlays(), history.days.value, extras, appVersion = BuildConfig.VERSION_NAME,
+            data,
+            tracks,
+            history.allPlays(),
+            history.days.value,
+            extras,
+            appVersion = BuildConfig.VERSION_NAME,
         )
         BackupArchive.write(output, json, images)
     }

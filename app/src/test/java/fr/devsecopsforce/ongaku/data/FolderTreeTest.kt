@@ -77,4 +77,5 @@ class FolderTreeTest {
             listOf("Download", "Music", "Music/Anime", "Music/Anime/OST", "Music/rock"),
             FolderTree.allPaths(library),
         )
-    }}
+    }
+}

@@ -106,12 +106,10 @@ internal object CrossfadeRules {
     }
 
     /** Une écoute compte une fois par lecture : 30 s, ou la moitié d'un morceau plus court. */
-    fun shouldCountPlay(listenedMs: Long, durationMs: Long?): Boolean =
-        listenedMs >= countThreshold(durationMs)
+    fun shouldCountPlay(listenedMs: Long, durationMs: Long?): Boolean = listenedMs >= countThreshold(durationMs)
 
     /** Écoute qu'il reste avant que le morceau compte ; 0 s'il compte déjà. */
-    fun playCountDelay(listenedMs: Long, durationMs: Long?): Long =
-        (countThreshold(durationMs) - listenedMs).coerceAtLeast(0)
+    fun playCountDelay(listenedMs: Long, durationMs: Long?): Long = (countThreshold(durationMs) - listenedMs).coerceAtLeast(0)
 
     private fun countThreshold(durationMs: Long?): Long =
         if (durationMs == null) COUNT_PLAY_AFTER_MS else minOf(COUNT_PLAY_AFTER_MS, durationMs / 2)

@@ -21,8 +21,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import fr.devsecopsforce.ongaku.R
-import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.LibraryCache
+import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import fr.devsecopsforce.ongaku.playback.PlaybackService
@@ -37,9 +37,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -223,8 +223,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _progress.value = PlayerProgress(player.currentPosition, player.safeDuration())
     }
 
-    private fun Player.safeDuration(): Long =
-        duration.takeUnless { it == C.TIME_UNSET }?.coerceAtLeast(0) ?: 0
+    private fun Player.safeDuration(): Long = duration.takeUnless { it == C.TIME_UNSET }?.coerceAtLeast(0) ?: 0
 
     /**
      * Copie l'état du lecteur. La file (des milliers de morceaux après « Lire » sur toute la

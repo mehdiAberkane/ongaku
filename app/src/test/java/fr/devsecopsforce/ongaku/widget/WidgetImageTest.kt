@@ -18,7 +18,13 @@ class WidgetImageTest {
     @Test
     fun `l'image du widget passe avant tout le reste`() {
         assertEquals(
-            listOf(Background("widget.img"), Background("morceau.img"), Artwork("content://pochette"), Background("player.img"), Background("app.img")),
+            listOf(
+                Background("widget.img"),
+                Background("morceau.img"),
+                Artwork("content://pochette"),
+                Background("player.img"),
+                Background("app.img"),
+            ),
             WidgetImage.candidates(full, trackId = 7, artworkUri = "content://pochette"),
         )
     }
@@ -48,7 +54,10 @@ class WidgetImageTest {
     fun `la dernière image n'est pas redécodée`() {
         val cache = WidgetImageCache<String>()
         val decoded = mutableListOf<WidgetImage>()
-        val load = { image: WidgetImage -> decoded += image; image.toString() }
+        val load = { image: WidgetImage ->
+            decoded += image
+            image.toString()
+        }
         val cover = WidgetImage.Artwork("content://pochette/1")
 
         cache.pick(listOf(cover), load)

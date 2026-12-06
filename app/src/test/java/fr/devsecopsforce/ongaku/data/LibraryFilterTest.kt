@@ -68,4 +68,5 @@ class LibraryFilterTest {
     fun `une plage invalide n'annule pas les autres critères`() {
         val filter = LibraryFilter(minSeconds = 300, maxSeconds = 60, excludedExtensions = setOf("ogg"))
         assertFalse(filter.matches(track(1, extension = "ogg")))
-    }}
+    }
+}

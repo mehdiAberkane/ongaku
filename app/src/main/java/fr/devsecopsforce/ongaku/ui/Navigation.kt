@@ -15,6 +15,7 @@ internal sealed interface Detail {
     data class Group(val key: String, val from: Detail? = null) : Detail
     data object Search : Detail
     data object Favorites : Detail
+
     /** Liste automatique : ajouts récents, plus écoutés, redécouvertes… */
     data class Smart(val kind: SmartList) : Detail
     data class PlaylistDetail(val id: String) : Detail

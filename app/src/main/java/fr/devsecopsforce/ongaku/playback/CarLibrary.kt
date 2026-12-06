@@ -52,20 +52,25 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
     fun root(params: LibraryParams?): LibraryResult<MediaItem> =
         LibraryResult.ofItem(folder(CarBrowser.ROOT, context.getString(R.string.app_name)), params)
 
-    fun children(parentId: String, page: Int, pageSize: Int, params: LibraryParams?) =
-        load<LibraryResult<ImmutableList<MediaItem>>> {
-            val nodes = CarBrowser.children(parentId, source(), labels)
-                ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-            LibraryResult.ofItemList(nodes.page(page, pageSize).map(::toMediaItem), params)
-        }
+    fun children(parentId: String, page: Int, pageSize: Int, params: LibraryParams?) = load<LibraryResult<ImmutableList<MediaItem>>> {
+        val nodes = CarBrowser.children(parentId, source(), labels)
+            ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        LibraryResult.ofItemList(nodes.page(page, pageSize).map(::toMediaItem), params)
+    }
 
     fun item(mediaId: String) = load<LibraryResult<MediaItem>> {
         if (mediaId == CarBrowser.ROOT) return@load root(null)
         val source = source()
-        val node = CarBrowser.playFrom(mediaId, source)?.let { (tracks, index) -> CarBrowser.trackNode(mediaId.substringBeforeLast('#'), tracks[index]) }
-            ?: CarBrowser.root(labels).firstOrNull { it.id == mediaId }
-            ?: CarBrowser.children(mediaId.substringBefore('/').let { prefix -> "${prefix}s" }, source, labels)?.firstOrNull { it.id == mediaId }
-            ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        val node =
+            CarBrowser.playFrom(mediaId, source)?.let { (tracks, index) ->
+                CarBrowser.trackNode(mediaId.substringBeforeLast('#'), tracks[index])
+            }
+                ?: CarBrowser.root(labels).firstOrNull { it.id == mediaId }
+                ?: CarBrowser.children(mediaId.substringBefore('/').let { prefix -> "${prefix}s" }, source, labels)?.firstOrNull {
+                    it.id ==
+                        mediaId
+                }
+                ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         LibraryResult.ofItem(toMediaItem(node), null)
     }
 
@@ -78,12 +83,11 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
             LibraryResult.ofVoid()
         }
 
-    fun searchResult(query: String, page: Int, pageSize: Int, params: LibraryParams?) =
-        load<LibraryResult<ImmutableList<MediaItem>>> {
-            val results = searches[query] ?: CarBrowser.search(query, source()).take(MAX_RESULTS)
-                .map { toMediaItem(CarBrowser.trackNode(SEARCH_PREFIX + query, it)) }
-            LibraryResult.ofItemList(results.page(page, pageSize), params)
-        }
+    fun searchResult(query: String, page: Int, pageSize: Int, params: LibraryParams?) = load<LibraryResult<ImmutableList<MediaItem>>> {
+        val results = searches[query] ?: CarBrowser.search(query, source()).take(MAX_RESULTS)
+            .map { toMediaItem(CarBrowser.trackNode(SEARCH_PREFIX + query, it)) }
+        LibraryResult.ofItemList(results.page(page, pageSize), params)
+    }
 
     /**
      * Éléments choisis dans la voiture, qui n'ont qu'un identifiant : un morceau lance tout son

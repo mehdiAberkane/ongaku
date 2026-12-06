@@ -3,19 +3,18 @@
 
 package fr.devsecopsforce.ongaku.ui
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import android.Manifest
 import android.app.Activity
-import android.provider.MediaStore
-import androidx.activity.result.IntentSenderRequest
 import android.content.ClipData
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,27 +22,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,11 +67,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,15 +82,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AlbumSort
 import fr.devsecopsforce.ongaku.data.AppData
 import fr.devsecopsforce.ongaku.data.AppDataStore
+import fr.devsecopsforce.ongaku.data.AutoBackupRules
+import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.FolderTree
 import fr.devsecopsforce.ongaku.data.LibraryIdentity
 import fr.devsecopsforce.ongaku.data.LibrarySortStore
@@ -96,6 +96,7 @@ import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
+import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackSort
@@ -104,12 +105,11 @@ import fr.devsecopsforce.ongaku.data.artistKey
 import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.decades
 import fr.devsecopsforce.ongaku.data.genres
-import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
-import fr.devsecopsforce.ongaku.data.AutoBackupRules
-import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.isAlbum
+import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
 import fr.devsecopsforce.ongaku.data.search
 import fr.devsecopsforce.ongaku.data.sorted
+import kotlinx.coroutines.launch
 import java.io.File
 
 internal val audioPermission: String
@@ -156,11 +156,7 @@ internal data class TrackActions(
 }
 
 @Composable
-fun OngakuApp(
-    libraryViewModel: LibraryViewModel,
-    playerViewModel: PlayerViewModel,
-    appData: AppDataRepository,
-) {
+fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewModel, appData: AppDataRepository) {
     val context = LocalContext.current
     // Textes lus hors composition (messages des clics) : suivent la configuration en cours.
     val resources = LocalResources.current
@@ -487,7 +483,11 @@ fun OngakuApp(
     val twoPane = PaneLayout.twoPane(widthDp, heightDp)
 
     // Sélection par appui long, proposée à toutes les listes de morceaux de cet écran.
-    CompositionLocalProvider(LocalTrackSelection provides TrackSelection(selection) { id -> selected = SelectionRules.toggle(selection, id) }) {
+    CompositionLocalProvider(
+        LocalTrackSelection provides TrackSelection(selection) { id ->
+            selected = SelectionRules.toggle(selection, id)
+        },
+    ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             BackgroundImage(appData.backgroundFile(data.appBackground))
 
@@ -524,7 +524,13 @@ fun OngakuApp(
                                         ) {
                                             Icon(
                                                 if (allFavorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                stringResource(if (allFavorites) R.string.selection_favorite_remove else R.string.selection_favorite_add),
+                                                stringResource(
+                                                    if (allFavorites) {
+                                                        R.string.selection_favorite_remove
+                                                    } else {
+                                                        R.string.selection_favorite_add
+                                                    },
+                                                ),
                                             )
                                         }
                                         QueueMenuButton(
@@ -550,79 +556,79 @@ fun OngakuApp(
                                     },
                                 )
                             } else {
-                            TopAppBar(
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = Color.Transparent,
-                                ),
-                                title = { Text(detailTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                navigationIcon = {
-                                    if (currentDetail != null) {
-                                        IconButton(onClick = goBack) {
-                                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                                TopAppBar(
+                                    colors = TopAppBarDefaults.topAppBarColors(
+                                        containerColor = Color.Transparent,
+                                    ),
+                                    title = { Text(detailTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    navigationIcon = {
+                                        if (currentDetail != null) {
+                                            IconButton(onClick = goBack) {
+                                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                                            }
                                         }
-                                    }
-                                },
-                                actions = {
-                                    // Album, artiste, favoris ou liste ouverts : tout ajouter à la file.
-                                    val detailTracks = when (currentDetail) {
-                                        is Detail.Group -> openGroup?.tracks.orEmpty()
-                                        Detail.Favorites -> favoriteTracks
-                                        is Detail.Smart -> smartTracks
-                                        is Detail.Folder -> folderTracks
-                                        is Detail.PlaylistDetail -> playlistTracks
-                                        is Detail.RuleListDetail -> ruleTracks
-                                        else -> emptyList()
-                                    }
-                                    if (detailTracks.isNotEmpty()) {
-                                        val album = openGroup?.takeIf { currentDetail is Detail.Group && it.isAlbum }
-                                        QueueMenuButton(
-                                            onPlayNext = { enqueue(detailTracks, true) },
-                                            onAddToQueue = { enqueue(detailTracks, false) },
-                                            onAddToPlaylist = { adding = detailTracks.map { it.id } },
-                                            onPickBackground = album?.let { { pickImage(albumTarget(it.key)) } },
-                                            onRemoveBackground = album?.takeIf { it.key in data.albumBackgrounds }?.let {
-                                                { appData.removeBackground(BackgroundTarget.Album(it.key)) }
-                                            },
-                                        )
-                                    }
-                                    if (currentPlaylist != null) {
-                                        IconButton(onClick = { renamingId = currentPlaylist.id }) {
-                                            Icon(Icons.Rounded.Edit, stringResource(R.string.main_rename_playlist))
+                                    },
+                                    actions = {
+                                        // Album, artiste, favoris ou liste ouverts : tout ajouter à la file.
+                                        val detailTracks = when (currentDetail) {
+                                            is Detail.Group -> openGroup?.tracks.orEmpty()
+                                            Detail.Favorites -> favoriteTracks
+                                            is Detail.Smart -> smartTracks
+                                            is Detail.Folder -> folderTracks
+                                            is Detail.PlaylistDetail -> playlistTracks
+                                            is Detail.RuleListDetail -> ruleTracks
+                                            else -> emptyList()
                                         }
-                                        IconButton(
-                                            onClick = {
-                                                exportingId = currentPlaylist.id
-                                                m3uExporter.launch("${currentPlaylist.name}.m3u8")
-                                            },
-                                        ) {
-                                            Icon(Icons.Rounded.SaveAlt, stringResource(R.string.playlist_export_m3u))
+                                        if (detailTracks.isNotEmpty()) {
+                                            val album = openGroup?.takeIf { currentDetail is Detail.Group && it.isAlbum }
+                                            QueueMenuButton(
+                                                onPlayNext = { enqueue(detailTracks, true) },
+                                                onAddToQueue = { enqueue(detailTracks, false) },
+                                                onAddToPlaylist = { adding = detailTracks.map { it.id } },
+                                                onPickBackground = album?.let { { pickImage(albumTarget(it.key)) } },
+                                                onRemoveBackground = album?.takeIf { it.key in data.albumBackgrounds }?.let {
+                                                    { appData.removeBackground(BackgroundTarget.Album(it.key)) }
+                                                },
+                                            )
                                         }
-                                        IconButton(onClick = { trashPlaylist(currentPlaylist) }) {
-                                            Icon(Icons.Rounded.Delete, stringResource(R.string.main_delete_playlist))
+                                        if (currentPlaylist != null) {
+                                            IconButton(onClick = { renamingId = currentPlaylist.id }) {
+                                                Icon(Icons.Rounded.Edit, stringResource(R.string.main_rename_playlist))
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    exportingId = currentPlaylist.id
+                                                    m3uExporter.launch("${currentPlaylist.name}.m3u8")
+                                                },
+                                            ) {
+                                                Icon(Icons.Rounded.SaveAlt, stringResource(R.string.playlist_export_m3u))
+                                            }
+                                            IconButton(onClick = { trashPlaylist(currentPlaylist) }) {
+                                                Icon(Icons.Rounded.Delete, stringResource(R.string.main_delete_playlist))
+                                            }
+                                        } else if (currentRule != null) {
+                                            IconButton(onClick = { editingRuleId = currentRule.id }) {
+                                                Icon(Icons.Rounded.Edit, stringResource(R.string.rule_edit))
+                                            }
+                                            IconButton(onClick = { deletingRuleId = currentRule.id }) {
+                                                Icon(Icons.Rounded.Delete, stringResource(R.string.rule_delete))
+                                            }
+                                        } else if (currentDetail == null) {
+                                            IconButton(onClick = { detail = Detail.Search }) {
+                                                Icon(Icons.Rounded.Search, stringResource(R.string.main_title_search))
+                                            }
+                                            IconButton(onClick = { detail = Detail.Appearance }) {
+                                                Icon(Icons.Rounded.Palette, stringResource(R.string.main_title_appearance))
+                                            }
+                                            IconButton(onClick = { detail = Detail.Stats }) {
+                                                Icon(Icons.Rounded.Info, stringResource(R.string.main_title_stats))
+                                            }
+                                            IconButton(onClick = { detail = Detail.Settings }) {
+                                                Icon(Icons.Rounded.Settings, stringResource(R.string.main_title_settings))
+                                            }
                                         }
-                                    } else if (currentRule != null) {
-                                        IconButton(onClick = { editingRuleId = currentRule.id }) {
-                                            Icon(Icons.Rounded.Edit, stringResource(R.string.rule_edit))
-                                        }
-                                        IconButton(onClick = { deletingRuleId = currentRule.id }) {
-                                            Icon(Icons.Rounded.Delete, stringResource(R.string.rule_delete))
-                                        }
-                                    } else if (currentDetail == null) {
-                                        IconButton(onClick = { detail = Detail.Search }) {
-                                            Icon(Icons.Rounded.Search, stringResource(R.string.main_title_search))
-                                        }
-                                        IconButton(onClick = { detail = Detail.Appearance }) {
-                                            Icon(Icons.Rounded.Palette, stringResource(R.string.main_title_appearance))
-                                        }
-                                        IconButton(onClick = { detail = Detail.Stats }) {
-                                            Icon(Icons.Rounded.Info, stringResource(R.string.main_title_stats))
-                                        }
-                                        IconButton(onClick = { detail = Detail.Settings }) {
-                                            Icon(Icons.Rounded.Settings, stringResource(R.string.main_title_settings))
-                                        }
-                                    }
-                                },
-                            )
+                                    },
+                                )
                             }
                         },
                         snackbarHost = { SnackbarHost(snackbars) },
@@ -659,12 +665,14 @@ fun OngakuApp(
                                     Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_search_again)) }
                                 }
                                 // Le temps de retrouver le groupe ou de revenir en arrière : rien à afficher.
-                                currentDetail is Detail.Group -> if (openGroup != null) GroupTrackList(
-                                    group = openGroup,
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                )
+                                currentDetail is Detail.Group -> if (openGroup != null) {
+                                    GroupTrackList(
+                                        group = openGroup,
+                                        currentId = currentId,
+                                        actions = actions,
+                                        onPlay = playerViewModel::play,
+                                    )
+                                }
                                 currentDetail == Detail.Search -> SearchScreen(
                                     query = searchQuery,
                                     onQueryChange = { searchQuery = it },
@@ -748,7 +756,7 @@ fun OngakuApp(
                                     onExport = { appData.exportBackup(it, library.allTracks) },
                                     onImport = { uri, withSettings -> appData.importBackup(uri, library.allTracks, withSettings) },
                                     onOpenEqualizer = { detail = Detail.Equalizer },
-                                onAutoBackupNow = appData::autoBackupNow,
+                                    onAutoBackupNow = appData::autoBackupNow,
                                     smartSize = smartSize,
                                     onSmartSizeChange = {
                                         smartSize = it
@@ -1064,4 +1072,3 @@ internal fun decodeTarget(value: String?): BackgroundTarget? = when {
         value.removePrefix(ALBUM_TARGET).takeIf { it.startsWith("album:") }?.let(BackgroundTarget::Album)
     else -> null
 }
-

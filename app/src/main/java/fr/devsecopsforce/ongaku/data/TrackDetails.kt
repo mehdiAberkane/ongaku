@@ -50,8 +50,7 @@ object TrackDetails {
     }
 
     /** « 320 kb/s » ; null pour un débit inconnu ou nul. */
-    fun bitrate(bitsPerSecond: Int?): String? =
-        bitsPerSecond?.takeIf { it > 0 }?.let { "${(it + 500) / 1000} kb/s" }
+    fun bitrate(bitsPerSecond: Int?): String? = bitsPerSecond?.takeIf { it > 0 }?.let { "${(it + 500) / 1000} kb/s" }
 
     /** « 44,1 kHz », « 48 kHz » ; null pour une fréquence inconnue ou nulle. */
     fun sampleRate(hertz: Int?): String? = hertz?.takeIf { it > 0 }?.let {
@@ -67,8 +66,7 @@ object TrackDetails {
     }
 
     /** « 5 décembre 2026 » ; null si la date est inconnue. */
-    fun dateAdded(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): String? =
-        seconds.takeIf { it > 0 }?.let {
-            DateTimeFormatter.ofPattern("d MMMM yyyy", FRENCH).format(Instant.ofEpochSecond(it).atZone(zone))
-        }
+    fun dateAdded(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): String? = seconds.takeIf { it > 0 }?.let {
+        DateTimeFormatter.ofPattern("d MMMM yyyy", FRENCH).format(Instant.ofEpochSecond(it).atZone(zone))
+    }
 }

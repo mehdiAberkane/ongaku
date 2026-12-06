@@ -4,13 +4,13 @@ import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
 import fr.devsecopsforce.ongaku.playback.PlaybackStateKeeper
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.IOException
 
 /**
  * Garde les listes, favoris, images par morceau, compteurs d'écoutes et la file enregistrée sur les
@@ -149,9 +149,8 @@ object LibraryIdentity {
 }
 
 /** Tous les identifiants de morceaux que désignent les données de l'utilisateur. */
-fun AppData.referencedIds(): Set<Long> =
-    favorites + playlists.flatMap { it.trackIds } + trackBackgrounds.keys + tagEdits.keys +
-        trashedPlaylists.flatMap { it.playlist.trackIds }
+fun AppData.referencedIds(): Set<Long> = favorites + playlists.flatMap { it.trackIds } + trackBackgrounds.keys + tagEdits.keys +
+    trashedPlaylists.flatMap { it.playlist.trackIds }
 
 fun AppData.remapped(remap: Map<Long, Long>): AppData {
     if (remap.isEmpty()) return this

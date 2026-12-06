@@ -17,8 +17,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import fr.devsecopsforce.ongaku.data.ListeningHistory
-import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.Play
+import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainTags
@@ -71,8 +71,7 @@ class CrossfadeController(
     private var activeTags = ReplayGainTags.NONE
     private var incomingTags = ReplayGainTags.NONE
 
-    private fun gainOf(tags: ReplayGainTags) =
-        ReplayGain.volume(tags, settings.replayGainMode, settings.replayGainPreampDb)
+    private fun gainOf(tags: ReplayGainTags) = ReplayGain.volume(tags, settings.replayGainMode, settings.replayGainPreampDb)
 
     private fun activeVolume() = volumeScale * gainOf(activeTags)
 
@@ -176,11 +175,7 @@ class CrossfadeController(
         evaluate()
     }
 
-    override fun onPositionDiscontinuity(
-        oldPosition: Player.PositionInfo,
-        newPosition: Player.PositionInfo,
-        reason: Int,
-    ) = evaluate()
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = evaluate()
 
     // La file a changé : le lecteur de relève ne joue peut-être plus le bon morceau suivant. La durée
     // du morceau, connue à ce moment, change aussi le seuil d'une écoute.
@@ -228,8 +223,7 @@ class CrossfadeController(
         flushListening()
     }
 
-    private fun trackListenedMs(): Long =
-        currentTrackListenedMs + (playingSinceMs?.let { SystemClock.elapsedRealtime() - it } ?: 0)
+    private fun trackListenedMs(): Long = currentTrackListenedMs + (playingSinceMs?.let { SystemClock.elapsedRealtime() - it } ?: 0)
 
     private fun resetTrackListening() {
         currentTrackListenedMs = 0
@@ -246,7 +240,9 @@ class CrossfadeController(
         val now = System.currentTimeMillis()
         playCounts.increment(id, now)
         val tags = item.mediaMetadata
-        history.record(Play(now, id, tags.title?.toString().orEmpty(), tags.artist?.toString().orEmpty(), tags.albumTitle?.toString().orEmpty()))
+        history.record(
+            Play(now, id, tags.title?.toString().orEmpty(), tags.artist?.toString().orEmpty(), tags.albumTitle?.toString().orEmpty()),
+        )
     }
 
     /** Un seul réveil, au moment où le morceau atteindra le seuil d'une écoute. */
@@ -359,7 +355,7 @@ class CrossfadeController(
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return null
         val order = ArrayList<Int>(timeline.windowCount)
-        var index = timeline.getFirstWindowIndex(/* shuffleModeEnabled = */ true)
+        var index = timeline.getFirstWindowIndex(true) // true : en tenant compte de l'ordre aléatoire
         while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
             order += index
             index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
@@ -424,7 +420,7 @@ class CrossfadeController(
         onPlayerSwapped(next)
         old.release()
         // L'ancien lecteur a rendu le focus audio en se libérant : la relève le reprend.
-        next.setAudioAttributes(next.audioAttributes, /* handleAudioFocus = */ true)
+        next.setAudioAttributes(next.audioAttributes, true) // true : reprend le focus audio
         next.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
         scheduleCount()
         evaluate()

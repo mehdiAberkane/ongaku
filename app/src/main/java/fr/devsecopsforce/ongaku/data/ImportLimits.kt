@@ -45,26 +45,19 @@ object ImportLimits {
 }
 
 /** Noms des images (fonds et pochettes corrigées) auxquelles renvoient les données de l'utilisateur. */
-fun AppData.backgroundNames(): Set<String> =
-    setOfNotNull(appBackground, playerBackground, widgetBackground) + trackBackgrounds.values +
-        albumBackgrounds.values +
-        tagEdits.values.mapNotNull { it.cover }
+fun AppData.backgroundNames(): Set<String> = setOfNotNull(appBackground, playerBackground, widgetBackground) + trackBackgrounds.values +
+    albumBackgrounds.values +
+    tagEdits.values.mapNotNull { it.cover }
 
 /** Morceaux introuvables (voir [LibraryIdentity]) qui ont encore une image de fond. */
-fun AppData.missingTrackBackgrounds(existing: Set<Long>): Map<Long, String> =
-    trackBackgrounds.filterKeys { it !in existing }
+fun AppData.missingTrackBackgrounds(existing: Set<Long>): Map<Long, String> = trackBackgrounds.filterKeys { it !in existing }
 
 /**
  * Fichiers d'images de fond que rien ne désigne plus (restes d'une copie interrompue, par exemple).
  * Seuls ceux plus anciens que [minAgeMs] sont rendus : une image en cours d'enregistrement n'est
  * pas encore inscrite dans les données.
  */
-fun orphanBackgroundFiles(
-    data: AppData,
-    files: List<Pair<String, Long>>,
-    nowMs: Long,
-    minAgeMs: Long,
-): List<String> {
+fun orphanBackgroundFiles(data: AppData, files: List<Pair<String, Long>>, nowMs: Long, minAgeMs: Long): List<String> {
     val used = data.backgroundNames()
     return files.filter { (name, modified) -> name !in used && nowMs - modified >= minAgeMs }.map { it.first }
 }

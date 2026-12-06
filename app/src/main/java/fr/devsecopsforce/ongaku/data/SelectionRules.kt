@@ -6,15 +6,13 @@ package fr.devsecopsforce.ongaku.data
  */
 object SelectionRules {
     /** Ajoute le morceau à la fin de la sélection, ou l'en retire s'il y était. */
-    fun toggle(selected: List<Long>, id: Long): List<Long> =
-        if (id in selected) selected - id else selected + id
+    fun toggle(selected: List<Long>, id: Long): List<Long> = if (id in selected) selected - id else selected + id
 
     /**
      * Le cœur de la barre de sélection : si tous les morceaux choisis sont déjà des favoris, il les
      * retire ; sinon, il ajoute ceux qui manquent.
      */
-    fun allFavorites(favorites: Set<Long>, selected: List<Long>): Boolean =
-        selected.isNotEmpty() && selected.all { it in favorites }
+    fun allFavorites(favorites: Set<Long>, selected: List<Long>): Boolean = selected.isNotEmpty() && selected.all { it in favorites }
 
     fun favoritesAfter(favorites: Set<Long>, selected: List<Long>): Set<Long> =
         if (allFavorites(favorites, selected)) favorites - selected.toSet() else favorites + selected

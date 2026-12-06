@@ -34,10 +34,7 @@ sealed interface SleepTimerState {
  * ([CrossfadeController.volumeScale]) pour que les deux baisses se combinent au lieu de se
  * contredire.
  */
-class SleepTimer(
-    private val settings: PlaybackSettings,
-    private val crossfade: () -> CrossfadeController?,
-) : Player.Listener {
+class SleepTimer(private val settings: PlaybackSettings, private val crossfade: () -> CrossfadeController?) : Player.Listener {
     private val handler = Handler(Looper.getMainLooper())
     private val wakeUp = Runnable { evaluate() }
 
@@ -119,11 +116,7 @@ class SleepTimer(
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = evaluate()
 
-    override fun onPositionDiscontinuity(
-        oldPosition: Player.PositionInfo,
-        newPosition: Player.PositionInfo,
-        reason: Int,
-    ) = evaluate()
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = evaluate()
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = evaluate()
 

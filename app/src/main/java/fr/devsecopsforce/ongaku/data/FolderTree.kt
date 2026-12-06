@@ -30,8 +30,7 @@ object FolderTree {
         return paths.sortedBy { it.searchKey() }
     }
 
-    fun isUnder(folder: String, path: String): Boolean =
-        path.isEmpty() || folder == path || folder.startsWith("$path/")
+    fun isUnder(folder: String, path: String): Boolean = path.isEmpty() || folder == path || folder.startsWith("$path/")
 
     fun view(tracks: List<Track>, path: String): View {
         val prefix = if (path.isEmpty()) "" else "$path/"
@@ -56,9 +55,8 @@ object FolderTree {
      * Morceaux de [path] et de tous ses sous-dossiers, dans l'ordre où le dossier les montre : ses
      * propres fichiers d'abord, puis chaque sous-dossier à son tour, par ordre alphabétique.
      */
-    fun tracksUnder(tracks: List<Track>, path: String): List<Track> =
-        tracks.filter { isUnder(normalize(it.folder), path) }
-            .sortedWith(compareBy<Track, List<String>>(segmentOrder) { normalize(it.folder).segments() }.then(byFileName))
+    fun tracksUnder(tracks: List<Track>, path: String): List<Track> = tracks.filter { isUnder(normalize(it.folder), path) }
+        .sortedWith(compareBy<Track, List<String>>(segmentOrder) { normalize(it.folder).segments() }.then(byFileName))
 
     private fun String.segments(): List<String> = if (isEmpty()) emptyList() else split('/')
 

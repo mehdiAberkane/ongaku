@@ -47,12 +47,7 @@ private const val FAST_SCROLL_MIN_ITEMS = 40
  * la première entrée de cette lettre. [letters] associe chaque lettre à sa position dans la liste.
  */
 @Composable
-internal fun FastScrollList(
-    listState: LazyListState,
-    letters: List<Pair<Char, Int>>?,
-    itemCount: Int,
-    content: @Composable () -> Unit,
-) {
+internal fun FastScrollList(listState: LazyListState, letters: List<Pair<Char, Int>>?, itemCount: Int, content: @Composable () -> Unit) {
     if (letters == null || letters.size < 2 || itemCount < FAST_SCROLL_MIN_ITEMS) {
         content()
         return
@@ -84,11 +79,7 @@ internal fun FastScrollList(
 }
 
 @Composable
-private fun AlphabetBar(
-    letters: List<Pair<Char, Int>>,
-    listState: LazyListState,
-    onActiveChange: (Char?) -> Unit,
-) {
+private fun AlphabetBar(letters: List<Pair<Char, Int>>, listState: LazyListState, onActiveChange: (Char?) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var heightPx by remember { mutableIntStateOf(1) }

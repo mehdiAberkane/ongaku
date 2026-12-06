@@ -71,4 +71,5 @@ class NavigationTest {
         assertEquals(Detail.Smart(SmartList.RECENTLY_ADDED), DetailCodec.decode(listOf("recent")))
         assertEquals(Detail.Smart(SmartList.MOST_PLAYED), DetailCodec.decode(listOf("top50")))
         assertNull(DetailCodec.decode(listOf("smart", "INCONNUE")))
-    }}
+    }
+}

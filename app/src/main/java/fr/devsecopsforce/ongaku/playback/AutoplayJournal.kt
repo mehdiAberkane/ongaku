@@ -33,8 +33,7 @@ object AutoplayJournal {
 
     fun clear(context: Context) = prefs(context).edit { remove(KEY) }
 
-    internal fun append(stored: String, entry: String): String =
-        (split(stored) + entry).takeLast(MAX_ENTRIES).joinToString(SEPARATOR)
+    internal fun append(stored: String, entry: String): String = (split(stored) + entry).takeLast(MAX_ENTRIES).joinToString(SEPARATOR)
 
     private fun split(stored: String): List<String> = stored.split(SEPARATOR).filter { it.isNotBlank() }
 }

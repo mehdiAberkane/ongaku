@@ -1,9 +1,9 @@
 package fr.devsecopsforce.ongaku.data
 
-import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.time.LocalDate
 
 /**
  * Les identifiants Android changent d'un téléphone à l'autre : la sauvegarde décrit donc chaque
@@ -11,6 +11,7 @@ import org.json.JSONObject
  */
 object PlaylistBackup {
     private const val FORMAT = "ongaku-backup"
+
     /** 2 : sauvegarde complète (réglages, écoutes, images), dans une archive ([BackupArchive]). */
     private const val VERSION = 2
 
@@ -235,7 +236,11 @@ object PlaylistBackup {
             val described = json.getJSONArray("tracks").let { array ->
                 List(array.length()) { index ->
                     val entry = array.getJSONArray(index)
-                    Triple(entry.getString(0).take(MAX_TAG_LENGTH), entry.getString(1).take(MAX_TAG_LENGTH), entry.getString(2).take(MAX_TAG_LENGTH))
+                    Triple(
+                        entry.getString(0).take(MAX_TAG_LENGTH),
+                        entry.getString(1).take(MAX_TAG_LENGTH),
+                        entry.getString(2).take(MAX_TAG_LENGTH),
+                    )
                 }
             }
             json.getJSONArray("plays").let { array ->
@@ -357,9 +362,7 @@ object PlaylistBackup {
      * fichier enregistré) : elles ne prennent que les places libres, sans jamais remplacer une image
      * déjà choisie sur ce téléphone.
      */
-    fun mergeImages(data: AppData, imported: Imported, saved: Map<String, String>): AppData {
-        return mergeImagesInto(data, imported, saved)
-    }
+    fun mergeImages(data: AppData, imported: Imported, saved: Map<String, String>): AppData = mergeImagesInto(data, imported, saved)
 
     /** Images de la sauvegarde qui trouveront une place libre : seules celles-ci sont copiées. */
     fun neededImages(data: AppData, imported: Imported): Set<String> = buildSet {
