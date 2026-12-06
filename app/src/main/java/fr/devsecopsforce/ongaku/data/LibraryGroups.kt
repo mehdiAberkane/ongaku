@@ -61,7 +61,7 @@ fun List<Track>.albums(): List<TrackGroup> = groupBy { it.albumId }
             key = "album:${key.first}|${key.second}",
             title = sorted.first().album,
             subtitle = sorted.albumArtistOrMain(),
-            artworkUri = sorted.first().artworkUri,
+            artworkUri = sorted.coverOfFirstAlbum(),
             tracks = sorted,
             year = sorted.maxOf { it.year }.takeIf { it > 0 },
         )
@@ -88,7 +88,7 @@ fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> =
                 key = "artist:$key",
                 title = tracks.mostCommon { it.groupArtist(mergeFeaturing) },
                 subtitle = "",
-                artworkUri = sorted.first().artworkUri,
+                artworkUri = sorted.coverOfFirstAlbum(),
                 tracks = sorted,
                 isArtist = true,
             )
@@ -146,12 +146,25 @@ private fun collection(key: String, title: String, tracks: List<Track>) = TrackG
     key = key,
     title = title,
     subtitle = "",
-    artworkUri = tracks.first().artworkUri,
+    artworkUri = tracks.coverOfFirstAlbum(),
     tracks = tracks,
     isCollection = true,
 )
 
 private fun Track.albumKey() = album.trim().lowercase()
+
+/** Une pochette choisie dans Ongaku (un fichier de l'application) et non celle de la bibliothèque d'Android. */
+internal val Track.hasOwnCover: Boolean get() = artworkUri.scheme == "file"
+
+/**
+ * Pochette d'un groupe : celle de son premier album. La pochette choisie dans Ongaku pour l'un des
+ * morceaux de cet album l'emporte, où que soit ce morceau dans l'album ; sinon, celle du premier morceau.
+ */
+internal fun List<Track>.coverOfFirstAlbum(): Uri? {
+    val head = first()
+    val album = head.albumKey()
+    return firstOrNull { it.albumKey() == album && it.hasOwnCover }?.artworkUri ?: head.artworkUri
+}
 
 private fun List<Track>.byAlbum(): List<Track> = groupBy { it.albumKey() }
     .values
@@ -202,7 +215,7 @@ fun TrackGroup.rows(): List<GroupRow> {
         if (isArtist) {
             rows += GroupRow.AlbumHeader(
                 title = first.album,
-                artworkUri = first.artworkUri,
+                artworkUri = album.coverOfFirstAlbum(),
                 year = album.maxOf { it.year }.takeIf { it > 0 },
                 trackCount = album.size,
             )

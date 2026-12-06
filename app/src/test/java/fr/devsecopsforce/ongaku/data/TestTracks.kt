@@ -20,6 +20,7 @@ internal fun track(
     albumArtist: String = "",
     artistMissing: Boolean = false,
     genre: String = "",
+    artworkUri: Uri = Uri.EMPTY,
 ) = Track(
     id = id,
     title = title,
@@ -34,7 +35,7 @@ internal fun track(
     folder = folder,
     extension = extension,
     uri = Uri.EMPTY,
-    artworkUri = Uri.EMPTY,
+    artworkUri = artworkUri,
     relativePath = relativePath,
     albumArtist = albumArtist,
     artistMissing = artistMissing,
