@@ -62,6 +62,28 @@ class PlaybackSettings(context: Context) {
         get() = SmartLists.size(prefs.intOr(KEY_SMART_SIZE, SmartLists.DEFAULT_SIZE))
         set(value) = prefs.edit { putInt(KEY_SMART_SIZE, SmartLists.size(value)) }
 
+    /** Vitesse de lecture, de 0,5 à 2 (voir [PlaybackRules]) : le service l'applique au lecteur. */
+    var playbackSpeed: Float
+        get() = PlaybackRules.speed(prefs.floatOr(KEY_SPEED, PlaybackRules.DEFAULT_SPEED))
+        set(value) = prefs.edit { putFloat(KEY_SPEED, PlaybackRules.speed(value)) }
+
+    /** Vrai : la vitesse change sans changer la hauteur du son ; faux : la hauteur suit la vitesse. */
+    var keepPitch: Boolean
+        get() = prefs.booleanOr(KEY_KEEP_PITCH, true)
+        set(value) = prefs.edit { putBoolean(KEY_KEEP_PITCH, value) }
+
+    /** Durée en minutes à partir de laquelle un morceau se reprend où on l'a laissé ; 0 : jamais. */
+    var resumeThresholdMinutes: Int
+        get() = prefs.intOr(KEY_RESUME_MIN, PlaybackRules.DEFAULT_RESUME_MIN).takeIf { it in PlaybackRules.RESUME_THRESHOLDS_MIN }
+            ?: PlaybackRules.DEFAULT_RESUME_MIN
+        set(value) = prefs.edit { putInt(KEY_RESUME_MIN, value) }
+
+    /** Durée en secondes des boutons d'avance et de recul. */
+    var skipSeconds: Int
+        get() = prefs.intOr(KEY_SKIP_SECONDS, PlaybackRules.DEFAULT_SKIP_SECONDS).takeIf { it in PlaybackRules.SKIP_SECONDS }
+            ?: PlaybackRules.DEFAULT_SKIP_SECONDS
+        set(value) = prefs.edit { putInt(KEY_SKIP_SECONDS, value) }
+
     var listenedMs: Long
         get() = prefs.longOr(KEY_LISTENED, 0)
         set(value) = prefs.edit { putLong(KEY_LISTENED, value) }
@@ -72,6 +94,10 @@ class PlaybackSettings(context: Context) {
         const val KEY_CROSSFADE = "crossfade_seconds"
         const val KEY_REPLAY_GAIN_MODE = "replaygain_mode"
         const val KEY_REPLAY_GAIN_PREAMP = "replaygain_preamp_db"
+        const val KEY_SPEED = "playback_speed"
+        const val KEY_KEEP_PITCH = "keep_pitch"
+        private const val KEY_RESUME_MIN = "resume_threshold_minutes"
+        private const val KEY_SKIP_SECONDS = "skip_seconds"
         private const val KEY_LISTENED = "listened_ms"
         private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
         private const val KEY_BLUETOOTH_AUTOPLAY = "bluetooth_autoplay"

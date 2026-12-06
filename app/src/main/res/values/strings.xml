@@ -585,8 +585,19 @@
         <item quantity="other">%d adresses web ignorées (Ongaku ne lit que les fichiers du téléphone).</item>
     </plurals>
     <!-- Gestes de l'écran de lecture -->
-    <string name="player_seek_back">−10 s</string>
-    <string name="player_seek_forward">+10 s</string>
+    <string name="player_seek_back">−%1$d s</string>
+    <string name="player_seek_forward">+%1$d s</string>
+    <string name="player_skip_back">Reculer de %1$d secondes</string>
+    <string name="player_skip_forward">Avancer de %1$d secondes</string>
+    <string name="player_speed">Vitesse de lecture</string>
+    <string name="player_keep_pitch">Garder la hauteur du son</string>
+    <string name="settings_resume">Reprise des morceaux longs</string>
+    <string name="settings_resume_off">Désactivée</string>
+    <string name="settings_resume_minutes">%1$d min et plus</string>
+    <string name="settings_resume_note">Un podcast ou un livre audio plus long que cette durée reprend là où tu l\'as laissé, même après avoir écouté autre chose.</string>
+    <string name="settings_skip">Durée des sauts d\'avance et de recul</string>
+    <string name="settings_skip_seconds">%1$d s</string>
+    <string name="settings_skip_note">Boutons du lecteur et double appui sur les côtés de la pochette. La vitesse se choisit dans le lecteur.</string>
     <string name="settings_player_gestures">Gestes sur l\'écran de lecture</string>
     <string name="settings_player_gestures_note">Balayer la pochette vers la gauche ou la droite change de morceau, vers le bas ferme l\'écran de lecture ; deux appuis sur le bord gauche ou droit reculent ou avancent de 10 secondes. Sur le mini-lecteur, balayer change de morceau.</string>    <!-- Corbeille d'Android -->
     <string name="menu_trash_file">Mettre le fichier à la corbeille</string>

@@ -36,6 +36,7 @@ import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.data.SettingsRules
 import fr.devsecopsforce.ongaku.data.TagEdit
 import fr.devsecopsforce.ongaku.data.Track
+import fr.devsecopsforce.ongaku.data.TrackPositions
 import fr.devsecopsforce.ongaku.data.UnreadableFiles
 import fr.devsecopsforce.ongaku.data.backgroundNames
 import fr.devsecopsforce.ongaku.data.emptyTrash
@@ -292,6 +293,7 @@ class AppDataRepository private constructor(private val app: Application) {
             applyChange { it.withoutTracks(ids) }
             PlayCounts(app).forget(ids)
             UnreadableFiles(app).forget(ids)
+            TrackPositions(app).forget(ids)
             ListeningHistory.get(app).forget(ids)
             withContext(Dispatchers.Main) { then() }
         }

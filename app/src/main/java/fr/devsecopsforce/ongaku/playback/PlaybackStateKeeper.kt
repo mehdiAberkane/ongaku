@@ -1,3 +1,6 @@
+// Media3 marque certaines API comme instables (susceptibles de changer d'une version à l'autre).
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package fr.devsecopsforce.ongaku.playback
 
 import android.content.Context
@@ -5,20 +8,42 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
+import fr.devsecopsforce.ongaku.data.PlaybackRules
+import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.TrackPositions
 import fr.devsecopsforce.ongaku.widget.WidgetDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
-/** Retient la file d'attente pour la reprise et tient le widget à jour. */
-class PlaybackStateKeeper(private val context: Context, private var player: ExoPlayer, private val scope: CoroutineScope) :
-    Player.Listener {
+/**
+ * Retient la file d'attente pour la reprise et tient le widget à jour. Retient aussi la position des
+ * morceaux longs et la rend au morceau qui démarre ([PlaybackRules]).
+ */
+class PlaybackStateKeeper(
+    private val context: Context,
+    private var player: ExoPlayer,
+    private val scope: CoroutineScope,
+    private val settings: PlaybackSettings,
+) : Player.Listener {
 
     private val prefs: SharedPreferences = prefs(context)
+    private val positions = TrackPositions(context)
+
+    /**
+     * Morceau qui vient de démarrer : tant que sa durée est inconnue ou que la reprise n'est pas
+     * décidée, sa position ne doit pas effacer celle qui a été retenue.
+     */
+    private var resumePendingFor: String? = null
+
+    /** Durée du dernier morceau dont elle a été vue : le morceau quitté n'a plus de durée à lire. */
+    private var lastDuration: Pair<String, Long>? = null
     private val handler = Handler(Looper.getMainLooper())
 
     // Si Android coupe brutalement l'application, on ne perd que quelques secondes.
@@ -40,6 +65,8 @@ class PlaybackStateKeeper(private val context: Context, private var player: ExoP
         player.removeListener(this)
         player = newPlayer
         newPlayer.addListener(this)
+        resumePendingFor = newPlayer.currentMediaItem?.mediaId
+        resumeIfDue()
         onIsPlayingChanged(newPlayer.isPlaying)
         savePosition()
         publish(newPlayer.isPlaying || newPlayer.playWhenReady)
@@ -64,7 +91,27 @@ class PlaybackStateKeeper(private val context: Context, private var player: ExoP
         if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveQueue()
     }
 
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        // Un morceau relancé en boucle repart du début voulu : rien à reprendre.
+        resumePendingFor = if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) null else mediaItem?.mediaId
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        // Le morceau qu'on quitte : sa position exacte, ou rien s'il est allé au bout. Un saut dans le
+        // même morceau n'en est pas un.
+        val oldId = oldPosition.mediaItem?.mediaId ?: return
+        if (oldId == newPosition.mediaItem?.mediaId) return
+        val id = oldId.toLongOrNull() ?: return
+        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+            positions.clear(id)
+        } else if (lastDuration?.first == oldId) {
+            rememberPosition(id, oldPosition.positionMs, lastDuration?.second ?: C.TIME_UNSET)
+        }
+    }
+
     override fun onEvents(player: Player, events: Player.Events) {
+        noteDuration()
+        if (resumePendingFor != null) resumeIfDue()
         if (events.containsAny(
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
                 Player.EVENT_IS_PLAYING_CHANGED,
@@ -83,12 +130,38 @@ class PlaybackStateKeeper(private val context: Context, private var player: ExoP
         prefs.edit { putString(KEY_QUEUE, ids.joinToString(",")) }
     }
 
+    private fun noteDuration() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (player.duration != C.TIME_UNSET) lastDuration = id to player.duration
+    }
+
     private fun savePosition() {
         val current = player.currentMediaItem ?: return
+        noteDuration()
         prefs.edit {
             putString(KEY_CURRENT, current.mediaId)
             putLong(KEY_POSITION, player.currentPosition)
         }
+        if (current.mediaId != resumePendingFor) {
+            current.mediaId.toLongOrNull()?.let { rememberPosition(it, player.currentPosition, player.duration) }
+        }
+    }
+
+    /** Morceau long : sa position est retenue ; court, au début ou fini : celle d'avant est effacée. */
+    private fun rememberPosition(trackId: Long, positionMs: Long, durationMs: Long) {
+        if (durationMs == C.TIME_UNSET) return
+        val stored = PlaybackRules.positionToStore(positionMs, durationMs, settings.resumeThresholdMinutes)
+        if (stored != null) positions.remember(trackId, stored) else positions.clear(trackId)
+    }
+
+    /** Dès que la durée du morceau est connue, il reprend là où il avait été laissé. */
+    private fun resumeIfDue() {
+        val current = player.currentMediaItem ?: return
+        if (current.mediaId != resumePendingFor || player.duration == C.TIME_UNSET) return
+        resumePendingFor = null
+        val id = current.mediaId.toLongOrNull() ?: return
+        val target = PlaybackRules.resumeAt(positions.get(id), player.currentPosition, player.duration, settings.resumeThresholdMinutes)
+        if (target != null) player.seekTo(target)
     }
 
     private fun publish(playing: Boolean) {

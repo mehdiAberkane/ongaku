@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +48,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.BackupSelection
+import fr.devsecopsforce.ongaku.data.PlaybackRules
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainMode
@@ -57,6 +60,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: PlaybackSettings,
@@ -81,6 +85,8 @@ fun SettingsScreen(
     var pauseOnNoisy by remember { mutableStateOf(settings.pauseOnNoisy) }
     var sleepFade by remember { mutableStateOf(settings.sleepFade) }
     var playerGestures by remember { mutableStateOf(settings.playerGestures) }
+    var resumeMinutes by remember { mutableStateOf(settings.resumeThresholdMinutes) }
+    var skipSeconds by remember { mutableStateOf(settings.skipSeconds) }
     var lockScreenPlayer by remember { mutableStateOf(settings.lockScreenPlayer) }
     val context = LocalContext.current
     var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -230,6 +236,46 @@ fun SettingsScreen(
             )
         }
         Hint(stringResource(R.string.settings_player_gestures_note))
+
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.settings_resume))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaybackRules.RESUME_THRESHOLDS_MIN.forEach { minutes ->
+                FilterChip(
+                    selected = minutes == resumeMinutes,
+                    onClick = {
+                        resumeMinutes = minutes
+                        settings.resumeThresholdMinutes = minutes
+                    },
+                    label = {
+                        Text(
+                            if (minutes == 0) {
+                                stringResource(R.string.settings_resume_off)
+                            } else {
+                                stringResource(R.string.settings_resume_minutes, minutes)
+                            },
+                        )
+                    },
+                )
+            }
+        }
+        Hint(stringResource(R.string.settings_resume_note))
+
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.settings_skip))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaybackRules.SKIP_SECONDS.forEach { seconds ->
+                FilterChip(
+                    selected = seconds == skipSeconds,
+                    onClick = {
+                        skipSeconds = seconds
+                        settings.skipSeconds = seconds
+                    },
+                    label = { Text(stringResource(R.string.settings_skip_seconds, seconds)) },
+                )
+            }
+        }
+        Hint(stringResource(R.string.settings_skip_note))
 
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = onOpenEqualizer) { Text(stringResource(R.string.eq_title)) }

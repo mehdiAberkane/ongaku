@@ -20,6 +20,7 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.Play
 import fr.devsecopsforce.ongaku.data.PlayCounts
+import fr.devsecopsforce.ongaku.data.PlaybackRules
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainTags
@@ -213,6 +214,17 @@ class CrossfadeController(
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = evaluate()
 
+    /** Vitesse et hauteur choisies dans le lecteur : le lecteur actif les prend, la relève les recopie à sa préparation. */
+    fun applyPlaybackParameters() {
+        player.playbackParameters = wantedParameters()
+        incoming?.playbackParameters = wantedParameters()
+    }
+
+    private fun wantedParameters(): PlaybackParameters {
+        val speed = settings.playbackSpeed
+        return PlaybackParameters(speed, PlaybackRules.pitch(speed, settings.keepPitch))
+    }
+
     /** La durée du fondu ou la normalisation du volume a changé dans les réglages. */
     fun onSettingsChanged() {
         if (!fading) {
@@ -340,6 +352,7 @@ class CrossfadeController(
         incomingTags = ReplayGainTags.NONE
         incoming = createPlayer().apply {
             volume = 0f
+            playbackParameters = wantedParameters()
             setMediaItem(player.getMediaItemAt(nextIndex))
             playWhenReady = false
             addListener(incomingListener)

@@ -25,6 +25,10 @@ class SettingsRulesTest {
             "sleep_fade" to false,
             "player_gestures" to true,
             "smart_list_size" to 100,
+            "playback_speed" to 1.25f,
+            "keep_pitch" to false,
+            "resume_threshold_minutes" to 20,
+            "skip_seconds" to 30,
             "listened_ms" to 1_795_000_000_000L,
         ),
         "ongaku_appearance" to mapOf(
