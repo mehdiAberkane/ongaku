@@ -333,7 +333,7 @@ private fun ImportBackupDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, mergeFeaturing: Boolean) {
+fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, mergeFeaturing: Boolean, onOpenReview: () -> Unit) {
     val context = LocalContext.current
     var listenedMs by remember { mutableLongStateOf(settings.listenedMs) }
     LaunchedEffect(Unit) {
@@ -362,6 +362,7 @@ fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, mergeFeaturing:
         Spacer(Modifier.height(24.dp))
         SectionTitle(stringResource(R.string.stats_listening))
         StatRow(stringResource(R.string.stats_listened_time), formatLongDuration(listenedMs))
+        OutlinedButton(onClick = onOpenReview) { Text(stringResource(R.string.review_title)) }
         ListeningSections()
     }
 }

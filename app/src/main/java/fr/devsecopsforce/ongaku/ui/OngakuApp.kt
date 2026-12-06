@@ -366,6 +366,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
             is Detail.Group -> open.from
             // Ouvert depuis les réglages : on y revient.
             Detail.Equalizer, Detail.Health -> Detail.Settings
+            Detail.Review -> Detail.Stats
             is Detail.Folder -> FolderTree.parent(open.path)?.takeIf { it.isNotEmpty() }?.let(Detail::Folder)
             else -> null
         }
@@ -472,6 +473,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         Detail.Appearance -> stringResource(R.string.main_title_appearance)
         Detail.Equalizer -> stringResource(R.string.eq_title)
         Detail.Health -> stringResource(R.string.health_title)
+        Detail.Review -> stringResource(R.string.review_title)
         is Detail.Folder -> FolderTree.name(currentDetail.path)
         null -> stringResource(R.string.app_name)
     }
@@ -657,7 +659,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 }
                                 // Les réglages restent accessibles, sinon un filtre trop strict serait sans retour.
                                 library.tracks.isEmpty() && currentDetail != Detail.Settings &&
-                                    currentDetail != Detail.Appearance && currentDetail != Detail.Stats &&
+                                    currentDetail != Detail.Appearance && currentDetail != Detail.Stats && currentDetail != Detail.Review &&
                                     currentDetail != Detail.Equalizer -> CenteredMessage(
                                     stringResource(
                                         if (library.allTracks.isEmpty()) R.string.main_no_music else R.string.main_all_filtered,
@@ -766,7 +768,11 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         settings.smartListSize = it
                                     },
                                 )
-                                currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, mergeFeaturing)
+                                currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, mergeFeaturing) {
+                                    detail =
+                                        Detail.Review
+                                }
+                                currentDetail == Detail.Review -> ReviewScreen()
                                 currentDetail == Detail.Equalizer -> EqualizerScreen()
                                 currentDetail == Detail.Health -> HealthScreen(
                                     tracks = library.tracks,

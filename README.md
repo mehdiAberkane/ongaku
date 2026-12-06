@@ -50,7 +50,9 @@ GitHub et n'envoie rien d'autre.
   recherche vocale ; « Joue … sur Ongaku » marche aussi avec l'Assistant.
 - **Statistiques** : historique daté des écoutes, temps écouté par jour, semaine, mois et année,
   classements des morceaux, artistes et albums, bilan annuel. Tout reste sur le téléphone et
-  entre dans la sauvegarde.
+  entre dans la sauvegarde. Le **bilan d'écoute** d'un mois ou d'une année (temps écouté et
+  comparaison avec la période précédente, tops, jour le plus actif, découvertes) s'enregistre en
+  image par le sélecteur de fichiers d'Android.
 - **Santé de la bibliothèque** (réglages) : listes en lecture seule des doublons probables (même
   titre et même artiste, durées proches, avec dossier, format et taille), des morceaux sans titre,
   artiste ou album selon Android, des albums sans pochette et des fichiers que le lecteur n'a pas

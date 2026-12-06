@@ -22,6 +22,9 @@ internal sealed interface Detail {
     data class RuleListDetail(val id: String) : Detail
     data object Settings : Detail
     data object Stats : Detail
+
+    /** Bilan d'écoute d'un mois ou d'une année, ouvert depuis les statistiques. */
+    data object Review : Detail
     data object Appearance : Detail
     data object Equalizer : Detail
 
@@ -43,6 +46,7 @@ internal object DetailCodec {
         is Detail.Smart -> listOf("smart", detail.kind.name)
         Detail.Settings -> listOf("settings")
         Detail.Stats -> listOf("stats")
+        Detail.Review -> listOf("review")
         Detail.Appearance -> listOf("appearance")
         Detail.Equalizer -> listOf("equalizer")
         Detail.Health -> listOf("health")
@@ -64,6 +68,7 @@ internal object DetailCodec {
             "top50" -> Detail.Smart(SmartList.MOST_PLAYED)
             "settings" -> Detail.Settings
             "stats" -> Detail.Stats
+            "review" -> Detail.Review
             "appearance" -> Detail.Appearance
             "equalizer" -> Detail.Equalizer
             "health" -> Detail.Health
