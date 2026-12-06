@@ -16,6 +16,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -30,6 +31,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class PlaybackService : MediaLibraryService() {
 
@@ -95,7 +99,12 @@ class PlaybackService : MediaLibraryService() {
         if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) effects = AudioEffects(this, audioSessionId)
 
         val launchIntent: Intent? = packageManager.getLaunchIntentForPackage(packageName)
-        val builder = MediaLibrarySession.Builder(this, player, ResumptionCallback(this, scope, autoplay, { sleepTimer }, ::isCarSystemApp))
+        val appData = AppDataRepository.get(this)
+        val builder = MediaLibrarySession.Builder(
+            this,
+            player,
+            ResumptionCallback(this, scope, autoplay, { sleepTimer }, ::isCarSystemApp, appData::toggleFavorite),
+        )
         if (launchIntent != null) {
             builder.setSessionActivity(
                 PendingIntent.getActivity(
@@ -107,6 +116,10 @@ class PlaybackService : MediaLibraryService() {
             )
         }
         session = builder.build()
+        // Les boutons suivent le morceau en cours, la lecture aléatoire et les favoris.
+        player.addListener(buttonsListener)
+        scope.launch { appData.state.map { it.favorites }.distinctUntilChanged().collect { refreshButtons() } }
+        refreshButtons()
         stateKeeper = PlaybackStateKeeper(this, player, scope, settings)
         crossfade = CrossfadeController(
             player,
@@ -117,6 +130,8 @@ class PlaybackService : MediaLibraryService() {
             createPlayer = { buildPlayer(isActive = false) },
             onPlayerSwapped = { next ->
                 session?.player = next
+                next.addListener(buttonsListener)
+                refreshButtons()
                 stateKeeper?.switchTo(next)
                 sleepTimer?.onPlayerSwapped(next)
             },
@@ -125,7 +140,23 @@ class PlaybackService : MediaLibraryService() {
         sleepTimer = SleepTimer(settings) { crossfade }
         settings.prefs.registerOnSharedPreferenceChangeListener(settingsListener)
         // Lecture lancée sans ouvrir Ongaku (Bluetooth, voiture) : la sauvegarde due part aussi.
-        AppDataRepository.get(this).autoBackupIfDue()
+        appData.autoBackupIfDue()
+    }
+
+    private val notificationActions by lazy { NotificationActions(this) }
+
+    private val buttonsListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) refreshButtons()
+        }
+    }
+
+    /** Boutons « favori » et « lecture aléatoire » de la notification, d'après l'état du moment. */
+    private fun refreshButtons() {
+        val current = session ?: return
+        current.setMediaButtonPreferences(
+            notificationActions.buttons(current.player, AppDataRepository.get(this).state.value.favorites),
+        )
     }
 
     /**

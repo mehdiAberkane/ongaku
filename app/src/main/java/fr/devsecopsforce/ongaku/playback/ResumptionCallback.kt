@@ -74,6 +74,8 @@ class ResumptionCallback(
     private val sleepTimer: () -> SleepTimer?,
     /** Android Auto ou l'Assistant installés avec le système : voir [SessionAccess]. */
     private val isCarSystemApp: (String) -> Boolean,
+    /** Ajoute ou retire des favoris le morceau dont l'identifiant est donné. */
+    private val toggleFavorite: (Long) -> Unit,
 ) : MediaLibrarySession.Callback {
     private val car = CarLibrary(context, scope)
 
@@ -161,6 +163,8 @@ class ResumptionCallback(
                 .add(QueueCommands.MOVE)
                 .add(AutoplayGuard.START)
                 .add(SleepTimer.COMMAND)
+                .add(NotificationActions.FAVORITE)
+                .add(NotificationActions.SHUFFLE)
                 .build(),
             MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS,
         )
@@ -176,6 +180,16 @@ class ResumptionCallback(
             val address = AutoplayGuard.address(args)
                 ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
             autoplay.start(address, AutoplayGuard.name(args))
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+        if (customCommand.customAction == NotificationActions.FAVORITE.customAction) {
+            val id = NotificationRules.trackId(session.player.currentMediaItem?.mediaId)
+                ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
+            toggleFavorite(id)
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+        if (customCommand.customAction == NotificationActions.SHUFFLE.customAction) {
+            session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
         if (customCommand.customAction == SleepTimer.COMMAND.customAction) {

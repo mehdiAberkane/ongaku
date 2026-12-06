@@ -48,6 +48,8 @@ GitHub et n'envoie rien d'autre.
   l'écran est assez large.
 - **Android Auto** : favoris, listes, albums, artistes et ajouts récents depuis la voiture,
   recherche vocale ; « Joue … sur Ongaku » marche aussi avec l'Assistant.
+- **Notification** : boutons « favori » (cœur plein si le morceau en est un) et « lecture aléatoire »
+  dans la notification et les commandes multimédias, en plus des commandes habituelles.
 - **Podcasts et livres audio** : vitesse de 0,5× à 2× depuis le lecteur (avec ou sans correction de
   hauteur), boutons d'avance et de recul de 10 ou 30 secondes, et reprise des morceaux plus longs
   qu'un seuil réglable (5 à 30 minutes) là où on les a laissés.
