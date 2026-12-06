@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -22,6 +23,7 @@ import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainTags
+import fr.devsecopsforce.ongaku.data.UnreadableFiles
 
 /**
  * ExoPlayer ne sait pas superposer deux morceaux : le fondu enchaîné utilise donc deux lecteurs qui
@@ -44,6 +46,8 @@ class CrossfadeController(
     private val playCounts: PlayCounts,
     /** Écoutes datées et temps écouté par jour, pour les statistiques. */
     private val history: ListeningHistory,
+    /** Fichiers que le lecteur n'a pas pu lire, pour l'écran « Santé de la bibliothèque ». */
+    private val unreadable: UnreadableFiles,
     /** Crée un lecteur de relève, sans focus audio : le lecteur actif le garde pendant le fondu. */
     private val createPlayer: () -> ExoPlayer,
     /** Le lecteur de relève devient le lecteur actif : la session doit le suivre. */
@@ -127,6 +131,8 @@ class CrossfadeController(
         override fun onTracksChanged(tracks: Tracks) {
             incomingTags = ReplayGainReader.read(tracks)
         }
+
+        override fun onPlayerError(error: PlaybackException) = noteUnreadable(incoming, error)
     }
 
     init {
@@ -147,7 +153,17 @@ class CrossfadeController(
         evaluate()
     }
 
+    /** Une erreur de lecture due au fichier lui-même (illisible, mal formé) : le morceau est à signaler. */
+    private fun noteUnreadable(failed: ExoPlayer?, error: PlaybackException) {
+        if (!UnreadableFiles.isFileFault(error.errorCode)) return
+        failed?.currentMediaItem?.mediaId?.toLongOrNull()?.let(unreadable::record)
+    }
+
+    override fun onPlayerError(error: PlaybackException) = noteUnreadable(player, error)
+
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        // Un morceau qui joue est lisible : il n'est plus à signaler.
+        if (isPlaying) player.currentMediaItem?.mediaId?.toLongOrNull()?.let(unreadable::clear)
         if (isPlaying) startListening() else stopListening()
         scheduleCount()
         evaluate()

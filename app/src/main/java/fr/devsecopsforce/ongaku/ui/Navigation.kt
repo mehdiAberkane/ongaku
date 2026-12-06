@@ -25,6 +25,9 @@ internal sealed interface Detail {
     data object Appearance : Detail
     data object Equalizer : Detail
 
+    /** Santé de la bibliothèque : doublons, tags manquants, albums sans pochette, fichiers illisibles. */
+    data object Health : Detail
+
     /** Dossier du téléphone, par son chemin ([FolderTree]) ; la racine est l'onglet Dossiers. */
     data class Folder(val path: String) : Detail
 }
@@ -42,6 +45,7 @@ internal object DetailCodec {
         Detail.Stats -> listOf("stats")
         Detail.Appearance -> listOf("appearance")
         Detail.Equalizer -> listOf("equalizer")
+        Detail.Health -> listOf("health")
         is Detail.Folder -> listOf("folder", detail.path)
     }
 
@@ -62,6 +66,7 @@ internal object DetailCodec {
             "stats" -> Detail.Stats
             "appearance" -> Detail.Appearance
             "equalizer" -> Detail.Equalizer
+            "health" -> Detail.Health
             "folder" -> saved.getOrNull(1)?.let(Detail::Folder)
             else -> null
         }

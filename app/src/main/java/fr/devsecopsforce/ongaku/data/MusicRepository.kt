@@ -34,6 +34,10 @@ data class Track(
     val albumArtist: String = "",
     /** Tag artiste absent : [artist] contient alors le libellé « Artiste inconnu ». */
     val artistMissing: Boolean = false,
+    /** Titre absent pour Android (MediaStore) : [title] contient alors le libellé « Sans titre ». */
+    val titleMissing: Boolean = false,
+    /** Album absent pour Android : [album] contient alors le libellé « Album inconnu ». */
+    val albumMissing: Boolean = false,
     /** Tag genre tel quel, éventuellement plusieurs séparés par « ; » ; vide s'il manque (voir [genreNames]). */
     val genre: String = "",
 ) {
@@ -109,12 +113,14 @@ class MusicRepository(private val context: Context) {
                 val id = cursor.getLong(idColumn)
                 val albumId = cursor.getLong(albumIdColumn)
                 val artist = cursor.getString(artistColumn)?.takeUnless { it == MediaStore.UNKNOWN_STRING }
+                val title = cursor.getString(titleColumn)?.takeUnless { it.isBlank() || it == MediaStore.UNKNOWN_STRING }
+                val album = cursor.getString(albumColumn)?.takeUnless { it.isBlank() || it == MediaStore.UNKNOWN_STRING }
                 val path = cursor.getString(pathColumn).orEmpty()
                 tracks += Track(
                     id = id,
-                    title = cursor.getString(titleColumn) ?: untitled,
+                    title = title ?: untitled,
                     artist = artist ?: unknownArtist,
-                    album = cursor.getString(albumColumn) ?: unknownAlbum,
+                    album = album ?: unknownAlbum,
                     albumId = albumId,
                     // MediaStore encode le numéro de disque dans les milliers.
                     trackNumber = cursor.getInt(trackColumn),
@@ -136,6 +142,8 @@ class MusicRepository(private val context: Context) {
                         ?.takeUnless { it == MediaStore.UNKNOWN_STRING }
                         .orEmpty(),
                     artistMissing = artist == null,
+                    titleMissing = title == null,
+                    albumMissing = album == null,
                     genre = genreColumn.takeIf { it >= 0 }
                         ?.let(cursor::getString)
                         ?.takeUnless { it == MediaStore.UNKNOWN_STRING }

@@ -70,6 +70,7 @@ fun SettingsScreen(
     /** Aperçu validé, avec les parties cochées. */
     onImport: (ImportPreview, Set<BackupSelection.Part>) -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenHealth: () -> Unit,
     onAutoBackupNow: () -> Unit,
     smartSize: Int,
     onSmartSizeChange: (Int) -> Unit,
@@ -233,6 +234,10 @@ fun SettingsScreen(
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = onOpenEqualizer) { Text(stringResource(R.string.eq_title)) }
         Hint(stringResource(R.string.settings_equalizer_note))
+
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(onClick = onOpenHealth) { Text(stringResource(R.string.health_title)) }
+        Hint(stringResource(R.string.settings_health_note))
 
         Spacer(Modifier.height(16.dp))
         LyricsSection()

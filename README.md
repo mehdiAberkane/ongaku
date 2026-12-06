@@ -51,6 +51,11 @@ GitHub et n'envoie rien d'autre.
 - **Statistiques** : historique daté des écoutes, temps écouté par jour, semaine, mois et année,
   classements des morceaux, artistes et albums, bilan annuel. Tout reste sur le téléphone et
   entre dans la sauvegarde.
+- **Santé de la bibliothèque** (réglages) : listes en lecture seule des doublons probables (même
+  titre et même artiste, durées proches, avec dossier, format et taille), des morceaux sans titre,
+  artiste ou album selon Android, des albums sans pochette et des fichiers que le lecteur n'a pas
+  pu lire. Une correction de tags dans Ongaku retire le morceau de la liste ; chaque ligne a le
+  menu habituel (corriger les tags, mettre à la corbeille). Rien n'y est modifié.
 - **Genres et années** : onglets par genre (tag genre, Android 11 et plus) et par décennie ; albums
   en liste ou en grille de pochettes.
 - **Dossiers** : un onglet qui suit l'arborescence du téléphone ; lecture d'un dossier avec ses

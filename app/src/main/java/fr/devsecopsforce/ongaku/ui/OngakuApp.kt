@@ -365,7 +365,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         detail = when (val open = detail) {
             is Detail.Group -> open.from
             // Ouvert depuis les réglages : on y revient.
-            Detail.Equalizer -> Detail.Settings
+            Detail.Equalizer, Detail.Health -> Detail.Settings
             is Detail.Folder -> FolderTree.parent(open.path)?.takeIf { it.isNotEmpty() }?.let(Detail::Folder)
             else -> null
         }
@@ -471,6 +471,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         Detail.Stats -> stringResource(R.string.main_title_stats)
         Detail.Appearance -> stringResource(R.string.main_title_appearance)
         Detail.Equalizer -> stringResource(R.string.eq_title)
+        Detail.Health -> stringResource(R.string.health_title)
         is Detail.Folder -> FolderTree.name(currentDetail.path)
         null -> stringResource(R.string.app_name)
     }
@@ -757,6 +758,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                     onPreviewImport = { uri, onReady -> appData.previewBackup(uri, library.allTracks, onReady) },
                                     onImport = appData::importBackup,
                                     onOpenEqualizer = { detail = Detail.Equalizer },
+                                    onOpenHealth = { detail = Detail.Health },
                                     onAutoBackupNow = appData::autoBackupNow,
                                     smartSize = smartSize,
                                     onSmartSizeChange = {
@@ -766,6 +768,13 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 )
                                 currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, mergeFeaturing)
                                 currentDetail == Detail.Equalizer -> EqualizerScreen()
+                                currentDetail == Detail.Health -> HealthScreen(
+                                    tracks = library.tracks,
+                                    currentId = currentId,
+                                    actions = actions,
+                                    onPlay = playerViewModel::play,
+                                    onOpenAlbum = { group -> detail = Detail.Group(group.key, from = Detail.Health) },
+                                )
                                 currentDetail is Detail.Folder -> FolderBrowser(
                                     view = folderView ?: FolderTree.View(currentDetail.path, emptyList(), emptyList()),
                                     allTracks = folderTracks,

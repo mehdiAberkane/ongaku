@@ -24,6 +24,7 @@ import fr.devsecopsforce.ongaku.LockScreenActivity
 import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.UnreadableFiles
 import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,6 +110,7 @@ class PlaybackService : MediaLibraryService() {
             settings,
             PlayCounts(this),
             ListeningHistory.get(this),
+            UnreadableFiles(this),
             createPlayer = { buildPlayer(isActive = false) },
             onPlayerSwapped = { next ->
                 session?.player = next

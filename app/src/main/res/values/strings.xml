@@ -391,6 +391,22 @@
     <string name="eq_system_note">Le téléphone propose aussi le sien. Il s\'ajoute à celui d\'Ongaku.</string>
     <string name="eq_system_open">Ouvrir l\'égaliseur du téléphone</string>
     <string name="eq_system_missing">Ce téléphone ne propose pas d\'égaliseur à ouvrir.</string>
+    <string name="health_title">Santé de la bibliothèque</string>
+    <string name="settings_health_note">Doublons probables, tags manquants, albums sans pochette et fichiers illisibles. Lecture seule.</string>
+    <string name="health_hint">Rien n\'est modifié ici. Le menu d\'un morceau permet de corriger ses tags ou de le mettre à la corbeille.</string>
+    <string name="health_duplicates">Doublons</string>
+    <string name="health_tags">Tags manquants</string>
+    <string name="health_covers">Sans pochette</string>
+    <string name="health_unreadable">Illisibles</string>
+    <string name="health_duplicates_empty">Aucun doublon probable : même titre, même artiste et durées proches.</string>
+    <string name="health_tags_empty">Aucun morceau sans titre, sans artiste ou sans album.</string>
+    <string name="health_covers_empty">Tous les albums ont une pochette.</string>
+    <string name="health_covers_searching">Recherche des pochettes…</string>
+    <string name="health_unreadable_empty">Aucun fichier illisible : le lecteur n\'en a pas rencontré.</string>
+    <string name="health_unreadable_since">illisible depuis le %1$s</string>
+    <string name="health_missing_title">sans titre</string>
+    <string name="health_missing_artist">sans artiste</string>
+    <string name="health_missing_album">sans album</string>
     <string name="settings_equalizer_note">Bandes, préréglages et amplification des basses.</string>
     <!-- Dossiers -->
     <string name="folder_empty">Ce dossier ne contient plus de musique.</string>
