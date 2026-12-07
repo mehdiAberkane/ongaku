@@ -12,9 +12,11 @@ GitHub et n'envoie rien d'autre.
 - **Recherche et tri** : recherche dans les titres, albums et artistes, sans tenir compte des
   accents ni des majuscules ; tri des titres (titre, artiste, album, date d'ajout, durée, écoutes)
   et des albums (nom, artiste, année), retenu d'un lancement à l'autre ; index par lettre pour
-  parcourir vite les longues listes.
+  parcourir vite les longues listes. Les pages d'artiste, de genre, de liste et les favoris se
+  trient aussi, sans changer l'ordre enregistré d'une liste. Un bouton ramène au morceau en cours.
 - **Sélection multiple** : appui long sur un morceau, puis lire la sélection, la mettre en favoris,
-  l'ajouter à la file ou à une liste.
+  l'ajouter à la file ou à une liste, la retirer de la liste ouverte. Un second appui long prend tout
+  ce qui va du dernier choisi au morceau touché ; un bouton sélectionne toute la liste.
 - **Menu d'un morceau** : aller à son album ou à son artiste, voir les informations du fichier
   (format, débit, fréquence, durée, taille, emplacement, date d'ajout, écoutes), le partager avec
   une autre application par le partage d'Android (le fichier est prêté en lecture, Ongaku n'envoie rien).

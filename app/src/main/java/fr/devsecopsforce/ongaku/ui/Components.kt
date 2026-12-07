@@ -150,21 +150,30 @@ internal fun groupSubtitle(group: TrackGroup): String =
  * dans l'ordre des choix ; vide hors du mode sélection. Absente (null) là où la sélection n'a pas
  * de sens, comme l'écran du verrouillage.
  */
-internal class TrackSelection(val selected: List<Long>, val onToggle: (Long) -> Unit) {
+internal class TrackSelection(
+    val selected: List<Long>,
+    /** Morceaux de la liste affichée : « Tout sélectionner » et la sélection d'une plage portent sur eux. */
+    val shown: ShownTracks,
+    val onToggle: (Long) -> Unit,
+    val onRange: (Long) -> Unit,
+) {
+    // Une ligne demande si elle est choisie : pas en parcourant des milliers d'identifiants.
+    private val chosen = selected.toHashSet()
     val active: Boolean get() = selected.isNotEmpty()
+    fun isSelected(id: Long): Boolean = id in chosen
 }
 
 internal val LocalTrackSelection = compositionLocalOf<TrackSelection?> { null }
 
 /**
  * Un morceau. Un appui long commence la sélection ; en mode sélection, un toucher ajoute ou retire
- * le morceau au lieu de le lire.
+ * le morceau au lieu de le lire, et un autre appui long prend tout depuis le dernier choisi.
  */
 @Composable
 internal fun TrackRow(track: Track, highlighted: Boolean, actions: TrackActions, extraLabel: String? = null, onClick: () -> Unit) {
     val selection = LocalTrackSelection.current
     val selecting = selection?.active == true
-    val selected = selection != null && track.id in selection.selected
+    val selected = selection?.isSelected(track.id) == true
     val haptics = LocalHapticFeedback.current
     ListRow(
         title = track.title,
@@ -182,7 +191,7 @@ internal fun TrackRow(track: Track, highlighted: Boolean, actions: TrackActions,
         onLongClick = selection?.let { current ->
             {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                current.onToggle(track.id)
+                if (current.active) current.onRange(track.id) else current.onToggle(track.id)
             }
         },
         trailing = {
@@ -219,6 +228,8 @@ internal fun QueueMenuButton(
     onAddToPlaylist: () -> Unit,
     /** Sélection seulement : mettre les fichiers à la corbeille d'Android. */
     onTrash: (() -> Unit)? = null,
+    /** Sélection dans une liste : en retirer les morceaux choisis, sans toucher aux fichiers. */
+    onRemoveFromPlaylist: (() -> Unit)? = null,
     /** Page d'un album : choisir l'image de fond de l'écran de lecture pour ses morceaux. */
     onPickBackground: (() -> Unit)? = null,
     /** Page d'un album qui a une image de fond : la retirer. */
@@ -250,6 +261,12 @@ internal fun QueueMenuButton(
             }
             onRemoveBackground?.let { remove ->
                 MenuEntry(stringResource(R.string.menu_remove_album_background), Icons.Rounded.Delete) {
+                    open = false
+                    remove()
+                }
+            }
+            onRemoveFromPlaylist?.let { remove ->
+                MenuEntry(stringResource(R.string.menu_remove_from_playlist), Icons.Rounded.Delete) {
                     open = false
                     remove()
                 }
