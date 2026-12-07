@@ -83,6 +83,9 @@ internal val DetailSaver = Saver<Detail?, ArrayList<String>>(
     restore = { DetailCodec.decode(it) },
 )
 
+/** Nom sous lequel l'état d'un écran est gardé. */
+internal fun Detail.stateKey(): String = DetailCodec.encode(this).joinToString("|")
+
 /** Le groupe désigné par [key] (préfixe « artist: », « genre: », « decade: » ou album), tel qu'il est dans la bibliothèque actuelle. */
 internal fun findGroup(
     key: String,

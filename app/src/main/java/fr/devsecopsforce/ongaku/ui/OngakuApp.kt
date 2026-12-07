@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -274,7 +275,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         exportingId = null
         if (uri != null && id != null) appData.exportM3u(uri, id, library.allTracks)
     }
-    var m3uReport by remember { mutableStateOf<M3uImportResult?>(null) }
+    var m3uReport by libraryViewModel::m3uReport
     // Corbeille : Android demande lui-même la confirmation ; rien n'est touché sans elle.
     var trashing by rememberSaveable { mutableStateOf<LongArray?>(null) }
     var editingTags by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -391,7 +392,11 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val decades = lists?.decades
     var albumGrid by remember { mutableStateOf(sortStore.albumGrid) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    // Chaque écran garde son état (position de défilement…) quand un autre le remplace.
+    val screens = rememberSaveableStateHolder()
     val goBack: () -> Unit = {
+        // Un écran quitté par Retour repartira du haut à sa prochaine ouverture.
+        detail?.let { screens.removeState(it.stateKey()) }
         detail = when (val open = detail) {
             is Detail.Group -> open.from
             // Ouvert depuis les réglages : on y revient.
@@ -716,221 +721,226 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                     ) { padding ->
                         Box(Modifier.padding(padding).fillMaxSize()) {
                             val currentId = player.current?.mediaId
-                            when {
-                                library.error != null -> CenteredMessage(library.error.orEmpty()) {
-                                    Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_retry)) }
-                                }
-                                !library.loaded || lists == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                                    CircularProgressIndicator()
-                                }
-                                // Les réglages restent accessibles, sinon un filtre trop strict serait sans retour.
-                                library.tracks.isEmpty() && currentDetail != Detail.Settings &&
-                                    currentDetail != Detail.Appearance && currentDetail != Detail.Stats && currentDetail != Detail.Review &&
-                                    currentDetail != Detail.Equalizer -> CenteredMessage(
-                                    stringResource(
-                                        if (library.allTracks.isEmpty()) R.string.main_no_music else R.string.main_all_filtered,
-                                    ),
-                                ) {
-                                    Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_search_again)) }
-                                }
-                                // Le temps de retrouver le groupe ou de revenir en arrière : rien à afficher.
-                                currentDetail is Detail.Group -> if (openGroup != null) {
-                                    Column(Modifier.fillMaxSize()) {
-                                        if (sortableGroup != null) PageSortSelector(pageSort) { pageSort = it }
-                                        // Trié : une seule suite de morceaux, sans les en-têtes d'albums.
-                                        if (pageSort == null) {
-                                            GroupTrackList(
-                                                group = openGroup,
-                                                currentId = currentId,
-                                                actions = actions,
-                                                onPlay = playerViewModel::play,
-                                            )
-                                        } else {
-                                            key(pageSort) { TrackList(pageTracks, currentId, actions, playerViewModel::play) }
+                            screens.SaveableStateProvider(currentDetail?.stateKey() ?: "home") {
+                                when {
+                                    library.error != null -> CenteredMessage(library.error.orEmpty()) {
+                                        Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_retry)) }
+                                    }
+                                    !library.loaded || lists == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                    // Les réglages restent accessibles, sinon un filtre trop strict serait sans retour.
+                                    library.tracks.isEmpty() && currentDetail != Detail.Settings &&
+                                        currentDetail != Detail.Appearance && currentDetail != Detail.Stats &&
+                                        currentDetail != Detail.Review &&
+                                        currentDetail != Detail.Equalizer -> CenteredMessage(
+                                        stringResource(
+                                            if (library.allTracks.isEmpty()) R.string.main_no_music else R.string.main_all_filtered,
+                                        ),
+                                    ) {
+                                        Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_search_again)) }
+                                    }
+                                    // Le temps de retrouver le groupe ou de revenir en arrière : rien à afficher.
+                                    currentDetail is Detail.Group -> if (openGroup != null) {
+                                        Column(Modifier.fillMaxSize()) {
+                                            if (sortableGroup != null) PageSortSelector(pageSort) { pageSort = it }
+                                            // Trié : une seule suite de morceaux, sans les en-têtes d'albums.
+                                            if (pageSort == null) {
+                                                GroupTrackList(
+                                                    group = openGroup,
+                                                    currentId = currentId,
+                                                    actions = actions,
+                                                    onPlay = playerViewModel::play,
+                                                )
+                                            } else {
+                                                key(pageSort) { TrackList(pageTracks, currentId, actions, playerViewModel::play) }
+                                            }
                                         }
                                     }
-                                }
-                                currentDetail == Detail.Search -> SearchScreen(
-                                    query = searchQuery,
-                                    onQueryChange = { searchQuery = it },
-                                    previous = libraryViewModel.lastSearch,
-                                    search = { libraryViewModel.search(it, sortedTracks, sortedAlbums, artists) },
-                                    library = lists ?: Unit,
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                    onOpenGroup = { detail = Detail.Group(it.key, from = Detail.Search) },
-                                )
-                                currentDetail == Detail.Favorites -> WithMissingBanner(
-                                    missing = data.favorites.count { it !in existingIds },
-                                    onRemove = { appData.removeMissingFavorites(existingIds) },
-                                ) {
-                                    Column(Modifier.fillMaxSize()) {
-                                        if (favoriteTracks.isNotEmpty()) {
-                                            PlayAllButtons { shuffled -> playerViewModel.playAll(pageTracks, shuffled) }
-                                            PageSortSelector(pageSort) { pageSort = it }
-                                        }
-                                        key(pageSort) {
-                                            TrackList(
-                                                tracks = pageTracks,
-                                                currentId = currentId,
-                                                actions = actions,
-                                                onPlay = playerViewModel::play,
-                                                emptyMessage = stringResource(R.string.library_favorites_empty),
-                                            )
-                                        }
-                                    }
-                                }
-                                currentDetail is Detail.Smart -> SmartListScreen(
-                                    kind = currentDetail.kind,
-                                    tracks = smartTracks,
-                                    counts = counts,
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                    onPlayAll = playerViewModel::playAll,
-                                )
-                                currentDetail is Detail.RuleListDetail -> Column(Modifier.fillMaxSize()) {
-                                    if (ruleTracks.isNotEmpty()) {
-                                        PlayAllButtons { shuffled -> playerViewModel.playAll(ruleTracks, shuffled) }
-                                    }
-                                    TrackList(
-                                        tracks = ruleTracks,
+                                    currentDetail == Detail.Search -> SearchScreen(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        previous = libraryViewModel.lastSearch,
+                                        search = { libraryViewModel.search(it, sortedTracks, sortedAlbums, artists) },
+                                        library = lists ?: Unit,
                                         currentId = currentId,
                                         actions = actions,
                                         onPlay = playerViewModel::play,
-                                        emptyMessage = stringResource(R.string.rule_empty),
+                                        onOpenGroup = { detail = Detail.Group(it.key, from = Detail.Search) },
                                     )
-                                }
-                                currentDetail is Detail.PlaylistDetail -> WithMissingBanner(
-                                    missing = currentPlaylist?.trackIds.orEmpty().count { it !in existingIds },
-                                    onRemove = {
-                                        appData.removeMissingFromPlaylist(currentDetail.id, existingIds)
-                                    },
-                                ) {
-                                    val playlistActions = remember(actions, currentDetail.id) {
-                                        actions.copy(
-                                            removeFromPlaylist = { trackId -> appData.removeFromPlaylist(currentDetail.id, trackId) },
-                                        )
-                                    }
-                                    Column(Modifier.fillMaxSize()) {
-                                        if (playlistTracks.size > 1) PageSortSelector(pageSort) { pageSort = it }
-                                        // Trié, rien à faire glisser : l'ordre enregistré de la liste reste intact.
-                                        if (pageSort == null) {
-                                            ReorderableTrackList(
-                                                tracks = playlistTracks,
-                                                onReorder = { order -> appData.reorderPlaylist(currentDetail.id, order) },
-                                                currentId = currentId,
-                                                actions = playlistActions,
-                                                onPlay = playerViewModel::play,
-                                                emptyMessage = stringResource(R.string.library_playlist_empty),
-                                            )
-                                        } else {
-                                            key(pageSort) { TrackList(pageTracks, currentId, playlistActions, playerViewModel::play) }
+                                    currentDetail == Detail.Favorites -> WithMissingBanner(
+                                        missing = data.favorites.count { it !in existingIds },
+                                        onRemove = { appData.removeMissingFavorites(existingIds) },
+                                    ) {
+                                        Column(Modifier.fillMaxSize()) {
+                                            if (favoriteTracks.isNotEmpty()) {
+                                                PlayAllButtons { shuffled -> playerViewModel.playAll(pageTracks, shuffled) }
+                                                PageSortSelector(pageSort) { pageSort = it }
+                                            }
+                                            key(pageSort) {
+                                                TrackList(
+                                                    tracks = pageTracks,
+                                                    currentId = currentId,
+                                                    actions = actions,
+                                                    onPlay = playerViewModel::play,
+                                                    emptyMessage = stringResource(R.string.library_favorites_empty),
+                                                )
+                                            }
                                         }
                                     }
+                                    currentDetail is Detail.Smart -> SmartListScreen(
+                                        kind = currentDetail.kind,
+                                        tracks = smartTracks,
+                                        counts = counts,
+                                        currentId = currentId,
+                                        actions = actions,
+                                        onPlay = playerViewModel::play,
+                                        onPlayAll = playerViewModel::playAll,
+                                    )
+                                    currentDetail is Detail.RuleListDetail -> Column(Modifier.fillMaxSize()) {
+                                        if (ruleTracks.isNotEmpty()) {
+                                            PlayAllButtons { shuffled -> playerViewModel.playAll(ruleTracks, shuffled) }
+                                        }
+                                        TrackList(
+                                            tracks = ruleTracks,
+                                            currentId = currentId,
+                                            actions = actions,
+                                            onPlay = playerViewModel::play,
+                                            emptyMessage = stringResource(R.string.rule_empty),
+                                        )
+                                    }
+                                    currentDetail is Detail.PlaylistDetail -> WithMissingBanner(
+                                        missing = currentPlaylist?.trackIds.orEmpty().count { it !in existingIds },
+                                        onRemove = {
+                                            appData.removeMissingFromPlaylist(currentDetail.id, existingIds)
+                                        },
+                                    ) {
+                                        val playlistActions = remember(actions, currentDetail.id) {
+                                            actions.copy(
+                                                removeFromPlaylist = { trackId -> appData.removeFromPlaylist(currentDetail.id, trackId) },
+                                            )
+                                        }
+                                        Column(Modifier.fillMaxSize()) {
+                                            if (playlistTracks.size > 1) PageSortSelector(pageSort) { pageSort = it }
+                                            // Trié, rien à faire glisser : l'ordre enregistré de la liste reste intact.
+                                            if (pageSort == null) {
+                                                ReorderableTrackList(
+                                                    tracks = playlistTracks,
+                                                    onReorder = { order -> appData.reorderPlaylist(currentDetail.id, order) },
+                                                    currentId = currentId,
+                                                    actions = playlistActions,
+                                                    onPlay = playerViewModel::play,
+                                                    emptyMessage = stringResource(R.string.library_playlist_empty),
+                                                )
+                                            } else {
+                                                key(pageSort) { TrackList(pageTracks, currentId, playlistActions, playerViewModel::play) }
+                                            }
+                                        }
+                                    }
+                                    currentDetail == Detail.Settings -> SettingsScreen(
+                                        settings = settings,
+                                        allTracks = library.allTracks,
+                                        visibleCount = library.tracks.size,
+                                        mergeFeaturing = mergeFeaturing,
+                                        onMergeFeaturingChange = {
+                                            mergeFeaturing = it
+                                            settings.mergeFeaturing = it
+                                        },
+                                        // Tous les morceaux : un filtre ne doit pas vider la sauvegarde des listes.
+                                        onExport = { appData.exportBackup(it, library.allTracks) },
+                                        onPreviewImport = { uri, onReady -> appData.previewBackup(uri, library.allTracks, onReady) },
+                                        onImport = appData::importBackup,
+                                        preview = libraryViewModel.importPreview,
+                                        onPreviewChange = { libraryViewModel.importPreview = it },
+                                        onOpenEqualizer = { detail = Detail.Equalizer },
+                                        onOpenHealth = { detail = Detail.Health },
+                                        onAutoBackupNow = appData::autoBackupNow,
+                                        smartSize = smartSize,
+                                        onSmartSizeChange = {
+                                            smartSize = it
+                                            settings.smartListSize = it
+                                        },
+                                    )
+                                    currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, albums.size, artists.size) {
+                                        detail =
+                                            Detail.Review
+                                    }
+                                    currentDetail == Detail.Review -> ReviewScreen()
+                                    currentDetail == Detail.Equalizer -> EqualizerScreen()
+                                    currentDetail == Detail.Health -> HealthScreen(
+                                        tracks = library.tracks,
+                                        albums = lists?.albumGroups.orEmpty(),
+                                        currentId = currentId,
+                                        actions = actions,
+                                        onPlay = playerViewModel::play,
+                                        onOpenAlbum = { group -> detail = Detail.Group(group.key, from = Detail.Health) },
+                                    )
+                                    currentDetail is Detail.Folder -> FolderBrowser(
+                                        view = folderView ?: FolderTree.View(currentDetail.path, emptyList(), emptyList()),
+                                        allTracks = folderTracks,
+                                        showPlayAll = true,
+                                        currentId = currentId,
+                                        actions = actions,
+                                        onPlay = playerViewModel::play,
+                                        onPlayAll = playerViewModel::playAll,
+                                        onOpenFolder = { detail = Detail.Folder(it) },
+                                    )
+                                    currentDetail == Detail.Appearance -> AppearanceScreen(
+                                        data = data,
+                                        backgroundFile = appData::backgroundFile,
+                                        onPick = pickImage,
+                                        onRemove = appData::removeBackground,
+                                        // Tous les morceaux : un morceau masqué par le filtre n'a pas disparu.
+                                        missingTrackImages = data.missingTrackBackgrounds(existingIds).size,
+                                        onRemoveMissing = { appData.removeMissingBackgrounds(existingIds) },
+                                    )
+                                    else -> LibraryTabs(
+                                        tab = tab,
+                                        onTabChange = { tab = it },
+                                        tracks = sortedTracks,
+                                        trackLetters = lists?.trackLetters,
+                                        albumLetters = lists?.albumLetters,
+                                        artistLetters = lists?.artistLetters.orEmpty(),
+                                        trackSort = trackSort,
+                                        onTrackSortChange = {
+                                            trackSort = it
+                                            sortStore.trackSort = it
+                                        },
+                                        albums = sortedAlbums,
+                                        albumSort = albumSort,
+                                        onAlbumSortChange = {
+                                            albumSort = it
+                                            sortStore.albumSort = it
+                                        },
+                                        artists = artists,
+                                        currentId = currentId,
+                                        actions = actions,
+                                        onPlay = playerViewModel::play,
+                                        // « Lire » suit l'ordre affiché.
+                                        onPlayAll = { shuffled -> playerViewModel.playAll(sortedTracks, shuffled) },
+                                        onOpenGroup = { detail = Detail.Group(it.key) },
+                                        onOpenFavorites = { detail = Detail.Favorites },
+                                        smartSize = smartSize,
+                                        onOpenSmart = { detail = Detail.Smart(it) },
+                                        onOpenPlaylist = { detail = Detail.PlaylistDetail(it.id) },
+                                        onCreatePlaylist = { creatingPlaylist = true },
+                                        onImportPlaylist = { m3uImporter.launch(arrayOf("*/*")) },
+                                        ruleCounts = ruleCounts,
+                                        onOpenRuleList = { detail = Detail.RuleListDetail(it.id) },
+                                        onCreateRuleList = { editingRuleId = "" },
+                                        onOpenTrash = { trashOpen = true },
+                                        existingIds = existingIds,
+                                        folders = folderRoot,
+                                        onOpenFolder = { detail = Detail.Folder(it) },
+                                        genres = genres,
+                                        decades = decades,
+                                        albumGrid = albumGrid,
+                                        onAlbumGridChange = {
+                                            albumGrid = it
+                                            sortStore.albumGrid = it
+                                        },
+                                    )
                                 }
-                                currentDetail == Detail.Settings -> SettingsScreen(
-                                    settings = settings,
-                                    allTracks = library.allTracks,
-                                    visibleCount = library.tracks.size,
-                                    mergeFeaturing = mergeFeaturing,
-                                    onMergeFeaturingChange = {
-                                        mergeFeaturing = it
-                                        settings.mergeFeaturing = it
-                                    },
-                                    // Tous les morceaux : un filtre ne doit pas vider la sauvegarde des listes.
-                                    onExport = { appData.exportBackup(it, library.allTracks) },
-                                    onPreviewImport = { uri, onReady -> appData.previewBackup(uri, library.allTracks, onReady) },
-                                    onImport = appData::importBackup,
-                                    onOpenEqualizer = { detail = Detail.Equalizer },
-                                    onOpenHealth = { detail = Detail.Health },
-                                    onAutoBackupNow = appData::autoBackupNow,
-                                    smartSize = smartSize,
-                                    onSmartSizeChange = {
-                                        smartSize = it
-                                        settings.smartListSize = it
-                                    },
-                                )
-                                currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, albums.size, artists.size) {
-                                    detail =
-                                        Detail.Review
-                                }
-                                currentDetail == Detail.Review -> ReviewScreen()
-                                currentDetail == Detail.Equalizer -> EqualizerScreen()
-                                currentDetail == Detail.Health -> HealthScreen(
-                                    tracks = library.tracks,
-                                    albums = lists?.albumGroups.orEmpty(),
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                    onOpenAlbum = { group -> detail = Detail.Group(group.key, from = Detail.Health) },
-                                )
-                                currentDetail is Detail.Folder -> FolderBrowser(
-                                    view = folderView ?: FolderTree.View(currentDetail.path, emptyList(), emptyList()),
-                                    allTracks = folderTracks,
-                                    showPlayAll = true,
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                    onPlayAll = playerViewModel::playAll,
-                                    onOpenFolder = { detail = Detail.Folder(it) },
-                                )
-                                currentDetail == Detail.Appearance -> AppearanceScreen(
-                                    data = data,
-                                    backgroundFile = appData::backgroundFile,
-                                    onPick = pickImage,
-                                    onRemove = appData::removeBackground,
-                                    // Tous les morceaux : un morceau masqué par le filtre n'a pas disparu.
-                                    missingTrackImages = data.missingTrackBackgrounds(existingIds).size,
-                                    onRemoveMissing = { appData.removeMissingBackgrounds(existingIds) },
-                                )
-                                else -> LibraryTabs(
-                                    tab = tab,
-                                    onTabChange = { tab = it },
-                                    tracks = sortedTracks,
-                                    trackLetters = lists?.trackLetters,
-                                    albumLetters = lists?.albumLetters,
-                                    artistLetters = lists?.artistLetters.orEmpty(),
-                                    trackSort = trackSort,
-                                    onTrackSortChange = {
-                                        trackSort = it
-                                        sortStore.trackSort = it
-                                    },
-                                    albums = sortedAlbums,
-                                    albumSort = albumSort,
-                                    onAlbumSortChange = {
-                                        albumSort = it
-                                        sortStore.albumSort = it
-                                    },
-                                    artists = artists,
-                                    currentId = currentId,
-                                    actions = actions,
-                                    onPlay = playerViewModel::play,
-                                    // « Lire » suit l'ordre affiché.
-                                    onPlayAll = { shuffled -> playerViewModel.playAll(sortedTracks, shuffled) },
-                                    onOpenGroup = { detail = Detail.Group(it.key) },
-                                    onOpenFavorites = { detail = Detail.Favorites },
-                                    smartSize = smartSize,
-                                    onOpenSmart = { detail = Detail.Smart(it) },
-                                    onOpenPlaylist = { detail = Detail.PlaylistDetail(it.id) },
-                                    onCreatePlaylist = { creatingPlaylist = true },
-                                    onImportPlaylist = { m3uImporter.launch(arrayOf("*/*")) },
-                                    ruleCounts = ruleCounts,
-                                    onOpenRuleList = { detail = Detail.RuleListDetail(it.id) },
-                                    onCreateRuleList = { editingRuleId = "" },
-                                    onOpenTrash = { trashOpen = true },
-                                    existingIds = existingIds,
-                                    folders = folderRoot,
-                                    onOpenFolder = { detail = Detail.Folder(it) },
-                                    genres = genres,
-                                    decades = decades,
-                                    albumGrid = albumGrid,
-                                    onAlbumGridChange = {
-                                        albumGrid = it
-                                        sortStore.albumGrid = it
-                                    },
-                                )
                             }
                         }
                     }

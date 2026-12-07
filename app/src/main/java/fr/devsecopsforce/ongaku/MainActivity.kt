@@ -31,8 +31,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Recréée après une rotation : la demande a déjà été lancée.
         if (savedInstanceState == null) {
-            handleVoiceSearch(intent)
-            handleShortcut(intent)
+            // Rouverte depuis les applications récentes : l'ancienne demande (raccourci, voix) ne se rejoue pas.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                handleVoiceSearch(intent)
+                handleShortcut(intent)
+            }
             // Sauvegarde automatique, si elle est due (rien sinon).
             appData.autoBackupIfDue()
             // Mise à jour sur GitHub, au plus une fois par jour, si la vérification est activée.

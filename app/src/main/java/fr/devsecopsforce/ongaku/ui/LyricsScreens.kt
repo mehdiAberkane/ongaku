@@ -57,7 +57,7 @@ internal fun LyricsPanel(trackId: Long?, viewModel: PlayerViewModel, modifier: M
     val context = LocalContext.current
     var state by remember(trackId) { mutableStateOf<LyricsState>(LyricsState.Loading) }
     LaunchedEffect(trackId) {
-        val track = trackId?.let { id -> runCatching { LibraryCache.tracks(context) }.getOrNull()?.firstOrNull { it.id == id } }
+        val track = trackId?.let { id -> orNullIfUnreadable { LibraryCache.tracks(context) }?.firstOrNull { it.id == id } }
         val lyrics = track?.let { LyricsLoader.load(context, it) }
         state = if (lyrics != null) LyricsState.Found(lyrics) else LyricsState.None
     }

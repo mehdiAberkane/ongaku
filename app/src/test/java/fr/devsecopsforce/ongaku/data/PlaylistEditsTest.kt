@@ -49,4 +49,14 @@ class PlaylistEditsTest {
 
         assertEquals(listOf(3L, 9L, 1L, 2L), PlaylistEdits.reorderVisible(all, listOf(3L, 1L, 2L)))
     }
+
+    @Test
+    fun `la liste défile quand la ligne tenue approche d'un bord`() {
+        assertEquals(0f, PlaylistEdits.edgeScroll(500f, 0, 1000, 100), 0f)
+        assertEquals(0f, PlaylistEdits.edgeScroll(100f, 0, 1000, 100), 0f)
+        assertEquals(-100f / 6, PlaylistEdits.edgeScroll(50f, 0, 1000, 100), 0.01f)
+        assertEquals(100f / 6, PlaylistEdits.edgeScroll(950f, 0, 1000, 100), 0.01f)
+        assertEquals(100f / 3, PlaylistEdits.edgeScroll(4000f, 0, 1000, 100), 0.01f)
+        assertEquals(-100f / 3, PlaylistEdits.edgeScroll(-300f, 0, 1000, 100), 0.01f)
+    }
 }
