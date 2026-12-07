@@ -196,7 +196,7 @@
     <string name="appearance_backgrounds">Images de fond</string>
     <string name="appearance_background_app">Application</string>
     <string name="appearance_background_player">Écran de lecture</string>
-    <string name="appearance_background_track_note">Pour une image propre à un album, ouvre le menu ⋮ de la page de l\'album ; pour un morceau, le menu ⋮ de ce morceau. L\'image du morceau passe avant celle de l\'album.</string>
+    <string name="appearance_background_track_note">Pour une image propre à un album, ouvre le menu ⋮ de la page de l\'album ; pour un morceau, le menu ⋮ de ce morceau. L\'image du morceau passe avant celle de l\'album. L\'image d\'un album sert aussi de vignette dans la liste des albums.</string>
     <plurals name="appearance_missing_track_images">
         <item quantity="one">%1$d image de morceaux qui ne sont plus sur le téléphone</item>
         <item quantity="many">%1$d images de morceaux qui ne sont plus sur le téléphone</item>

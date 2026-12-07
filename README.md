@@ -80,7 +80,7 @@ GitHub et n'envoie rien d'autre.
   (sur certains téléphones, l'empreinte ne marche pas tant que cet écran est affiché).
 - **Widgets** : trois formats pour l'écran d'accueil (ligne, rectangle, carré).
 - **Apparence** : couleurs du système, pastilles ou couleur personnalisée au sélecteur (teinte, saturation, luminosité, aperçu clair et sombre, couleur corrigée si le thème devenait illisible), noir pur pour écran OLED, images de
-  fond (générale ou par morceau) avec flou et assombrissement, taille du texte, affichage compact.
+  fond (générale, par album ou par morceau ; celle d'un album lui sert aussi de vignette dans la liste des albums) avec flou et assombrissement, taille du texte, affichage compact.
 - **Filtres** : extensions de fichier affichées, dossiers surveillés, durée minimale et maximale.
 - **Sauvegarde complète** : une archive ZIP avec les playlists, favoris, listes par règle,
   historique et compteurs d'écoute, réglages, apparence, filtres, égaliseur et images de fond.
