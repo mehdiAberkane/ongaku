@@ -141,6 +141,8 @@ internal data class TrackActions(
     val showInfo: ((Long) -> Unit)? = null,
     /** Envoyer le fichier à une autre application (sélecteur de partage d'Android) ; null par-dessus le verrouillage. */
     val shareFile: ((Long) -> Unit)? = null,
+    /** Noter le morceau ; null par-dessus le verrouillage. */
+    val rate: ((Long) -> Unit)? = null,
 ) {
     companion object {
         /** Écran du verrouillage : seul le favori agit, les autres actions n'y sont pas proposées. */
@@ -281,6 +283,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     var editingTags by rememberSaveable { mutableStateOf<Long?>(null) }
     // Morceau dont les informations du fichier sont affichées.
     var infoTrack by rememberSaveable { mutableStateOf<Long?>(null) }
+    var ratingTrack by rememberSaveable { mutableStateOf<Long?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val ids = trashing?.toSet().orEmpty()
         trashing = null
@@ -454,6 +457,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
             goToArtist = { id -> openGroupOf(id) { it.artistKey(mergeFeaturing) } },
             showInfo = { infoTrack = it },
             shareFile = shareTrack,
+            rate = { ratingTrack = it },
         )
     }
 
@@ -476,9 +480,11 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     }
     val renamingPlaylist = renamingId?.let { id -> data.playlists.firstOrNull { it.id == id } }
     val currentRule = (currentDetail as? Detail.RuleListDetail)?.let { open -> data.ruleLists.firstOrNull { it.id == open.id } }
-    val ruleTracks = remember(currentRule, library.tracks) { currentRule?.tracks(library.tracks).orEmpty() }
-    val ruleCounts = remember(data.ruleLists, library.tracks) {
-        data.ruleLists.associate { rule -> rule.id to library.tracks.count(rule::matches) }
+    val ruleTracks = remember(currentRule, library.tracks, data.ratings) {
+        currentRule?.tracks(library.tracks, data.ratings).orEmpty()
+    }
+    val ruleCounts = remember(data.ruleLists, library.tracks, data.ratings) {
+        data.ruleLists.associate { rule -> rule.id to library.tracks.count { rule.matches(it, data.ratings) } }
     }
     // Retrouvé dans la bibliothèque actuelle : la page suit un morceau ajouté ou retiré.
     val openGroup = remember(groupKey, albums, artists, genres, decades) {
@@ -763,6 +769,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         previous = libraryViewModel.lastSearch,
                                         search = { libraryViewModel.search(it, sortedTracks, sortedAlbums, artists) },
                                         library = lists ?: Unit,
+                                        allTracks = sortedTracks,
                                         currentId = currentId,
                                         actions = actions,
                                         onPlay = playerViewModel::play,
@@ -1040,7 +1047,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         if (track == null) {
             infoTrack = null
         } else {
-            TrackInfoDialog(track, plays = counts[id] ?: 0, onDismiss = { infoTrack = null })
+            TrackInfoDialog(track, plays = counts[id] ?: 0, rating = data.ratings[id] ?: 0, onDismiss = { infoTrack = null })
         }
     }
 
@@ -1126,12 +1133,31 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         )
     }
 
+    ratingTrack?.let { id ->
+        // Morceau disparu entre-temps : rien à noter.
+        val track = allTracksById[id]
+        if (track == null) {
+            ratingTrack = null
+        } else {
+            RatingDialog(
+                track = track,
+                rating = data.ratings[id] ?: 0,
+                onRate = {
+                    appData.rate(id, it)
+                    ratingTrack = null
+                },
+                onDismiss = { ratingTrack = null },
+            )
+        }
+    }
+
     editingRuleId?.let { id ->
         val genreNames = remember(genres) { genres.orEmpty().filter { it.key != "genre:" }.map { it.title } }
         val folderPaths = remember(library.tracks) { FolderTree.allPaths(library.tracks) }
         RuleListDialog(
             initial = data.ruleLists.firstOrNull { it.id == id } ?: RuleList(id = "", name = ""),
             library = library.tracks,
+            ratings = data.ratings,
             genres = genreNames,
             folders = folderPaths,
             onConfirm = {

@@ -8,7 +8,7 @@ import fr.devsecopsforce.ongaku.data.PlaylistBackup.Imported
  */
 object BackupSelection {
     enum class Part {
-        /** Listes de lecture et favoris. */
+        /** Listes de lecture, favoris et notes. */
         PLAYLISTS,
         RULE_LISTS,
 
@@ -41,10 +41,11 @@ object BackupSelection {
         val images: Int,
         val settingsFiles: Int,
         val missing: Int,
+        val ratings: Int = 0,
     ) {
         /** Nombre d'éléments d'une partie : 0 quand la sauvegarde n'a rien à reprendre. */
         fun countOf(part: Part): Int = when (part) {
-            Part.PLAYLISTS -> playlists + favorites
+            Part.PLAYLISTS -> playlists + favorites + ratings
             Part.RULE_LISTS -> ruleLists
             Part.HISTORY -> plays + playCounts
             Part.TAG_EDITS -> tagEdits
@@ -66,6 +67,7 @@ object BackupSelection {
             imported.trackImages.size + imported.albumImages.size,
         settingsFiles = imported.settings.count { it.value.isNotEmpty() },
         missing = imported.missingList.size,
+        ratings = imported.ratings.size,
     )
 
     /**
@@ -85,6 +87,7 @@ object BackupSelection {
         return imported.copy(
             favorites = if (Part.PLAYLISTS in parts) imported.favorites else emptySet(),
             playlists = if (Part.PLAYLISTS in parts) imported.playlists else emptyList(),
+            ratings = if (Part.PLAYLISTS in parts) imported.ratings else emptyMap(),
             ruleLists = if (Part.RULE_LISTS in parts) imported.ruleLists else emptyList(),
             history = if (history) imported.history else emptyList(),
             listeningDays = if (history) imported.listeningDays else emptyMap(),

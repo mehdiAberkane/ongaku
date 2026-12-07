@@ -16,8 +16,15 @@ data class RuleList(
     val maxSeconds: Int = 0,
     /** Dossier, sous-dossiers compris ([FolderTree]). */
     val folder: String = "",
+    /** Le compositeur contient ce texte, sans tenir compte des accents ni de la casse. */
+    val composer: String = "",
+    /** Note minimale, de 1 à [Ratings.MAX] étoiles. */
+    val minRating: Int = 0,
 ) {
-    fun matches(track: Track): Boolean {
+    /** [ratings] : les notes de l'utilisateur, nécessaires à la condition [minRating]. */
+    fun matches(track: Track, ratings: Map<Long, Int> = emptyMap()): Boolean {
+        if (minRating > 0 && (ratings[track.id] ?: 0) < minRating) return false
+        if (composer.isNotBlank() && composer.trim().searchKey() !in track.composer.searchKey()) return false
         if (genre.isNotBlank() && genreNames(track.genre).none { it.equals(genre.trim(), ignoreCase = true) }) return false
         if (yearFrom > 0 && track.year < yearFrom) return false
         if (yearTo > 0 && (track.year == 0 || track.year > yearTo)) return false
@@ -29,12 +36,13 @@ data class RuleList(
     }
 
     /** Morceaux de la liste : par artiste, puis par album, puis dans l'ordre des pistes. */
-    fun tracks(library: List<Track>): List<Track> = library.filter(::matches)
+    fun tracks(library: List<Track>, ratings: Map<Long, Int> = emptyMap()): List<Track> = library.filter { matches(it, ratings) }
         .sortedWith(compareBy({ it.artist.searchKey() }, { it.album.searchKey() }, { it.trackNumber }, { it.title.searchKey() }))
 
     /** Au moins une condition : sinon la liste reprendrait toute la bibliothèque. */
     val hasRule: Boolean
-        get() = genre.isNotBlank() || yearFrom > 0 || yearTo > 0 || minSeconds > 0 || maxSeconds > 0 || folder.isNotBlank()
+        get() = genre.isNotBlank() || yearFrom > 0 || yearTo > 0 || minSeconds > 0 || maxSeconds > 0 || folder.isNotBlank() ||
+            composer.isNotBlank() || minRating > 0
 
     /** Bornes dans le bon ordre : une plage impossible donnerait une liste toujours vide. */
     val rangesValid: Boolean

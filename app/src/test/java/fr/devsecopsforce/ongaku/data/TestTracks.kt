@@ -23,6 +23,7 @@ internal fun track(
     albumMissing: Boolean = false,
     genre: String = "",
     artworkUri: Uri = Uri.EMPTY,
+    composer: String = "",
 ) = Track(
     id = id,
     title = title,
@@ -44,6 +45,7 @@ internal fun track(
     titleMissing = titleMissing,
     albumMissing = albumMissing,
     genre = genre,
+    composer = composer,
 )
 
 /** Le même fichier, auquel Android a donné un autre identifiant. */

@@ -141,7 +141,7 @@ private fun partLabel(part: Part) = when (part) {
 
 @Composable
 private fun partDetail(part: Part, summary: BackupSelection.Summary): String = when (part) {
-    Part.PLAYLISTS -> stringResource(R.string.backup_detail_playlists, summary.playlists, summary.favorites)
+    Part.PLAYLISTS -> stringResource(R.string.backup_detail_playlists, summary.playlists, summary.favorites, summary.ratings)
     Part.RULE_LISTS -> stringResource(R.string.backup_detail_rules, summary.ruleLists)
     Part.HISTORY -> stringResource(R.string.backup_detail_history, summary.plays, summary.playCounts)
     Part.TAG_EDITS -> stringResource(R.string.backup_detail_tags, summary.tagEdits)

@@ -3,8 +3,10 @@ package fr.devsecopsforce.ongaku.data
 import android.net.Uri
 
 /**
- * Arborescence montrée à la voiture (Android Auto) : favoris, listes, albums, artistes et ajouts
- * récents, puis leurs morceaux. Sans Android ni Media3 : le service ne fait que la traduire.
+ * Arborescence montrée à la voiture (Android Auto). Au premier niveau, quatre entrées au plus (la
+ * voiture en montre des onglets) : favoris, listes, albums, et « Plus » pour les artistes, les ajouts
+ * récents, les plus écoutés, les genres, les listes par règle et les dossiers. Sans Android ni Media3 :
+ * le service ne fait que la traduire.
  *
  * Identifiants : un dossier est « favorites », « playlists », « playlist/<id> », « album/<clé> »…
  * Un morceau est « <dossier>#<identifiant du morceau> » : la voiture le renvoie quand on le
@@ -17,11 +19,28 @@ object CarBrowser {
     const val ALBUMS = "albums"
     const val ARTISTS = "artists"
     const val RECENT = "recent"
+    const val MORE = "more"
+    const val MOST_PLAYED = "most"
+    const val GENRES = "genres"
+    const val RULES = "rules"
+    const val FOLDERS = "folders"
 
     /** Taille de « Ajouts récents » dans la voiture. */
     const val RECENT_SIZE = 50
 
-    data class Labels(val favorites: String, val playlists: String, val albums: String, val artists: String, val recent: String)
+    data class Labels(
+        val favorites: String,
+        val playlists: String,
+        val albums: String,
+        val artists: String,
+        val recent: String,
+        val more: String,
+        val mostPlayed: String,
+        val genres: String,
+        val rules: String,
+        val folders: String,
+        val unknownGenre: String,
+    )
 
     data class Node(
         val id: String,
@@ -34,7 +53,14 @@ object CarBrowser {
     )
 
     /** Ce que la voiture peut parcourir : la bibliothèque affichée et les données de l'utilisateur. */
-    data class Source(val tracks: List<Track>, val data: AppData, val mergeFeaturing: Boolean) {
+    data class Source(
+        val tracks: List<Track>,
+        val data: AppData,
+        val mergeFeaturing: Boolean,
+        val counts: Map<Long, Int> = emptyMap(),
+        val lastPlayed: Map<Long, Long> = emptyMap(),
+        val smartSize: Int = SmartLists.DEFAULT_SIZE,
+    ) {
         val albums by lazy { tracks.albums() }
         val artists by lazy { tracks.artists(mergeFeaturing) }
         val byId by lazy { tracks.associateBy { it.id } }
@@ -44,13 +70,34 @@ object CarBrowser {
         Node(FAVORITES, labels.favorites, browsable = true),
         Node(PLAYLISTS, labels.playlists, browsable = true),
         Node(ALBUMS, labels.albums, browsable = true),
+        Node(MORE, labels.more, browsable = true),
+    )
+
+    private fun more(labels: Labels): List<Node> = listOf(
         Node(ARTISTS, labels.artists, browsable = true),
         Node(RECENT, labels.recent, browsable = true),
+        Node(MOST_PLAYED, labels.mostPlayed, browsable = true),
+        Node(GENRES, labels.genres, browsable = true),
+        Node(RULES, labels.rules, browsable = true),
+        Node(FOLDERS, labels.folders, browsable = true),
     )
+
+    private fun folderNodes(view: FolderTree.View): List<Node> = view.subfolders.map {
+        Node("folder/${it.path}", it.name, browsable = true)
+    }
 
     /** Enfants d'un dossier ; null pour un identifiant inconnu. */
     fun children(parentId: String, source: Source, labels: Labels): List<Node>? = when {
         parentId == ROOT -> root(labels)
+        parentId == MORE -> more(labels)
+        parentId == GENRES -> source.tracks.genres(labels.unknownGenre).map { Node("genre/${it.key}", it.title, browsable = true) }
+        parentId == RULES -> source.data.ruleLists.map { Node("rule/${it.id}", it.name, browsable = true) }
+        parentId == FOLDERS -> FolderTree.view(source.tracks, "").let { view ->
+            folderNodes(view) + view.tracks.map { trackNode(parentId, it) }
+        }
+        parentId.startsWith("folder/") -> FolderTree.view(source.tracks, parentId.removePrefix("folder/"))
+            .takeIf { it.subfolders.isNotEmpty() || it.tracks.isNotEmpty() }
+            ?.let { view -> folderNodes(view) + view.tracks.map { trackNode(parentId, it) } }
         parentId == PLAYLISTS -> source.data.playlists.map { Node("playlist/${it.id}", it.name, browsable = true) }
         parentId == ALBUMS -> source.albums.map { Node("album/${it.key}", it.title, it.subtitle, true, it.artworkUri) }
         parentId == ARTISTS -> source.artists.map { Node("artist/${it.key}", it.title, browsable = true, artworkUri = it.artworkUri) }
@@ -67,8 +114,35 @@ object CarBrowser {
                 source.data.playlists.firstOrNull { it.id == arg }?.trackIds?.mapNotNull(source.byId::get)
             parentId.startsWith("album/") -> source.albums.firstOrNull { it.key == arg }?.tracks
             parentId.startsWith("artist/") -> source.artists.firstOrNull { it.key == arg }?.tracks
+            parentId == MOST_PLAYED -> SmartLists.build(
+                SmartList.MOST_PLAYED,
+                source.tracks,
+                source.counts,
+                source.lastPlayed,
+                source.data.favorites,
+                nowMs = 0,
+                size = source.smartSize,
+            )
+            // « Genre inconnu » ne dépend pas de son libellé, absent ici.
+            parentId.startsWith("genre/") -> source.tracks.genres("").firstOrNull { it.key == arg }?.tracks
+            parentId.startsWith("rule/") ->
+                source.data.ruleLists.firstOrNull { it.id == arg }?.tracks(source.tracks, source.data.ratings)
+            // Seuls les fichiers du dossier lui-même, comme la liste qu'on a sous les yeux.
+            parentId == FOLDERS -> FolderTree.view(source.tracks, "").tracks
+            parentId.startsWith("folder/") -> FolderTree.view(source.tracks, arg).tracks.takeIf { it.isNotEmpty() }
             else -> null
         }
+    }
+
+    /** Le dossier d'identifiant [id], cherché dans la liste qui le contient ; null s'il n'existe plus. */
+    fun folder(id: String, source: Source, labels: Labels): Node? {
+        val kind = id.substringBefore('/')
+        val parent = when {
+            '/' !in id -> return (root(labels) + more(labels)).firstOrNull { it.id == id }
+            kind == "folder" -> FolderTree.parent(id.removePrefix("folder/")).let { if (it.isNullOrEmpty()) FOLDERS else "folder/$it" }
+            else -> "${kind}s"
+        }
+        return children(parent, source, labels)?.firstOrNull { it.id == id }
     }
 
     fun trackNode(parentId: String, track: Track) =

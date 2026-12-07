@@ -19,7 +19,9 @@ import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.CarBrowser
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
+import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import fr.devsecopsforce.ongaku.ui.AppDataRepository
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,12 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
             albums = context.getString(R.string.library_tab_albums),
             artists = context.getString(R.string.library_tab_artists),
             recent = context.getString(R.string.main_title_recent),
+            more = context.getString(R.string.car_more),
+            mostPlayed = context.getString(R.string.car_most_played),
+            genres = context.getString(R.string.car_genres),
+            rules = context.getString(R.string.car_rules),
+            folders = context.getString(R.string.car_folders),
+            unknownGenre = context.getString(R.string.car_unknown_genre),
         )
     }
 
@@ -65,11 +73,7 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
             CarBrowser.playFrom(mediaId, source)?.let { (tracks, index) ->
                 CarBrowser.trackNode(mediaId.substringBeforeLast('#'), tracks[index])
             }
-                ?: CarBrowser.root(labels).firstOrNull { it.id == mediaId }
-                ?: CarBrowser.children(mediaId.substringBefore('/').let { prefix -> "${prefix}s" }, source, labels)?.firstOrNull {
-                    it.id ==
-                        mediaId
-                }
+                ?: CarBrowser.folder(mediaId, source, labels)
                 ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         LibraryResult.ofItem(toMediaItem(node), null)
     }
@@ -131,8 +135,12 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
         val tracks = LibraryCache.tracks(context)
         val data = AppDataRepository.get(context).loaded()
         val mergeFeaturing = PlaybackSettings(context).mergeFeaturing
-        sources.get(listOf(tracks, filter, data, mergeFeaturing)) {
-            CarBrowser.Source(tracks = tracks.filter(filter::matches), data = data, mergeFeaturing = mergeFeaturing)
+        val playCounts = PlayCounts(context)
+        val counts = playCounts.all()
+        val lastPlayed = playCounts.lastPlayed()
+        val smartSize = SmartLists.size(PlaybackSettings(context).smartListSize)
+        sources.get(listOf(tracks, filter, data, mergeFeaturing, counts, lastPlayed, smartSize)) {
+            CarBrowser.Source(tracks.filter(filter::matches), data, mergeFeaturing, counts, lastPlayed, smartSize)
         }
     }
 

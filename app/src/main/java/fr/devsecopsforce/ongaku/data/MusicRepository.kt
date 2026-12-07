@@ -40,6 +40,8 @@ data class Track(
     val albumMissing: Boolean = false,
     /** Tag genre tel quel, éventuellement plusieurs séparés par « ; » ; vide s'il manque (voir [genreNames]). */
     val genre: String = "",
+    /** Compositeur indiqué par le fichier ; vide s'il n'en dit rien. */
+    val composer: String = "",
 ) {
     /** Numéro de disque : MediaStore l'encode dans les milliers du numéro de piste ; 0 s'il manque. */
     val discNumber: Int get() = trackNumber / 1000
@@ -79,6 +81,7 @@ class MusicRepository(private val context: Context) {
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.COMPOSER,
             ALBUM_ARTIST,
             GENRE.takeIf { withGenre },
         ).toTypedArray()
@@ -107,6 +110,7 @@ class MusicRepository(private val context: Context) {
             val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             val pathColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val albumArtistColumn = cursor.getColumnIndex(ALBUM_ARTIST)
+            val composerColumn = cursor.getColumnIndex(MediaStore.Audio.Media.COMPOSER)
             val genreColumn = if (withGenre) cursor.getColumnIndex(GENRE) else -1
 
             while (cursor.moveToNext()) {
@@ -137,6 +141,11 @@ class MusicRepository(private val context: Context) {
                     artworkUri = ContentUris.withAppendedId(ALBUM_ART_URI, albumId),
                     relativePath = path.removePrefix(INTERNAL_STORAGE_PREFIX),
                     albumArtist = albumArtistColumn.takeIf { it >= 0 }
+                        ?.let(cursor::getString)
+                        ?.trim()
+                        ?.takeUnless { it == MediaStore.UNKNOWN_STRING }
+                        .orEmpty(),
+                    composer = composerColumn.takeIf { it >= 0 }
                         ?.let(cursor::getString)
                         ?.trim()
                         ?.takeUnless { it == MediaStore.UNKNOWN_STRING }

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AudioDetails
+import fr.devsecopsforce.ongaku.data.Ratings
 import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainTags
 import fr.devsecopsforce.ongaku.data.Track
@@ -29,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun TrackInfoDialog(track: Track, plays: Int, onDismiss: () -> Unit) {
+internal fun TrackInfoDialog(track: Track, plays: Int, rating: Int, onDismiss: () -> Unit) {
     val context = LocalContext.current
     // L'en-tête du fichier se lit hors du fil principal ; null tant qu'il n'est pas lu.
     val details by produceState<AudioDetails?>(null, track.uri) {
@@ -65,6 +66,8 @@ internal fun TrackInfoDialog(track: Track, plays: Int, onDismiss: () -> Unit) {
                     InfoLine(R.string.info_path, track.relativePath.ifEmpty { unknown })
                     InfoLine(R.string.info_date_added, TrackDetails.dateAdded(track.dateAddedSeconds) ?: unknown)
                     InfoLine(R.string.info_plays, plays.toString())
+                    if (track.composer.isNotEmpty()) InfoLine(R.string.info_composer, track.composer)
+                    InfoLine(R.string.info_rating, if (rating > 0) Ratings.stars(rating) else stringResource(R.string.info_no_rating))
                 }
             }
         },

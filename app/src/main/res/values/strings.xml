@@ -140,9 +140,9 @@
     <string name="sort_year">Année, récents d\'abord</string>
 
     <!-- Recherche -->
-    <string name="search_placeholder">Titre, album ou artiste</string>
+    <string name="search_placeholder">Titre, artiste, album, genre…</string>
     <string name="search_clear">Effacer la recherche</string>
-    <string name="search_hint">Cherche dans tes titres, albums et artistes. Les accents et les majuscules ne comptent pas.</string>
+    <string name="search_hint">Cherche dans les titres, albums, artistes, genres, années, dossiers et noms de fichiers. Les accents et les majuscules ne comptent pas.</string>
     <string name="search_no_result">Aucun résultat pour « %1$s ».</string>
     <string name="search_section_tracks">Titres (%1$d)</string>
     <string name="search_section_albums">Albums (%1$d)</string>
@@ -292,13 +292,13 @@
     <string name="backup_preview_missing_show">Voir la liste</string>
     <string name="backup_missing_title">Morceaux introuvables</string>
     <string name="backup_missing_hint">Recopiez-les sur ce téléphone, puis importez de nouveau la sauvegarde : ils seront retrouvés par leur titre, leur artiste et leur album.</string>
-    <string name="backup_part_playlists">Listes et favoris</string>
+    <string name="backup_part_playlists">Listes, favoris et notes</string>
     <string name="backup_part_rules">Listes par règle</string>
     <string name="backup_part_history">Historique et compteurs d\'écoute</string>
     <string name="backup_part_tags">Corrections de tags et pochettes</string>
     <string name="backup_part_images">Images de fond</string>
     <string name="backup_part_settings">Réglages</string>
-    <string name="backup_detail_playlists">%1$d liste(s), %2$d favori(s)</string>
+    <string name="backup_detail_playlists">%1$d liste(s), %2$d favori(s), %3$d note(s)</string>
     <string name="backup_detail_rules">%1$d liste(s) par règle</string>
     <string name="backup_detail_history">%1$d écoute(s), %2$d morceau(x) avec compteur</string>
     <string name="backup_detail_tags">%1$d morceau(x) corrigé(s)</string>
@@ -456,7 +456,7 @@
     <!-- Listes par règle -->
     <string name="rule_section">Listes par règle</string>
     <string name="rule_new">Nouvelle liste par règle</string>
-    <string name="rule_new_subtitle">Genre, années, durée, dossier : la liste se met à jour seule</string>
+    <string name="rule_new_subtitle">Genre, années, durée, dossier, note… : la liste se met à jour seule</string>
     <string name="rule_edit">Modifier la règle</string>
     <string name="rule_delete">Supprimer la liste</string>
     <string name="rule_delete_text">Seule la liste est supprimée : tes morceaux restent sur le téléphone.</string>
@@ -731,4 +731,29 @@
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
     <string name="fast_scroll_go_to">Aller à la lettre %1$s</string>
+    <string name="car_more">Plus</string>
+    <string name="car_most_played">Les plus écoutés</string>
+    <string name="car_genres">Genres</string>
+    <string name="car_rules">Listes par règle</string>
+    <string name="car_folders">Dossiers</string>
+    <string name="car_unknown_genre">Genre inconnu</string>
+    <string name="menu_rate">Noter</string>
+    <string name="menu_rate_current">Noter (%1$s)</string>
+    <string name="rating_remove">Retirer la note</string>
+    <string name="info_composer">Compositeur</string>
+    <string name="info_rating">Note</string>
+    <string name="info_no_rating">Pas de note</string>
+    <string name="rule_composer">Compositeur contient</string>
+    <string name="rule_rating">Note</string>
+    <string name="rule_rating_at_least">%1$s et plus</string>
+    <string name="search_recent">Recherches récentes</string>
+    <string name="search_recent_clear">Effacer les recherches récentes</string>
+    <string name="search_in_lyrics">Chercher aussi dans les paroles</string>
+    <string name="search_lyrics_progress">Lecture des paroles : %1$d sur %2$d</string>
+    <string name="search_section_lyrics">Dans les paroles (%1$d)</string>
+    <plurals name="rating_stars">
+        <item quantity="one">%d étoile</item>
+        <item quantity="many">%d étoiles</item>
+        <item quantity="other">%d étoiles</item>
+    </plurals>
 </resources>

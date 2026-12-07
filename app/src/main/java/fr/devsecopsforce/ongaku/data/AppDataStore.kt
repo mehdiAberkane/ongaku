@@ -37,6 +37,8 @@ data class AppData(
     val tagEdits: Map<Long, TagEdit> = emptyMap(),
     /** Listes supprimées, gardées trente jours ([PlaylistTrash]) ; champ facultatif, absent des fichiers d'avant. */
     val trashedPlaylists: List<TrashedPlaylist> = emptyList(),
+    /** Note de 1 à [Ratings.MAX] étoiles par morceau ; champ facultatif, absent des fichiers d'avant. */
+    val ratings: Map<Long, Int> = emptyMap(),
 )
 
 /**
@@ -190,6 +192,7 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
                 "tagEdits",
                 JSONObject().apply { data.tagEdits.forEach { (id, edit) -> put(id.toString(), tagEditJson(edit)) } },
             )
+            .put("ratings", JSONObject().apply { data.ratings.forEach { (id, stars) -> put(id.toString(), stars) } })
             .toString()
     }
 
@@ -249,6 +252,15 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
         } else {
             emptyMap()
         }
+        val ratings = if (json.has("ratings") && !json.isNull("ratings")) {
+            val objects = json.getJSONObject("ratings")
+            objects.keys().asSequence().associate { key ->
+                (key.toLongOrNull() ?: throw JSONException("identifiant illisible : $key")) to
+                    (objects.optIntStrict(key).takeIf { it in 1..Ratings.MAX } ?: throw JSONException("note illisible : $key"))
+            }
+        } else {
+            emptyMap()
+        }
         val data = AppData(
             favorites = favorites,
             playlists = playlists,
@@ -260,6 +272,7 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
             ruleLists = ruleLists,
             tagEdits = tagEdits,
             trashedPlaylists = trashedPlaylists,
+            ratings = ratings,
         )
         val unknown = JSONObject()
         json.keys().forEach { key -> if (key !in KNOWN_FIELDS) unknown.put(key, json.get(key)) }
@@ -297,6 +310,8 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
         .put("minSeconds", list.minSeconds)
         .put("maxSeconds", list.maxSeconds)
         .put("folder", list.folder)
+        .put("composer", list.composer)
+        .put("minRating", list.minRating)
 
     /** Seuls les champs corrigés sont écrits. */
     private fun tagEditJson(edit: TagEdit) = JSONObject().apply {
@@ -329,6 +344,8 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
         minSeconds = json.optIntStrict("minSeconds"),
         maxSeconds = json.optIntStrict("maxSeconds"),
         folder = json.optStringStrict("folder").orEmpty(),
+        composer = json.optStringStrict("composer").orEmpty(),
+        minRating = json.optIntStrict("minRating"),
     )
 
     private fun JSONObject.optIntStrict(key: String): Int =
@@ -369,7 +386,7 @@ class AppDataStore(context: Context, private val read: (File) -> String = { it.r
         const val MAX_CORRUPT_COPIES = 5
         private val KNOWN_FIELDS = setOf(
             "version", "favorites", "playlists", "appBackground", "playerBackground", "trackBackgrounds",
-            "albumBackgrounds", "widgetBackground", "ruleLists", "tagEdits", "trashedPlaylists",
+            "albumBackgrounds", "widgetBackground", "ruleLists", "tagEdits", "trashedPlaylists", "ratings",
         )
 
         /**
