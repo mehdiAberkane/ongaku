@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -279,6 +280,12 @@ internal fun TrackMenuButton(trackId: Long, actions: TrackActions, queueEntries:
                 MenuEntry(stringResource(R.string.menu_add_to_queue), Icons.AutoMirrored.Rounded.QueueMusic) {
                     open = false
                     actions.addToQueue(trackId)
+                }
+            }
+            actions.startMix?.let { mix ->
+                MenuEntry(stringResource(R.string.menu_start_mix), Icons.Rounded.AutoAwesome) {
+                    open = false
+                    mix(trackId)
                 }
             }
             MenuEntry(stringResource(R.string.menu_add_to_playlist), Icons.AutoMirrored.Rounded.PlaylistAdd) {

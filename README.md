@@ -26,6 +26,10 @@ GitHub et n'envoie rien d'autre.
   n'est pas modifié) et entrent dans la sauvegarde ; un bouton revient aux tags du fichier.
 - **Lecture** : file d'attente, lecture aléatoire, répétition, fondu enchaîné réglable, pause quand
   les écouteurs sont débranchés, reprise de la dernière file au redémarrage.
+- **Mix et file sans fin** : « Lancer un mix » (menu d'un morceau) enchaîne une cinquantaine de
+  titres proches (artiste, genre, décennie, morceaux souvent écoutés à la suite), sans deux fois de
+  suite le même artiste. La « file sans fin » (désactivée par défaut) ajoute des titres proches quand
+  la file arrive au bout. Tout est calculé sur le téléphone, dans le filtre de la bibliothèque.
 - **Normalisation du volume** (ReplayGain, désactivée par défaut) : un morceau trop fort est baissé
   d'après les étiquettes REPLAYGAIN_TRACK_GAIN et REPLAYGAIN_ALBUM_GAIN du fichier (FLAC, Ogg, MP3,
   M4A), en mode piste ou album, avec une préamplification réglable. Le volume d'Android ne sait que

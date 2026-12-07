@@ -41,6 +41,7 @@ class PlaybackService : MediaLibraryService() {
     private var crossfade: CrossfadeController? = null
     private var sleepTimer: SleepTimer? = null
     private var effects: AudioEffects? = null
+    private var endlessQueue: EndlessQueue? = null
 
     /**
      * Session audio partagée par le lecteur actif et le lecteur de relève : l'égaliseur, attaché à
@@ -59,6 +60,7 @@ class PlaybackService : MediaLibraryService() {
                 (session?.player as? ExoPlayer)
                     ?.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
             }
+            if (key == PlaybackSettings.KEY_ENDLESS_QUEUE) endlessQueue?.check()
             if (key == PlaybackSettings.KEY_SPEED || key == PlaybackSettings.KEY_KEEP_PITCH) {
                 crossfade?.applyPlaybackParameters()
             }
@@ -134,10 +136,14 @@ class PlaybackService : MediaLibraryService() {
                 refreshButtons()
                 stateKeeper?.switchTo(next)
                 sleepTimer?.onPlayerSwapped(next)
+                endlessQueue?.switchTo(next)
             },
         )
         crossfade?.applyPlaybackParameters()
         sleepTimer = SleepTimer(settings) { crossfade }
+        endlessQueue = EndlessQueue(this, scope, settings, player)
+        // Un minuteur « fin du morceau » annulé : la file peut de nouveau se compléter.
+        scope.launch { SleepTimer.state.collect { endlessQueue?.check() } }
         settings.prefs.registerOnSharedPreferenceChangeListener(settingsListener)
         // Lecture lancée sans ouvrir Ongaku (Bluetooth, voiture) : la sauvegarde due part aussi.
         appData.autoBackupIfDue()
@@ -206,6 +212,8 @@ class PlaybackService : MediaLibraryService() {
         stateKeeper?.release()
         stateKeeper = null
         autoplay.stop()
+        endlessQueue?.release()
+        endlessQueue = null
         sleepTimer?.release()
         sleepTimer = null
         effects?.release()
