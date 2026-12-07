@@ -709,4 +709,6 @@
     <string name="list_jump_current">Aller au morceau en cours</string>
     <string name="sort_original">Ordre d\'origine</string>
     <string name="tags_missing">Ce morceau est introuvable : son fichier a peut-être été déplacé ou supprimé.</string>
+    <string name="autoplay_log_paused_again">seconde pause demandée : surveillance arrêtée, pas de relance</string>
+    <string name="autoplay_log_foreground_refused">Android a refusé le service de lecture au premier plan</string>
 </resources>

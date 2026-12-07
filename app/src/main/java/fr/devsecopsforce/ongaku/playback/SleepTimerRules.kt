@@ -50,6 +50,13 @@ object SleepTimerRules {
     /** Minuteur à durée arrivé à échéance : la lecture s'arrête. La fin du morceau, c'est le lecteur. */
     fun expired(atTrackEnd: Boolean, remainingMs: Long?): Boolean = !atTrackEnd && remainingMs != null && remainingMs <= 0
 
+    /**
+     * À l'échéance, mettre en pause ? Seulement une lecture déjà demandée avant elle
+     * ([requestedSinceMs], null à l'arrêt) : un minuteur écoulé pendant une pause ne coupe pas la
+     * lecture relancée ensuite.
+     */
+    fun shouldPause(requestedSinceMs: Long?, deadlineMs: Long): Boolean = requestedSinceMs != null && requestedSinceMs < deadlineMs
+
     /** Texte du temps restant : « 29:41 », ou « 1:05:00 » au-delà d'une heure. */
     fun format(remainingMs: Long): String {
         val total = (remainingMs + 999) / 1000

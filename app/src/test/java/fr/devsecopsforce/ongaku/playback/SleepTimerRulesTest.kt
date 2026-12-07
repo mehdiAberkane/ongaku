@@ -61,6 +61,14 @@ class SleepTimerRulesTest {
     }
 
     @Test
+    fun `à l'échéance, seule une lecture demandée avant elle est mise en pause`() {
+        assertTrue(SleepTimerRules.shouldPause(requestedSinceMs = 0, deadlineMs = 30 * minute))
+        // Relancée après l'échéance passée en pause : le minuteur s'efface sans rien couper.
+        assertFalse(SleepTimerRules.shouldPause(requestedSinceMs = 31 * minute, deadlineMs = 30 * minute))
+        assertFalse(SleepTimerRules.shouldPause(requestedSinceMs = null, deadlineMs = 30 * minute))
+    }
+
+    @Test
     fun `temps restant affiché arrondi à la seconde supérieure`() {
         assertEquals("30:00", SleepTimerRules.format(30 * minute))
         assertEquals("29:42", SleepTimerRules.format(29 * minute + 41_001))

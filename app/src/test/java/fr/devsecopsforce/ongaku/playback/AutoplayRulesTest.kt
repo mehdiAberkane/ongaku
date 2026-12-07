@@ -37,6 +37,12 @@ class AutoplayRulesTest {
     }
 
     @Test
+    fun `une pause de la voiture est contredite une fois, pas deux`() {
+        assertTrue(AutoplayRules.keepWatching(pausesReceived = 1))
+        assertFalse(AutoplayRules.keepWatching(pausesReceived = 2))
+    }
+
+    @Test
     fun `Ongaku et la notification du système rendent la main à l'utilisateur`() {
         assertTrue(AutoplayRules.userTookOver(own, own))
         assertTrue(AutoplayRules.userTookOver("com.android.systemui", own))

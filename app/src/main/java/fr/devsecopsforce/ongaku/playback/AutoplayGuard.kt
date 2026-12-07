@@ -29,6 +29,7 @@ class AutoplayGuard(private val context: Context, private val scope: CoroutineSc
     /** Appareil surveillé ; null hors surveillance. */
     private var deviceAddress: String? = null
     private var resumes = 0
+    private var pausesReceived = 0
     private var stoppedByUser = false
 
     fun start(address: String, name: String) {
@@ -36,6 +37,7 @@ class AutoplayGuard(private val context: Context, private val scope: CoroutineSc
         val current = player() ?: return
         deviceAddress = address
         resumes = 0
+        pausesReceived = 0
         stoppedByUser = false
         if (current.mediaItemCount == 0) {
             // La file est chargée ici et non par le récepteur : Media3 exécuterait cette commande
@@ -72,7 +74,17 @@ class AutoplayGuard(private val context: Context, private val scope: CoroutineSc
             stop()
         } else {
             journal(R.string.autoplay_log_play_pause_from, controllerPackage)
+            // Appelée avant d'appliquer la commande : si la lecture est demandée, c'est une pause.
+            if (player()?.playWhenReady == true && !AutoplayRules.keepWatching(++pausesReceived)) {
+                journal(R.string.autoplay_log_paused_again)
+                stop()
+            }
         }
+    }
+
+    /** Android a refusé de passer le service au premier plan : la lecture lancée peut être coupée. */
+    fun onForegroundRefused() {
+        if (deviceAddress != null) journal(R.string.autoplay_log_foreground_refused)
     }
 
     private fun play(current: Player, message: String) {

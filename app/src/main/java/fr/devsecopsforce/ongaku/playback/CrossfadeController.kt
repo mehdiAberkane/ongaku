@@ -88,7 +88,9 @@ class CrossfadeController(
         set(value) {
             field = value
             if (value) cancelIncoming()
-            player.pauseAtEndOfMediaItems = value
+            // Un fondu en cours s'en sert : la relâcher ferait passer le lecteur actif au suivant,
+            // et le morceau déjà commencé par la relève repartirait du début.
+            if (!fading) player.pauseAtEndOfMediaItems = value
             evaluate()
         }
 
@@ -187,7 +189,15 @@ class CrossfadeController(
         resetTrackListening()
         if (playing && player.isPlaying) startListening()
         scheduleCount()
-        // Morceau suivant ou précédent demandé à la main : la relève ne correspond plus.
+        // « Suivant » pendant le fondu : la relève joue déjà ce morceau, le fondu se termine.
+        if (fading && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && player.currentMediaItemIndex == incomingIndex) {
+            handler.removeCallbacks(fadeStep)
+            player.volume = 0f
+            // Après la commande en cours : le lecteur qui la traite va être libéré.
+            handler.post { finishFade() }
+            return
+        }
+        // Autre morceau demandé à la main : la relève ne correspond plus.
         cancelIncoming()
         evaluate()
     }
@@ -412,6 +422,7 @@ class CrossfadeController(
             remainingMs = fadeEndPositionMs - player.currentPosition,
             fadeDurationMs = fadeDurationMs,
             elapsedMs = SystemClock.elapsedRealtime() - fadeStartMs,
+            speed = player.playbackParameters.speed,
         )
         when (step) {
             CrossfadeRules.Fade.Cancel -> {
