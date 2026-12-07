@@ -94,6 +94,9 @@ sealed interface BackgroundTarget {
  */
 class AppDataRepository private constructor(private val app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Un seul à la fois : deux modifications rapprochées s'appliquent dans l'ordre demandé. */
+    private val mutations = Dispatchers.IO.limitedParallelism(1)
     private val store = AppDataStore(app)
     private val backgroundsDir = File(app.filesDir, "backgrounds")
     private val mutex = Mutex()
@@ -171,7 +174,7 @@ class AppDataRepository private constructor(private val app: Application) {
     }
 
     private fun mutate(transform: (AppData) -> AppData) {
-        scope.launch { applyChange(transform) }
+        scope.launch(mutations) { applyChange(transform) }
     }
 
     private suspend fun applyChange(transform: (AppData) -> AppData) {

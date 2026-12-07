@@ -16,7 +16,7 @@ class PlayCounts(context: Context) {
     val lastPlayedPrefs: SharedPreferences =
         context.getSharedPreferences("ongaku_last_played", Context.MODE_PRIVATE)
 
-    fun increment(trackId: Long, nowMs: Long = System.currentTimeMillis()) {
+    fun increment(trackId: Long, nowMs: Long = System.currentTimeMillis()): Unit = synchronized(lock) {
         val key = trackId.toString()
         // L'heure d'abord : l'interface relit les deux quand le compteur change.
         lastPlayedPrefs.edit { putLong(key, nowMs) }
@@ -52,7 +52,7 @@ class PlayCounts(context: Context) {
      * Écoutes d'une sauvegarde : pour chaque morceau, le plus grand nombre et la plus récente
      * écoute. Réimporter sur le même téléphone ne double donc rien.
      */
-    fun mergeMax(imported: Map<Long, Pair<Int, Long>>) {
+    fun mergeMax(imported: Map<Long, Pair<Int, Long>>): Unit = synchronized(lock) {
         val counts = all()
         val times = lastPlayed()
         // Seules les valeurs plus grandes s'écrivent : rien à écrire, aucun fichier n'est touché.
@@ -67,7 +67,7 @@ class PlayCounts(context: Context) {
     }
 
     /** Oublie les écoutes de morceaux mis à la corbeille (voir [withoutTracks]). */
-    fun forget(ids: Set<Long>) {
+    fun forget(ids: Set<Long>): Unit = synchronized(lock) {
         val keys = ids.map(Long::toString)
         if (keys.any(prefs::contains)) prefs.edit(commit = true) { keys.forEach(::remove) }
         if (keys.any(lastPlayedPrefs::contains)) lastPlayedPrefs.edit(commit = true) { keys.forEach(::remove) }
@@ -77,7 +77,7 @@ class PlayCounts(context: Context) {
      * Reporte les écoutes sur les nouveaux identifiants ; deux anciens vers un même morceau
      * additionnent leurs écoutes et gardent la plus récente.
      */
-    fun remap(remap: Map<Long, Long>) {
+    fun remap(remap: Map<Long, Long>): Unit = synchronized(lock) {
         val counts = all()
         if (counts.keys.any { it in remap }) {
             val after = HashMap<Long, Int>()
@@ -102,5 +102,10 @@ class PlayCounts(context: Context) {
                 after.forEach { (id, time) -> putLong(id.toString(), time) }
             }
         }
+    }
+
+    private companion object {
+        /** Commun à toutes les instances : lire puis écrire un compteur ne se croise pas. */
+        val lock = Any()
     }
 }

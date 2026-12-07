@@ -153,6 +153,11 @@ class ListeningHistory private constructor(context: Context) {
 
     private fun awaitLoaded() = loaded.await()
 
+    /** Attend que les écritures demandées soient sur le disque. */
+    fun awaitWrites() {
+        writer.submit {}.get()
+    }
+
     /** Sur le fil d'écriture, avant toute écriture. Les écoutes comptées entre-temps sont gardées. */
     private fun load() {
         try {

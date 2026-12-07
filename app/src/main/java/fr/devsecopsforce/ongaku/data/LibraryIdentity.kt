@@ -22,6 +22,17 @@ object LibraryIdentity {
     private const val FILE_NAME = "track_index.json"
     private const val VERSION = 1
 
+    /** Correction commencée : tant que ce fichier existe, elle est à terminer (voir [finish]). */
+    private const val PENDING_NAME = "remap_pending.json"
+
+    /** Ajouté aux nouveaux identifiants entre les deux passes : aucun morceau n'a un tel numéro. */
+    private const val HELD = 1L shl 61
+
+    private class Pending(val phase: Int, val remap: Map<Long, Long>, val index: Map<Long, TrackKey>)
+
+    /** Pour les tests : appelé après l'écriture du fichier des listes, où ils interrompent la correction. */
+    internal var afterListsSaved: () -> Unit = {}
+
     /** Empreinte déjà lue dans ce processus : évite de relire le fichier à chaque chargement. */
     private var cached: Map<Long, TrackKey>? = null
 
@@ -56,6 +67,9 @@ object LibraryIdentity {
 
     fun check(context: Context, library: List<Track>): Unit = synchronized(AppDataStore.lock) {
         val file = File(context.filesDir, FILE_NAME)
+        val pendingFile = File(context.filesDir, PENDING_NAME)
+        // Correction interrompue (processus tué) : terminée avant toute autre comparaison.
+        readPending(pendingFile)?.let { if (!finish(context, it)) return }
         val previous = cached ?: readIndex(file)
         // Stockage pas encore monté au démarrage : rien ne prouve que les morceaux ont disparu.
         if (library.isEmpty() && !previous.isNullOrEmpty()) return
@@ -86,53 +100,103 @@ object LibraryIdentity {
 
         if (result.remap.isNotEmpty()) {
             Log.i(TAG, "corrections ${result.remap.size}, retrouvés ${result.recovered}, introuvables ${result.missing}")
-            try {
-                store.save(data.remapped(result.remap))
-            } catch (e: IOException) {
-                // Sans le fichier des listes corrigé, on ne touche à rien d'autre : nouvel essai au
-                // prochain chargement, l'empreinte n'étant pas mise à jour.
-                Log.w(TAG, "fichier des listes non corrigé", e)
-                return
-            }
-            counts.remap(result.remap)
-            history.remap(result.remap)
-            unreadable.remap(result.remap)
-            positions.remap(result.remap)
-            if (queue.isNotEmpty()) {
-                savedQueue.edit { putString(PlaybackStateKeeper.KEY_QUEUE, queue.map { result.remap[it] ?: it }.joinToString(",")) }
-            }
-            resume.edit {
-                if (current != null) {
-                    putString(PlaybackStateKeeper.KEY_CURRENT, (result.remap[current] ?: current).toString())
-                }
-            }
-            _generation.value++
+            val pending = Pending(1, result.remap, result.index)
+            // Notée avant de toucher à quoi que ce soit. En échec : nouvel essai au prochain chargement,
+            // l'empreinte n'étant pas mise à jour.
+            if (!writePending(pendingFile, pending) || !finish(context, pending)) return
             _pendingReport.value = Report(result.recovered, result.missing)
+            return
         }
         if (result.index != previous) writeIndex(file, result.index)
         cached = result.index
     }
 
-    private fun readIndex(file: File): Map<Long, TrackKey>? {
+    /**
+     * Applique la correction notée, en deux passes qu'on peut rejouer sans rien déplacer deux fois :
+     * les anciens identifiants vont d'abord vers des numéros d'attente, puis ceux-ci vers les
+     * nouveaux. Sans cela, des identifiants redistribués en chaîne (5 devient 9, 9 devient 12) se
+     * suivraient à la reprise.
+     */
+    private fun finish(context: Context, pending: Pending): Boolean {
+        val pendingFile = File(context.filesDir, PENDING_NAME)
+        if (pending.phase == 1) {
+            if (!apply(context, pending.remap.mapValues { it.value + HELD })) return false
+            if (!writePending(pendingFile, Pending(2, pending.remap, pending.index))) return false
+        }
+        if (!apply(context, pending.remap.values.associate { it + HELD to it })) return false
+        _generation.value++
+        // La note reste tant que la nouvelle empreinte n'est pas écrite.
+        if (writeIndex(File(context.filesDir, FILE_NAME), pending.index)) pendingFile.delete()
+        cached = pending.index
+        return true
+    }
+
+    /** Remplace les identifiants partout où ils sont enregistrés, sur le disque avant de rendre la main. */
+    private fun apply(context: Context, remap: Map<Long, Long>): Boolean {
+        val store = AppDataStore(context)
+        try {
+            val data = store.load()
+            val updated = data.remapped(remap)
+            if (updated != data) store.save(updated)
+        } catch (e: AppDataStore.UnreadableException) {
+            return false
+        } catch (e: IOException) {
+            // Sans le fichier des listes corrigé, on ne touche à rien d'autre.
+            Log.w(TAG, "fichier des listes non corrigé", e)
+            return false
+        }
+        afterListsSaved()
+        PlayCounts(context).remap(remap)
+        ListeningHistory.get(context).apply {
+            remap(remap)
+            awaitWrites()
+        }
+        UnreadableFiles(context).remap(remap)
+        TrackPositions(context).remap(remap)
+        val savedQueue = PlaybackStateKeeper.queuePrefs(context)
+        savedQueue.getString(PlaybackStateKeeper.KEY_QUEUE, null)?.let { queue ->
+            val ids = queue.split(',').mapNotNull { it.toLongOrNull() }
+            savedQueue.edit(commit = true) { putString(PlaybackStateKeeper.KEY_QUEUE, ids.joinToString(",") { "${remap[it] ?: it}" }) }
+        }
+        val resume = PlaybackStateKeeper.prefs(context)
+        resume.getString(PlaybackStateKeeper.KEY_CURRENT, null)?.toLongOrNull()?.let { current ->
+            resume.edit(commit = true) { putString(PlaybackStateKeeper.KEY_CURRENT, "${remap[current] ?: current}") }
+        }
+        return true
+    }
+
+    private fun writePending(file: File, pending: Pending): Boolean {
+        val remap = JSONArray()
+        pending.remap.forEach { (from, to) -> remap.put(JSONArray().put(from).put(to)) }
+        val root = JSONObject().put("phase", pending.phase).put("remap", remap).put("tracks", indexJson(pending.index))
+        return try {
+            SafeFile.write(file, root.toString().toByteArray(Charsets.UTF_8))
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "correction non notée", e)
+            false
+        }
+    }
+
+    private fun readPending(file: File): Pending? {
         if (!file.exists()) return null
         return try {
             val root = JSONObject(file.readText(Charsets.UTF_8))
-            val tracks = root.getJSONArray("tracks")
-            buildMap {
-                for (i in 0 until tracks.length()) {
-                    val entry = tracks.getJSONArray(i)
-                    put(
-                        entry.getLong(0),
-                        TrackKey(
-                            path = entry.getString(1),
-                            size = entry.getLong(2),
-                            title = entry.getString(3),
-                            artist = entry.getString(4),
-                            album = entry.getString(5),
-                        ),
-                    )
-                }
-            }
+            val pairs = root.getJSONArray("remap")
+            val remap = (0 until pairs.length()).associate { pairs.getJSONArray(it).let { pair -> pair.getLong(0) to pair.getLong(1) } }
+            Pending(root.getInt("phase"), remap, parseIndex(root.getJSONArray("tracks")))
+        } catch (e: Exception) {
+            // Écrite en tout ou rien : illisible, elle ne peut pas être terminée.
+            Log.w(TAG, "correction notée illisible", e)
+            file.delete()
+            null
+        }
+    }
+
+    private fun readIndex(file: File): Map<Long, TrackKey>? {
+        if (!file.exists()) return null
+        return try {
+            parseIndex(JSONObject(file.readText(Charsets.UTF_8)).getJSONArray("tracks"))
         } catch (e: Exception) {
             // Empreinte illisible : on repart de la bibliothèque actuelle, comme au premier lancement.
             Log.w(TAG, "empreinte illisible", e)
@@ -140,16 +204,38 @@ object LibraryIdentity {
         }
     }
 
-    private fun writeIndex(file: File, index: Map<Long, TrackKey>) {
+    private fun parseIndex(tracks: JSONArray): Map<Long, TrackKey> = buildMap {
+        for (i in 0 until tracks.length()) {
+            val entry = tracks.getJSONArray(i)
+            put(
+                entry.getLong(0),
+                TrackKey(
+                    path = entry.getString(1),
+                    size = entry.getLong(2),
+                    title = entry.getString(3),
+                    artist = entry.getString(4),
+                    album = entry.getString(5),
+                ),
+            )
+        }
+    }
+
+    private fun indexJson(index: Map<Long, TrackKey>): JSONArray {
         val tracks = JSONArray()
         index.entries.sortedBy { it.key }.forEach { (id, key) ->
             tracks.put(JSONArray().put(id).put(key.path).put(key.size).put(key.title).put(key.artist).put(key.album))
         }
-        val text = JSONObject().put("version", VERSION).put("tracks", tracks).toString()
-        try {
+        return tracks
+    }
+
+    private fun writeIndex(file: File, index: Map<Long, TrackKey>): Boolean {
+        val text = JSONObject().put("version", VERSION).put("tracks", indexJson(index)).toString()
+        return try {
             SafeFile.write(file, text.toByteArray(Charsets.UTF_8))
+            true
         } catch (e: IOException) {
             Log.w(TAG, "empreinte non enregistrée", e)
+            false
         }
     }
 
@@ -159,6 +245,7 @@ object LibraryIdentity {
         synchronized(AppDataStore.lock) { trashed.clear() }
         _generation.value = 0
         _pendingReport.value = null
+        afterListsSaved = {}
     }
 }
 

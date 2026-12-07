@@ -28,7 +28,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.security.MessageDigest
 
 /**
@@ -205,7 +204,8 @@ class AppUpdater private constructor(private val context: Context) {
         var current = url
         repeat(MAX_REDIRECTS) {
             if (!UpdateRules.isAllowedUrl(current, hosts, allowHttp)) throw IOException("adresse refusée : $current")
-            val connection = URL(current).openConnection() as HttpURLConnection
+            // Le même analyseur que la vérification ci-dessus.
+            val connection = URI(current).toURL().openConnection() as HttpURLConnection
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
@@ -215,7 +215,11 @@ class AppUpdater private constructor(private val context: Context) {
             if (code in 300..399) {
                 val location = connection.getHeaderField("Location") ?: throw IOException("redirection sans adresse")
                 connection.disconnect()
-                current = URL(URL(current), location).toString()
+                current = try {
+                    URI(current).resolve(location).toString()
+                } catch (e: IllegalArgumentException) {
+                    throw IOException("redirection illisible", e)
+                }
                 return@repeat
             }
             if (code != HttpURLConnection.HTTP_OK) {
