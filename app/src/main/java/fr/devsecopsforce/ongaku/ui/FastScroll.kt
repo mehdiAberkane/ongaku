@@ -31,7 +31,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,6 +87,12 @@ private fun AlphabetBar(letters: List<Pair<Char, Int>>, listState: LazyListState
     var heightPx by remember { mutableIntStateOf(1) }
     var current by remember { mutableStateOf<Char?>(null) }
     val indexDescription = stringResource(R.string.fast_scroll_index)
+    val letterActions = letters.map { (letter, position) ->
+        CustomAccessibilityAction(stringResource(R.string.fast_scroll_go_to, letter.toString())) {
+            scope.launch { listState.scrollToItem(position) }
+            true
+        }
+    }
 
     fun select(y: Float) {
         val index = (y / heightPx * letters.size).toInt().coerceIn(0, letters.lastIndex)
@@ -102,7 +110,10 @@ private fun AlphabetBar(letters: List<Pair<Char, Int>>, listState: LazyListState
             .width(24.dp)
             .padding(vertical = 4.dp)
             .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
-            .semantics { contentDescription = indexDescription }
+            .semantics {
+                contentDescription = indexDescription
+                customActions = letterActions
+            }
             .pointerInput(letters) {
                 awaitEachGesture {
                     val down = awaitFirstDown()

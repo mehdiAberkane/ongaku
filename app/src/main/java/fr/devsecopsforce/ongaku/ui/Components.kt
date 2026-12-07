@@ -65,6 +65,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -389,11 +392,18 @@ internal fun ListRow(
 ) {
     val compact = LocalAppearance.current.compactList
     val verticalPadding = if (compact) 0.dp else 8.dp
+    // La couleur seule ne dit rien à TalkBack.
+    val playing = if (highlighted) stringResource(R.string.state_playing) else null
+    val chosen = selected
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics {
+                if (chosen) this.selected = true
+                if (playing != null) stateDescription = playing
+            }
             .padding(start = 16.dp, top = verticalPadding, bottom = verticalPadding, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

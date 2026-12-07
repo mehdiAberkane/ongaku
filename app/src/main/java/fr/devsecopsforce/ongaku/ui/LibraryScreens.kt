@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterList
@@ -614,28 +613,26 @@ internal fun ReorderableTrackList(
                             if (selecting) return@trailing
                             FavoriteButton(track.id, actions)
                             TrackMenuButton(track.id, actions)
-                            Icon(
-                                Icons.Rounded.DragHandle,
-                                stringResource(R.string.library_move),
-                                modifier = Modifier
-                                    .padding(start = 4.dp, end = 12.dp)
-                                    .pointerInput(track.id) {
-                                        detectDragGestures(
-                                            onDragStart = { drag.start(currentPos) },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                drag.drag(amount.y)
-                                            },
-                                            onDragEnd = {
-                                                drag.end()?.let { (from, to) ->
-                                                    val moved = PlaylistEdits.move(currentBase, from, to)
-                                                    pendingOrder = moved
-                                                    onReorder(moved.map { it.id })
-                                                }
-                                            },
-                                            onDragCancel = { drag.cancel() },
-                                        )
-                                    },
+                            val move = { from: Int, to: Int ->
+                                val moved = PlaylistEdits.move(currentBase, from, to)
+                                pendingOrder = moved
+                                onReorder(moved.map { it.id })
+                            }
+                            ReorderHandle(
+                                position = currentPos,
+                                lastIndex = currentBase.lastIndex,
+                                modifier = Modifier.pointerInput(track.id) {
+                                    detectDragGestures(
+                                        onDragStart = { drag.start(currentPos) },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            drag.drag(amount.y)
+                                        },
+                                        onDragEnd = { drag.end()?.let { (from, to) -> move(from, to) } },
+                                        onDragCancel = { drag.cancel() },
+                                    )
+                                },
+                                onMove = move,
                             )
                         },
                     )

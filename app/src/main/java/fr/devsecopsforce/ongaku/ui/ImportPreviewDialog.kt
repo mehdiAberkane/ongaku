@@ -36,6 +36,7 @@ import fr.devsecopsforce.ongaku.data.BackupSelection.Part
 import fr.devsecopsforce.ongaku.data.PlaylistBackup
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 /**
  * Contenu de la sauvegarde lue, avec une case par partie : rien n'est écrit avant [onConfirm], et
@@ -150,7 +151,9 @@ private fun partDetail(part: Part, summary: BackupSelection.Summary): String = w
 
 @Composable
 private fun backupDateText(summary: BackupSelection.Summary): String {
-    val date = summary.createdAtMs?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
+    val date = summary.createdAtMs?.let {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.FRANCE).format(Date(it))
+    }
     val base = if (date !=
         null
     ) {
