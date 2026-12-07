@@ -174,8 +174,14 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Relecture demandée pendant qu'une autre tourne : elle se fait juste après. */
+    private var reloadRequested = false
+
     fun load() {
-        if (_state.value.loading) return
+        if (_state.value.loading) {
+            reloadRequested = true
+            return
+        }
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             try {
@@ -190,6 +196,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 _state.value = LibraryState(
                     error = getApplication<Application>().getString(R.string.library_error_unavailable),
                 )
+            }
+            if (reloadRequested) {
+                reloadRequested = false
+                load()
             }
         }
     }

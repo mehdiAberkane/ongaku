@@ -23,6 +23,12 @@ object AutoplayRules {
     /** Au-delà, l'arrêt est sans doute voulu : on n'insiste plus. */
     const val MAX_RESUMES = 3
 
+    /** Pauses d'une autre application qu'on contredit : celle de l'autoradio qui s'allume. */
+    const val MAX_PAUSES_OVERRIDDEN = 1
+
+    /** Après [pausesReceived] pauses demandées, surveiller encore ? Une seconde pause est voulue. */
+    fun keepWatching(pausesReceived: Int): Boolean = pausesReceived <= MAX_PAUSES_OVERRIDDEN
+
     /**
      * Commande de lecture ou de pause venue d'Ongaku ou de l'interface du système (notification,
      * écran de verrouillage) : l'utilisateur a la main, la surveillance s'arrête. Une commande de la

@@ -41,6 +41,9 @@ class SleepTimer(private val settings: PlaybackSettings, private val crossfade: 
     /** Lecteur écouté ; il change quand le fondu enchaîné passe la main au lecteur de relève. */
     private var listened: Player? = null
 
+    /** Depuis quand la lecture est demandée sans interruption ; null à l'arrêt. */
+    private var requestedSinceMs: Long? = null
+
     fun handle(args: Bundle) {
         val minutes = args.getInt(ARG_MINUTES, CANCEL)
         when {
@@ -63,6 +66,7 @@ class SleepTimer(private val settings: PlaybackSettings, private val crossfade: 
         handler.removeCallbacks(wakeUp)
         listened?.removeListener(this)
         listened = null
+        requestedSinceMs = null
         crossfade()?.apply {
             stopAtTrackEnd = false
             volumeScale = 1f
@@ -84,17 +88,20 @@ class SleepTimer(private val settings: PlaybackSettings, private val crossfade: 
         val controller = crossfade() ?: return
         val player = controller.player
         val atTrackEnd = timer == SleepTimerState.TrackEnd
+        val now = SystemClock.elapsedRealtime()
+        requestedSinceMs = if (player.playWhenReady) requestedSinceMs ?: now else null
+        val deadline = (timer as? SleepTimerState.Until)?.deadlineMs ?: 0L
         val remaining = SleepTimerRules.remainingMs(
             atTrackEnd = atTrackEnd,
-            nowMs = SystemClock.elapsedRealtime(),
-            deadlineMs = (timer as? SleepTimerState.Until)?.deadlineMs ?: 0L,
+            nowMs = now,
+            deadlineMs = deadline,
             positionMs = player.currentPosition,
             durationMs = player.duration.takeUnless { it == C.TIME_UNSET },
             speed = player.playbackParameters.speed,
         )
         if (SleepTimerRules.expired(atTrackEnd, remaining)) {
             // Arrêt d'abord, volume rétabli ensuite : la prochaine lecture repart à plein volume.
-            player.pause()
+            if (SleepTimerRules.shouldPause(requestedSinceMs, deadline)) player.pause()
             cancel()
             return
         }

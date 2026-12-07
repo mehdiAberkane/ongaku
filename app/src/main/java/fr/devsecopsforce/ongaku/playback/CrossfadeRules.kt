@@ -90,12 +90,14 @@ internal object CrossfadeRules {
 
     /**
      * Pendant le fondu. La progression suit la position du morceau qui se termine, pas l'horloge ;
-     * [elapsedMs] ne sert que de garde-fou si le lecteur actif n'avance plus.
+     * [elapsedMs] ne sert que de garde-fou si le lecteur actif n'avance plus. [remainingMs] et
+     * [fadeDurationMs] sont en temps du morceau, [elapsedMs] en temps réel : à la vitesse [speed],
+     * le fondu dure `fadeDurationMs / speed`.
      */
-    fun fade(remainingMs: Long, fadeDurationMs: Long, elapsedMs: Long): Fade = when {
+    fun fade(remainingMs: Long, fadeDurationMs: Long, elapsedMs: Long, speed: Float = 1f): Fade = when {
         // Retour en arrière pendant le fondu.
         remainingMs > fadeDurationMs + 1000 -> Fade.Cancel
-        remainingMs <= 0 || elapsedMs > fadeDurationMs + FADE_TIMEOUT_MARGIN_MS -> Fade.Finish
+        remainingMs <= 0 || elapsedMs > fadeDurationMs / speed.coerceAtLeast(0.1f) + FADE_TIMEOUT_MARGIN_MS -> Fade.Finish
         else -> {
             val progress = (1f - remainingMs.toFloat() / fadeDurationMs).coerceIn(0f, 1f)
             // Courbes en S : chaque morceau part et arrive en pente douce. Les deux volumes se

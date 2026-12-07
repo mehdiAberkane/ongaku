@@ -102,6 +102,14 @@ class CrossfadeRulesTest {
     }
 
     @Test
+    fun `au ralenti, le fondu a le temps réel qu'il lui faut`() {
+        // À mi-vitesse, il dure deux fois plus longtemps : pas de fin forcée avant.
+        assertTrue(CrossfadeRules.fade(remainingMs = 2_000, fadeDurationMs = fade, elapsedMs = fade * 2, speed = 0.5f) is Fade.Volumes)
+        assertEquals(Fade.Finish, CrossfadeRules.fade(2_000, fade, elapsedMs = fade * 2 + 3_001, speed = 0.5f))
+        assertEquals(Fade.Finish, CrossfadeRules.fade(2_000, fade, elapsedMs = fade / 2 + 3_001, speed = 2f))
+    }
+
+    @Test
     fun `un retour en arrière pendant le fondu l'annule`() {
         assertEquals(Fade.Cancel, CrossfadeRules.fade(remainingMs = fade + 1_001, fadeDurationMs = fade, elapsedMs = 500))
     }
