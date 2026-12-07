@@ -3,7 +3,12 @@
 package fr.devsecopsforce.ongaku.ui
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -14,6 +19,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import kotlin.math.roundToInt
 
@@ -90,4 +104,43 @@ internal fun rememberDragReorder(listState: LazyListState, itemCount: Int): Drag
     val dragging = state.from != null
     LaunchedEffect(state, dragging) { if (dragging) state.autoScroll() }
     return state
+}
+
+/**
+ * Poignée de déplacement : [modifier] porte le glissement, sur toute la zone tactile. TalkBack propose
+ * aussi « Monter » et « Descendre », sans glisser.
+ */
+@Composable
+internal fun ReorderHandle(position: Int, lastIndex: Int, modifier: Modifier, onMove: (from: Int, to: Int) -> Unit) {
+    val description = stringResource(R.string.library_move)
+    val up = stringResource(R.string.move_up)
+    val down = stringResource(R.string.move_down)
+    Box(
+        modifier
+            .size(48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                customActions = buildList {
+                    if (position > 0) {
+                        add(
+                            CustomAccessibilityAction(up) {
+                                onMove(position, position - 1)
+                                true
+                            },
+                        )
+                    }
+                    if (position < lastIndex) {
+                        add(
+                            CustomAccessibilityAction(down) {
+                                onMove(position, position + 1)
+                                true
+                            },
+                        )
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.DragHandle, contentDescription = null)
+    }
 }

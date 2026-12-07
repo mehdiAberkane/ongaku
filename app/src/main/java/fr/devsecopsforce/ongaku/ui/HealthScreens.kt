@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 private enum class HealthSection(val label: Int) {
     DUPLICATES(R.string.health_duplicates),
@@ -136,7 +137,7 @@ private fun missingTagsLabel(track: Track): String {
 
 @Composable
 private fun unreadableLabel(track: Track, failedAtMs: Long?): String {
-    val date = failedAtMs?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) }
+    val date = failedAtMs?.let { DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.FRANCE).format(Date(it)) }
     return listOfNotNull(track.folder.takeIf { it.isNotBlank() }, date?.let { stringResource(R.string.health_unreadable_since, it) })
         .joinToString(" · ")
 }

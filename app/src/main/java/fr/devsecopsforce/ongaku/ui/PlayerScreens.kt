@@ -35,7 +35,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LockOpen
@@ -83,6 +82,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -387,6 +388,7 @@ internal fun FullPlayer(
                         Icons.Rounded.Shuffle,
                         stringResource(R.string.player_shuffle),
                         player.shuffle,
+                        stringResource(if (player.shuffle) R.string.toggle_state_on else R.string.toggle_state_off),
                         viewModel::toggleShuffle,
                     )
                     IconButton(onClick = viewModel::previous) {
@@ -410,6 +412,13 @@ internal fun FullPlayer(
                         },
                         stringResource(R.string.player_repeat),
                         player.repeatMode != Player.REPEAT_MODE_OFF,
+                        stringResource(
+                            when (player.repeatMode) {
+                                Player.REPEAT_MODE_ONE -> R.string.state_repeat_one
+                                Player.REPEAT_MODE_ALL -> R.string.state_repeat_all
+                                else -> R.string.toggle_state_off
+                            },
+                        ),
                         viewModel::cycleRepeat,
                     )
                 }
@@ -497,27 +506,25 @@ internal fun QueueSheet(
                                     Icon(Icons.Rounded.Close, stringResource(R.string.queue_remove))
                                 }
                             }
-                            Icon(
-                                Icons.Rounded.DragHandle,
-                                stringResource(R.string.library_move),
-                                modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .pointerInput(index) {
-                                        detectDragGestures(
-                                            onDragStart = { drag.start(currentPos) },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                drag.drag(amount.y)
-                                            },
-                                            onDragEnd = {
-                                                drag.end()?.let { (from, to) ->
-                                                    pendingOrder = QueueOrder.move(currentBase, from, to)
-                                                    viewModel.moveInQueue(from, to)
-                                                }
-                                            },
-                                            onDragCancel = { drag.cancel() },
-                                        )
-                                    },
+                            val move = { from: Int, to: Int ->
+                                pendingOrder = QueueOrder.move(currentBase, from, to)
+                                viewModel.moveInQueue(from, to)
+                            }
+                            ReorderHandle(
+                                position = currentPos,
+                                lastIndex = currentBase.lastIndex,
+                                modifier = Modifier.pointerInput(index) {
+                                    detectDragGestures(
+                                        onDragStart = { drag.start(currentPos) },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            drag.drag(amount.y)
+                                        },
+                                        onDragEnd = { drag.end()?.let { (from, to) -> move(from, to) } },
+                                        onDragCancel = { drag.cancel() },
+                                    )
+                                },
+                                onMove = move,
                             )
                         },
                     )
@@ -604,8 +611,8 @@ internal fun PlayerCover(uri: Uri?) {
 }
 
 @Composable
-internal fun ToggleButton(icon: ImageVector, description: String, active: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+internal fun ToggleButton(icon: ImageVector, description: String, active: Boolean, state: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
         Icon(
             icon,
             description,

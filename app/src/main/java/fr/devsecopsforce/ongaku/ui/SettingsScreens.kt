@@ -3,7 +3,6 @@ package fr.devsecopsforce.ongaku.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,7 @@ import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainMode
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
+import fr.devsecopsforce.ongaku.data.TrackDetails
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -432,7 +432,7 @@ fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, albumCount: Int
         StatRow(stringResource(R.string.stats_tracks), tracks.size.toString())
         StatRow(stringResource(R.string.stats_albums), albumCount.toString())
         StatRow(stringResource(R.string.stats_artists), artistCount.toString())
-        StatRow(stringResource(R.string.stats_total_size), Formatter.formatFileSize(context, totalSize))
+        StatRow(stringResource(R.string.stats_total_size), TrackDetails.size(totalSize))
         StatRow(stringResource(R.string.stats_total_duration), formatLongDuration(totalDuration))
         Spacer(Modifier.height(24.dp))
         SectionTitle(stringResource(R.string.stats_listening))

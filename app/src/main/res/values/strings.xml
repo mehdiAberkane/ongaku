@@ -723,4 +723,12 @@
     <string name="player_ab_set_start">Répéter un passage : marquer le début</string>
     <string name="player_ab_set_end">Répéter un passage : marquer la fin</string>
     <string name="player_ab_stop">Arrêter la répétition du passage</string>
+    <string name="state_playing">En cours de lecture</string>
+    <string name="toggle_state_on">Activée</string>
+    <string name="toggle_state_off">Désactivée</string>
+    <string name="state_repeat_all">Toute la file</string>
+    <string name="state_repeat_one">Un seul morceau</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="fast_scroll_go_to">Aller à la lettre %1$s</string>
 </resources>
