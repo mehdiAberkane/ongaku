@@ -711,4 +711,16 @@
     <string name="tags_missing">Ce morceau est introuvable : son fichier a peut-être été déplacé ou supprimé.</string>
     <string name="autoplay_log_paused_again">seconde pause demandée : surveillance arrêtée, pas de relance</string>
     <string name="autoplay_log_foreground_refused">Android a refusé le service de lecture au premier plan</string>
+    <string name="settings_skip_silence">Sauter les silences</string>
+    <string name="settings_skip_silence_note">Utile pour les podcasts et les livres audio.</string>
+    <string name="sleep_extend">Ajouter 5 minutes</string>
+    <string name="sleep_custom">Autre durée…</string>
+    <string name="sleep_custom_label">Minutes (1 à 600)</string>
+    <string name="sleep_album_end">Fin de l\'album</string>
+    <string name="sleep_album_end_short">Fin de l\'album</string>
+    <string name="sleep_queue_end">Fin de la file</string>
+    <string name="sleep_queue_end_short">Fin de la file</string>
+    <string name="player_ab_set_start">Répéter un passage : marquer le début</string>
+    <string name="player_ab_set_end">Répéter un passage : marquer la fin</string>
+    <string name="player_ab_stop">Arrêter la répétition du passage</string>
 </resources>

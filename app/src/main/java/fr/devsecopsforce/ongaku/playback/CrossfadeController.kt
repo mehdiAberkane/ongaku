@@ -94,7 +94,15 @@ class CrossfadeController(
             evaluate()
         }
 
-    private fun fadeMs(): Long = if (stopAtTrackEnd) 0L else settings.crossfadeSeconds * 1000L
+    /** Un passage se répète ([AbRepeat]) : pas de fondu vers le suivant. */
+    var holdTrack: Boolean = false
+        set(value) {
+            field = value
+            if (value) cancelIncoming()
+            evaluate()
+        }
+
+    private fun fadeMs(): Long = if (stopAtTrackEnd || holdTrack) 0L else settings.crossfadeSeconds * 1000L
 
     /** Lecteur de relève, préparé sur le morceau suivant. */
     private var incoming: ExoPlayer? = null
@@ -390,18 +398,8 @@ class CrossfadeController(
 
     /** Ordre de lecture aléatoire du lecteur actif, relu morceau par morceau. */
     @OptIn(UnstableApi::class)
-    private fun currentShuffleOrder(player: Player): ShuffleOrder? {
-        val timeline = player.currentTimeline
-        if (timeline.isEmpty) return null
-        val order = ArrayList<Int>(timeline.windowCount)
-        var index = timeline.getFirstWindowIndex(true) // true : en tenant compte de l'ordre aléatoire
-        while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
-            order += index
-            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
-        }
-        if (order.size != timeline.windowCount) return null
-        return ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), SystemClock.elapsedRealtime())
-    }
+    private fun currentShuffleOrder(player: Player): ShuffleOrder? =
+        player.currentTimeline.shuffledIndices()?.let { ShuffleOrder.DefaultShuffleOrder(it, SystemClock.elapsedRealtime()) }
 
     private fun startFade(remainingMs: Long, durationMs: Long) {
         val next = incoming ?: return

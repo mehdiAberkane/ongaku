@@ -91,7 +91,7 @@ class EndlessQueue(
         enabled = settings.endlessQueue,
         playing = player.playWhenReady,
         repeating = player.repeatMode != Player.REPEAT_MODE_OFF,
-        stopsAtTrackEnd = SleepTimer.state.value == SleepTimerState.TrackEnd,
+        stopsAtTrackEnd = SleepTimer.state.value.let { it == SleepTimerState.TrackEnd || it == SleepTimerState.QueueEnd },
         left = left(),
     )
 

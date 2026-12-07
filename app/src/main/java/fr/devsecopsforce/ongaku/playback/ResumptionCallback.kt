@@ -75,6 +75,7 @@ class ResumptionCallback(
     private val scope: CoroutineScope,
     private val autoplay: AutoplayGuard,
     private val sleepTimer: () -> SleepTimer?,
+    private val abRepeat: AbRepeat,
     /** Android Auto ou l'Assistant installés avec le système : voir [SessionAccess]. */
     private val isCarSystemApp: (String) -> Boolean,
     /** Ajoute ou retire des favoris le morceau dont l'identifiant est donné. */
@@ -166,6 +167,7 @@ class ResumptionCallback(
                 .add(QueueCommands.MOVE)
                 .add(AutoplayGuard.START)
                 .add(SleepTimer.COMMAND)
+                .add(AbRepeat.COMMAND)
                 .add(NotificationActions.FAVORITE)
                 .add(NotificationActions.SHUFFLE)
                 .build(),
@@ -199,6 +201,10 @@ class ResumptionCallback(
             val timer = sleepTimer()
                 ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_SESSION_DISCONNECTED))
             timer.handle(args)
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+        if (customCommand.customAction == AbRepeat.COMMAND.customAction) {
+            abRepeat.next()
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
         val player = session.player as? ExoPlayer

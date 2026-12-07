@@ -40,8 +40,13 @@ GitHub et n'envoie rien d'autre.
 - **Gestes** : balayer la pochette pour changer de morceau ou vers le bas pour fermer l'écran de
   lecture, deux appuis sur un bord pour reculer ou avancer de 10 secondes, balayer le mini-lecteur
   pour changer de morceau. Désactivables dans les réglages.
-- **Minuteur de sommeil** : arrêt après 15, 30, 45 ou 60 minutes, ou à la fin du morceau, réglé
-  depuis l'écran de lecture ; le volume baisse sur la dernière minute (désactivable dans les réglages).
+- **Minuteur de sommeil** : arrêt après 15, 30, 45, 60 minutes ou une durée libre, avec « Ajouter
+  5 minutes », ou à la fin du morceau, de l'album ou de la file, réglé depuis l'écran de lecture ; le
+  volume baisse sur la dernière minute (désactivable dans les réglages). Il survit à l'arrêt de
+  l'application par Android.
+- **Répétition d'un passage** : le bouton A-B de l'écran de lecture marque le début, puis la fin.
+- **Sauter les silences** : pour les podcasts et livres audio (désactivé par défaut, dans les réglages).
+- **Ordre aléatoire gardé** : après un redémarrage, « suivant » donne les mêmes morceaux.
 - **Listes automatiques** : ajouts récents, Top, écoutés récemment, jamais écoutés, moins écoutés,
   redécouvertes (taille réglable) ; listes par règle (genre, années, durée, dossier) qui se mettent
   à jour seules.

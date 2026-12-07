@@ -41,6 +41,7 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var crossfade: CrossfadeController? = null
     private var sleepTimer: SleepTimer? = null
+    private val abRepeat = AbRepeat { crossfade }
     private var effects: AudioEffects? = null
     private var endlessQueue: EndlessQueue? = null
 
@@ -61,11 +62,15 @@ class PlaybackService : MediaLibraryService() {
                 (session?.player as? ExoPlayer)
                     ?.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
             }
+            if (key == PlaybackSettings.KEY_SKIP_SILENCE) {
+                (session?.player as? ExoPlayer)?.skipSilenceEnabled = settings.skipSilence
+            }
             if (key == PlaybackSettings.KEY_ENDLESS_QUEUE) endlessQueue?.check()
             if (key == PlaybackSettings.KEY_SPEED || key == PlaybackSettings.KEY_KEEP_PITCH) {
                 crossfade?.applyPlaybackParameters()
             }
             if (key == PlaybackSettings.KEY_CROSSFADE ||
+                key == PlaybackSettings.KEY_SKIP_SILENCE ||
                 key == PlaybackSettings.KEY_REPLAY_GAIN_MODE ||
                 key == PlaybackSettings.KEY_REPLAY_GAIN_PREAMP
             ) {
@@ -112,7 +117,7 @@ class PlaybackService : MediaLibraryService() {
         val builder = MediaLibrarySession.Builder(
             this,
             player,
-            ResumptionCallback(this, scope, autoplay, { sleepTimer }, ::isCarSystemApp, appData::toggleFavorite),
+            ResumptionCallback(this, scope, autoplay, { sleepTimer }, abRepeat, ::isCarSystemApp, appData::toggleFavorite),
         )
         if (launchIntent != null) {
             builder.setSessionActivity(
@@ -143,11 +148,12 @@ class PlaybackService : MediaLibraryService() {
                 refreshButtons()
                 stateKeeper?.switchTo(next)
                 sleepTimer?.onPlayerSwapped(next)
+                abRepeat.clear()
                 endlessQueue?.switchTo(next)
             },
         )
         crossfade?.applyPlaybackParameters()
-        sleepTimer = SleepTimer(settings) { crossfade }
+        sleepTimer = SleepTimer(this, settings) { crossfade }.also { it.restore() }
         endlessQueue = EndlessQueue(this, scope, settings, player)
         // Un minuteur « fin du morceau » annulé : la file peut de nouveau se compléter.
         scope.launch { SleepTimer.state.collect { endlessQueue?.check() } }
@@ -188,6 +194,7 @@ class PlaybackService : MediaLibraryService() {
         .setHandleAudioBecomingNoisy(isActive && settings.pauseOnNoisy)
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build()
+        .also { it.skipSilenceEnabled = settings.skipSilence }
         .also { if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) it.audioSessionId = audioSessionId }
 
     /** Voir [SessionAccess] : les autres applications reçoivent null et ne peuvent pas se connecter. */
@@ -222,6 +229,7 @@ class PlaybackService : MediaLibraryService() {
         autoplay.stop()
         endlessQueue?.release()
         endlessQueue = null
+        abRepeat.clear()
         sleepTimer?.release()
         sleepTimer = null
         effects?.release()
