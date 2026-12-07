@@ -8,6 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import fr.devsecopsforce.ongaku.data.AppShortcut
 import fr.devsecopsforce.ongaku.data.AppUpdater
 import fr.devsecopsforce.ongaku.ui.AppDataRepository
@@ -15,6 +18,8 @@ import fr.devsecopsforce.ongaku.ui.LibraryViewModel
 import fr.devsecopsforce.ongaku.ui.OngakuApp
 import fr.devsecopsforce.ongaku.ui.OngakuTheme
 import fr.devsecopsforce.ongaku.ui.PlayerViewModel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val libraryViewModel: LibraryViewModel by viewModels()
@@ -28,12 +33,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             handleVoiceSearch(intent)
             handleShortcut(intent)
-            handleInstallStatus(intent)
             // Sauvegarde automatique, si elle est due (rien sinon).
             appData.autoBackupIfDue()
             // Mise à jour sur GitHub, au plus une fois par jour, si la vérification est activée.
             AppUpdater.get(this).checkIfDue()
         }
+        showInstallConfirmation()
         setContent {
             OngakuTheme {
                 OngakuApp(libraryViewModel, playerViewModel, appData)
@@ -45,7 +50,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleVoiceSearch(intent)
         handleShortcut(intent)
-        handleInstallStatus(intent)
     }
 
     /** Raccourci de l'icône : reprendre, tout en aléatoire, favoris. */
@@ -53,11 +57,16 @@ class MainActivity : ComponentActivity() {
         AppShortcut.fromAction(intent?.action)?.let(playerViewModel::playShortcut)
     }
 
-    /** Résultat de l'installeur d'Android : écran de confirmation à afficher, ou fin de l'installation. */
-    private fun handleInstallStatus(intent: Intent) {
-        if (intent.action != AppUpdater.ACTION_INSTALL_STATUS) return
-        AppUpdater.get(this).onInstallStatus(intent)?.let { confirm ->
-            runCatching { startActivity(confirm) }
+    /** Confirmation d'installation demandée par Android ([AppUpdater.confirmation]) : ouverte quand Ongaku est à l'écran. */
+    private fun showInstallConfirmation() {
+        val updater = AppUpdater.get(this)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                updater.confirmation.filterNotNull().collect { confirm ->
+                    updater.confirmationShown()
+                    runCatching { startActivity(confirm) }
+                }
+            }
         }
     }
 

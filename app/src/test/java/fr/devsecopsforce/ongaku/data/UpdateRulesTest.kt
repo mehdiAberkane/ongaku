@@ -104,4 +104,13 @@ class UpdateRulesTest {
         // Horloge revenue en arrière : on vérifie plutôt que d'attendre indéfiniment.
         assertTrue(UpdateRules.autoCheckDue(enabled = true, lastCheckMs = 10 * day, nowMs = day))
     }
+
+    @Test
+    fun `un résultat d'installation ne compte que pour la session attendue`() {
+        assertTrue(UpdateRules.isCurrentSession(received = 42, expected = 42))
+        assertFalse(UpdateRules.isCurrentSession(received = 41, expected = 42))
+        // Aucune installation en cours, ou résultat sans numéro de session.
+        assertFalse(UpdateRules.isCurrentSession(received = 42, expected = UpdateRules.NO_SESSION))
+        assertFalse(UpdateRules.isCurrentSession(UpdateRules.NO_SESSION, UpdateRules.NO_SESSION))
+    }
 }
