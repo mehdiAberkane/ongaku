@@ -110,14 +110,15 @@ class PlaybackService : MediaLibraryService() {
         audioSessionId = getSystemService(AudioManager::class.java).generateAudioSessionId()
             .takeIf { it > 0 } ?: C.AUDIO_SESSION_ID_UNSET
         val player = buildPlayer(isActive = true)
-        if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) effects = AudioEffects(this, audioSessionId)
 
         val launchIntent: Intent? = packageManager.getLaunchIntentForPackage(packageName)
         val appData = AppDataRepository.get(this)
         val builder = MediaLibrarySession.Builder(
             this,
             player,
-            ResumptionCallback(this, scope, autoplay, { sleepTimer }, abRepeat, ::isCarSystemApp, appData::toggleFavorite),
+            ResumptionCallback(this, scope, autoplay, {
+                sleepTimer
+            }, abRepeat, ::onFirstController, ::isCarSystemApp, appData::toggleFavorite),
         )
         if (launchIntent != null) {
             builder.setSessionActivity(
@@ -158,8 +159,20 @@ class PlaybackService : MediaLibraryService() {
         // Un minuteur « fin du morceau » annulé : la file peut de nouveau se compléter.
         scope.launch { SleepTimer.state.collect { endlessQueue?.check() } }
         settings.prefs.registerOnSharedPreferenceChangeListener(settingsListener)
+    }
+
+    private var accepted = false
+
+    /**
+     * Ce qui coûte attend un premier contrôleur accepté : une application refusée qui se lie au
+     * service ne le déclenche pas.
+     */
+    private fun onFirstController() {
+        if (accepted) return
+        accepted = true
+        if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) effects = AudioEffects(this, audioSessionId)
         // Lecture lancée sans ouvrir Ongaku (Bluetooth, voiture) : la sauvegarde due part aussi.
-        appData.autoBackupIfDue()
+        AppDataRepository.get(this).autoBackupIfDue()
     }
 
     private val notificationActions by lazy { NotificationActions(this) }

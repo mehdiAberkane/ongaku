@@ -15,6 +15,14 @@ class UpdateRulesTest {
 
     private val hash = "a".repeat(64)
 
+    @Test
+    fun `une page de release hors de GitHub n'est jamais ouverte`() {
+        val page = "https://github.com/mehdiAberkane/ongaku/releases/tag/v0.4.1"
+        assertEquals(page, UpdateRules.pageToOpen(page))
+        listOf("https://exemple.test/ongaku", "http://github.com/x", "intent://x#Intent;end", "https://github.com@exemple.test/", "")
+            .forEach { assertEquals(UpdateRules.RELEASES_PAGE, UpdateRules.pageToOpen(it)) }
+    }
+
     private fun asset(name: String, size: Long = 10) = JSONObject()
         .put("name", name)
         .put("size", size)

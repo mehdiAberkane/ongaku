@@ -4,6 +4,7 @@ import androidx.core.content.edit
 import fr.devsecopsforce.ongaku.playback.PlaybackStateKeeper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +77,28 @@ class LibraryIdentityTest {
         assertEquals(12_000L, resume.getLong(PlaybackStateKeeper.KEY_POSITION, 0))
         assertEquals(1, LibraryIdentity.generation.value)
         assertEquals(LibraryIdentity.Report(recovered = 3, missing = 0), LibraryIdentity.pendingReport.value)
+    }
+
+    @Test
+    fun `un recalage interrompu puis relancé donne les mêmes données qu'un recalage complet`() {
+        val renumbered = listOf(a.renumbered(2), b.renumbered(3), c.renumbered(1))
+        LibraryIdentity.resetForTests()
+        // Identifiants redistribués en chaîne, et le processus meurt après le fichier des listes.
+        LibraryIdentity.afterListsSaved = { throw IllegalStateException("processus tué") }
+        assertThrows(IllegalStateException::class.java) { LibraryIdentity.check(context, renumbered) }
+
+        LibraryIdentity.resetForTests()
+        LibraryIdentity.check(context, renumbered)
+
+        val data = store.load()
+        assertEquals(setOf(2L, 3L), data.favorites)
+        assertEquals(listOf(1L, 2L), data.playlists.single().trackIds)
+        assertEquals(mapOf(3L to "fond.img"), data.trackBackgrounds)
+        assertEquals(mapOf(1L to TagEdit(title = "Charlie corrigé")), data.tagEdits)
+        assertEquals(mapOf(2L to 2, 1L to 1), counts.all())
+        assertEquals(listOf(3L), ListeningHistory.get(context).plays.value.map { it.trackId })
+        assertEquals("2,3,1", PlaybackStateKeeper.queuePrefs(context).getString(PlaybackStateKeeper.KEY_QUEUE, null))
+        assertEquals("3", resume.getString(PlaybackStateKeeper.KEY_CURRENT, null))
     }
 
     @Test

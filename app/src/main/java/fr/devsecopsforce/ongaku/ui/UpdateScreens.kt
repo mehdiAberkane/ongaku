@@ -36,6 +36,7 @@ import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AppRelease
 import fr.devsecopsforce.ongaku.data.AppUpdater
 import fr.devsecopsforce.ongaku.data.AppUpdater.State
+import fr.devsecopsforce.ongaku.data.UpdateRules
 
 /** Réglages : version installée, recherche à la demande et vérification quotidienne. */
 @Composable
@@ -85,7 +86,7 @@ internal fun UpdateDialog() {
         onPauseOrDispose { }
     }
     val openPage = { release: AppRelease ->
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, release.pageUrl.toUri())) }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, UpdateRules.pageToOpen(release.pageUrl).toUri())) }
         updater.dismiss()
     }
 

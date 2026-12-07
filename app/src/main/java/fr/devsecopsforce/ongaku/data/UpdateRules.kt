@@ -39,6 +39,12 @@ object UpdateRules {
         "release-assets.githubusercontent.com",
     )
 
+    /** La page des releases d'Ongaku. */
+    const val RELEASES_PAGE = "https://github.com/mehdiAberkane/ongaku/releases"
+
+    /** La page à ouvrir pour une release : [url] si elle est bien chez GitHub, sinon [RELEASES_PAGE]. */
+    fun pageToOpen(url: String): String = url.takeIf { isAllowedUrl(it, GITHUB_HOSTS) } ?: RELEASES_PAGE
+
     /** « v1.2.3 » ou « 1.2.3 » → [1, 2, 3] ; null si ce n'est pas une version de cette forme. */
     fun parseVersion(text: String): List<Int>? {
         val parts = text.trim().removePrefix("v").split('.')

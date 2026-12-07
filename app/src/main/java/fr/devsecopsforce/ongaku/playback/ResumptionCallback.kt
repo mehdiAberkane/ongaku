@@ -76,6 +76,7 @@ class ResumptionCallback(
     private val autoplay: AutoplayGuard,
     private val sleepTimer: () -> SleepTimer?,
     private val abRepeat: AbRepeat,
+    private val onAccepted: () -> Unit,
     /** Android Auto ou l'Assistant installés avec le système : voir [SessionAccess]. */
     private val isCarSystemApp: (String) -> Boolean,
     /** Ajoute ou retire des favoris le morceau dont l'identifiant est donné. */
@@ -158,6 +159,7 @@ class ResumptionCallback(
         if (!SessionAccess.allowed(pkg, context.packageName, controller.isTrusted, isCarSystemApp(pkg))) {
             return MediaSession.ConnectionResult.reject()
         }
+        onAccepted()
         // Les commandes de file ne sont proposées qu'à Ongaku lui-même ; les autres applications
         // reçoivent la réponse par défaut de Media3.
         if (pkg != context.packageName) return super.onConnect(session, controller)
