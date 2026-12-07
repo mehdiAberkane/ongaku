@@ -65,14 +65,14 @@ fun List<Track>.albums(): List<TrackGroup> = groupBy { it.albumId }
             year = sorted.maxOf { it.year }.takeIf { it > 0 },
         )
     }
-    .sortedBy { it.title.searchKey() }
+    .sortedByKey { it.title.searchKey() }
 
 /**
  * Albums tels que les listes les montrent : l'image choisie pour un album ([AppData.albumBackgrounds],
  * clé de l'album vers nom du fichier) remplace sa pochette.
  */
-fun List<TrackGroup>.withAlbumImages(images: Map<String, String>, uriOf: (String) -> Uri?): List<TrackGroup> =
-    if (images.isEmpty()) this else map { album -> images[album.key]?.let(uriOf)?.let { album.copy(artworkUri = it) } ?: album }
+fun List<TrackGroup>.withAlbumImages(images: Map<String, Uri>): List<TrackGroup> =
+    if (images.isEmpty()) this else map { album -> images[album.key]?.let { album.copy(artworkUri = it) } ?: album }
 
 /** Clé de l'album ([TrackGroup.key]) de chaque morceau, d'après le même regroupement que [albums]. */
 fun List<Track>.albumKeys(): Map<Long, String> = buildMap {
@@ -98,7 +98,7 @@ fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> = gro
             isArtist = true,
         )
     }
-    .sortedBy { it.title.searchKey() }
+    .sortedByKey { it.title.searchKey() }
 
 /** Clé ([TrackGroup.key]) de la page d'artiste où [artists] range ce morceau. */
 fun Track.artistKey(mergeFeaturing: Boolean = false): String = "artist:" + groupArtist(mergeFeaturing).lowercase()
@@ -111,7 +111,10 @@ fun genreNames(raw: String): List<String> =
     raw.split(';', '\u0000').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 
 /** Dans un genre ou une décennie : par artiste, puis par album, puis dans l'ordre des pistes. */
-private val byArtistAlbum = compareBy<Track>({ it.artist.searchKey() }, { it.albumKey() }, { it.trackNumber }, { it.title.searchKey() })
+private fun byArtistAlbum(): Comparator<Track> {
+    val keys = SearchKeys()
+    return compareBy<Track>({ keys[it.artist] }, { it.albumKey() }, { it.trackNumber }, { keys[it.title] })
+}
 
 /**
  * Genres, triés par nom ; un morceau à plusieurs genres apparaît dans chacun. Les morceaux sans genre
@@ -125,11 +128,12 @@ fun List<Track>.genres(unknownTitle: String): List<TrackGroup> {
         if (names.isEmpty()) unknown += track
         names.forEach { byGenre.getOrPut(it.lowercase()) { mutableListOf() } += it to track }
     }
+    val order = byArtistAlbum()
     val known = byGenre.map { (key, entries) ->
-        val tracks = entries.map { it.second }.sortedWith(byArtistAlbum)
+        val tracks = entries.map { it.second }.sortedWith(order)
         collection("genre:$key", entries.groupingBy { it.first }.eachCount().maxBy { it.value }.key, tracks)
-    }.sortedBy { it.title.searchKey() }
-    return if (unknown.isEmpty()) known else known + collection("genre:", unknownTitle, unknown.sortedWith(byArtistAlbum))
+    }.sortedByKey { it.title.searchKey() }
+    return if (unknown.isEmpty()) known else known + collection("genre:", unknownTitle, unknown.sortedWith(order))
 }
 
 /** Décennie d'une année : 1994 → 1990 ; null si l'année est absente ou invraisemblable. */
@@ -141,10 +145,11 @@ fun decadeOf(year: Int): Int? = if (year in 1000..9999) year / 10 * 10 else null
  */
 fun List<Track>.decades(label: (Int) -> String, unknownTitle: String): List<TrackGroup> {
     val (dated, undated) = partition { decadeOf(it.year) != null }
-    val byYear = compareBy<Track> { it.year }.then(byArtistAlbum)
+    val order = byArtistAlbum()
+    val byYear = compareBy<Track> { it.year }.then(order)
     val groups = dated.groupBy { decadeOf(it.year)!! }.toSortedMap()
         .map { (decade, tracks) -> collection("decade:$decade", label(decade), tracks.sortedWith(byYear)) }
-    return if (undated.isEmpty()) groups else groups + collection("decade:", unknownTitle, undated.sortedWith(byArtistAlbum))
+    return if (undated.isEmpty()) groups else groups + collection("decade:", unknownTitle, undated.sortedWith(order))
 }
 
 private fun collection(key: String, title: String, tracks: List<Track>) = TrackGroup(
@@ -173,10 +178,10 @@ internal fun List<Track>.coverOfFirstAlbum(): Uri? {
 
 private fun List<Track>.byAlbum(): List<Track> = groupBy { it.albumKey() }
     .values
-    .sortedWith(
-        compareBy<List<Track>> { album -> album.maxOf { it.year }.let { if (it > 0) -it else Int.MAX_VALUE } }
-            .thenBy { it.first().album.searchKey() },
-    )
+    // Par nom d'abord, puis par année (le tri est stable) : chaque nom n'est préparé qu'une fois.
+    .toList()
+    .sortedByKey { it.first().album.searchKey() }
+    .sortedBy { album -> album.maxOf { it.year }.let { if (it > 0) -it else Int.MAX_VALUE } }
     .flatMap { it.sortedWith(byTrackNumber) }
 
 /** Une ligne de la page d'un album ou d'un artiste. */

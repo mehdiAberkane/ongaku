@@ -9,11 +9,23 @@ import java.text.Normalizer
 private val COMBINING_MARKS = Regex("\\p{Mn}+")
 
 /** Forme de comparaison : sans accents, en minuscules, sans espaces autour. « Été » devient « ete ». */
-fun String.searchKey(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase().trim()
+fun String.searchKey(): String {
+    // Sans caractère accentué, rien à décomposer : le cas courant évite le plus coûteux.
+    val plain = if (all { it.code < 128 }) this else Normalizer.normalize(this, Normalizer.Form.NFD).replace(COMBINING_MARKS, "")
+    return plain.lowercase().trim()
+}
+
+/** Formes de comparaison gardées le temps d'un tri : un texte n'est préparé qu'une fois, pas à chaque comparaison. */
+internal class SearchKeys {
+    private val keys = HashMap<String, String>()
+
+    operator fun get(text: String): String = keys.getOrPut(text) { text.searchKey() }
+}
 
 /** Lettre de l'index alphabétique : A à Z, ou « # » pour tout le reste (chiffres, symboles…). */
 fun String.indexLetter(): Char {
-    val first = searchKey().firstOrNull()?.uppercaseChar() ?: return '#'
+    // Le premier caractère suffit : pas la peine de préparer tout le texte pour une lettre.
+    val first = trimStart().take(1).searchKey().ifEmpty { searchKey() }.firstOrNull()?.uppercaseChar() ?: return '#'
     return if (first in 'A'..'Z') first else '#'
 }
 
@@ -32,7 +44,7 @@ enum class AlbumSort(@StringRes val label: Int, val alphabetical: Boolean) {
     YEAR(R.string.sort_year, false),
 }
 
-private fun <T> List<T>.sortedByKey(key: (T) -> String): List<T> = map { key(it) to it }.sortedBy { it.first }.map { it.second }
+internal fun <T> List<T>.sortedByKey(key: (T) -> String): List<T> = map { key(it) to it }.sortedBy { it.first }.map { it.second }
 
 /** Texte sur lequel porte un tri alphabétique : sert aussi à placer les lettres de l'index. */
 fun Track.sortText(sort: TrackSort): String = when (sort) {

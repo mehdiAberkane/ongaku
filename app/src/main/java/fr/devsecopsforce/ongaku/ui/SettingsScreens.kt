@@ -54,8 +54,6 @@ import fr.devsecopsforce.ongaku.data.ReplayGain
 import fr.devsecopsforce.ongaku.data.ReplayGainMode
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
-import fr.devsecopsforce.ongaku.data.albums
-import fr.devsecopsforce.ongaku.data.artists
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -394,7 +392,7 @@ private fun ImportBackupDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, mergeFeaturing: Boolean, onOpenReview: () -> Unit) {
+fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, albumCount: Int, artistCount: Int, onOpenReview: () -> Unit) {
     val context = LocalContext.current
     var listenedMs by remember { mutableLongStateOf(settings.listenedMs) }
     LaunchedEffect(Unit) {
@@ -403,8 +401,6 @@ fun StatsScreen(tracks: List<Track>, settings: PlaybackSettings, mergeFeaturing:
             delay(1000)
         }
     }
-    val albumCount = remember(tracks) { tracks.albums().size }
-    val artistCount = remember(tracks, mergeFeaturing) { tracks.artists(mergeFeaturing).size }
     val totalSize = remember(tracks) { tracks.sumOf { it.sizeBytes } }
     val totalDuration = remember(tracks) { tracks.sumOf { it.durationMs } }
 

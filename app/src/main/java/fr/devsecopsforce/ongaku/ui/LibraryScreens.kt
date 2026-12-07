@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,10 +101,8 @@ import fr.devsecopsforce.ongaku.data.TrackGroup
 import fr.devsecopsforce.ongaku.data.TrackSort
 import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
-import fr.devsecopsforce.ongaku.data.letterPositions
 import fr.devsecopsforce.ongaku.data.rows
 import fr.devsecopsforce.ongaku.data.search
-import fr.devsecopsforce.ongaku.data.sortText
 import kotlin.math.roundToInt
 
 @Composable
@@ -111,6 +110,10 @@ internal fun LibraryTabs(
     tab: Int,
     onTabChange: (Int) -> Unit,
     tracks: List<Track>,
+    /** Index par lettre, calculés avec les listes ; null si le tri n'est pas alphabétique. */
+    trackLetters: List<Pair<Char, Int>>?,
+    albumLetters: List<Pair<Char, Int>>?,
+    artistLetters: List<Pair<Char, Int>>,
     trackSort: TrackSort,
     onTrackSortChange: (TrackSort) -> Unit,
     albums: List<TrackGroup>,
@@ -135,20 +138,12 @@ internal fun LibraryTabs(
     existingIds: Set<Long>,
     folders: FolderTree.View,
     onOpenFolder: (String) -> Unit,
-    genres: List<TrackGroup>,
-    decades: List<TrackGroup>,
+    /** Null tant qu'ils se calculent. */
+    genres: List<TrackGroup>?,
+    decades: List<TrackGroup>?,
     albumGrid: Boolean,
     onAlbumGridChange: (Boolean) -> Unit,
 ) {
-    // Index par lettre seulement quand la liste est rangée par ordre alphabétique.
-    val trackLetters = remember(tracks, trackSort) {
-        if (trackSort.alphabetical) tracks.letterPositions { it.sortText(trackSort) } else null
-    }
-    val albumLetters = remember(albums, albumSort) {
-        if (albumSort.alphabetical) albums.letterPositions { it.sortText(albumSort) } else null
-    }
-    val artistLetters = remember(artists) { artists.letterPositions { it.title } }
-
     Column(Modifier.fillMaxSize()) {
         PlayAllButtons(onPlayAll)
         // Sept onglets : la rangée défile au lieu de tasser les titres.
@@ -192,8 +187,14 @@ internal fun LibraryTabs(
                 }
             }
             2 -> GroupList(artists, onOpenGroup, letters = artistLetters, subtitle = { groupSubtitle(it) })
-            5 -> GroupList(genres, onOpenGroup, subtitle = { groupSubtitle(it) })
-            6 -> GroupList(decades, onOpenGroup, subtitle = { groupSubtitle(it) })
+            GENRES_TAB, DECADES_TAB -> {
+                val groups = if (tab == GENRES_TAB) genres else decades
+                if (groups == null) {
+                    Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                } else {
+                    GroupList(groups, onOpenGroup, subtitle = { groupSubtitle(it) })
+                }
+            }
             4 -> FolderBrowser(
                 view = folders,
                 allTracks = emptyList(),
@@ -677,6 +678,11 @@ internal fun GroupList(
 }
 
 /** Onglets de la bibliothèque, dans l'ordre de leur index (voir aussi l'onglet au démarrage). */
+
+// Positions des genres et des décennies dans LIBRARY_TABS : calculés quand on les ouvre.
+internal const val GENRES_TAB = 5
+internal const val DECADES_TAB = 6
+
 internal val LIBRARY_TABS = listOf(
     R.string.library_tab_tracks,
     R.string.library_tab_albums,

@@ -23,8 +23,11 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AppShortcut
+import fr.devsecopsforce.ongaku.data.CollectionTitles
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
+import fr.devsecopsforce.ongaku.data.LibraryLists
+import fr.devsecopsforce.ongaku.data.ListOptions
 import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.Mix
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
@@ -37,18 +40,24 @@ import fr.devsecopsforce.ongaku.playback.SleepTimer
 import fr.devsecopsforce.ongaku.playback.SleepTimerState
 import fr.devsecopsforce.ongaku.playback.playOrder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class LibraryState(
     val loading: Boolean = false,
@@ -65,6 +74,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private val _state = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = _state.asStateFlow()
 
+    private val listOptions = MutableStateFlow<ListOptions?>(null)
+    private val _lists = MutableStateFlow<LibraryLists?>(null)
+
+    /** Listes de l'écran principal, calculées hors du fil principal ; null tant que les premières ne sont pas prêtes. */
+    val lists: StateFlow<LibraryLists?> = _lists.asStateFlow()
+
     private var reloadJob: Job? = null
     private val mediaObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = scheduleReload()
@@ -76,6 +91,20 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 if (_state.value.loaded) _state.value = loadedState(_state.value.allTracks)
             }
         }
+        viewModelScope.launch {
+            val titles = CollectionTitles(
+                unknownGenre = application.getString(R.string.library_unknown_genre),
+                unknownYear = application.getString(R.string.library_unknown_year),
+                decade = { application.getString(R.string.library_decade, it) },
+            )
+            val tracks = _state.filter { it.loaded }.map { it.tracks }.distinctUntilChanged { a, b -> a === b }
+            combine(tracks, listOptions.filterNotNull(), ::Pair)
+                // Un calcul à la fois ; seuls les derniers morceaux et réglages comptent ensuite.
+                .conflate()
+                .collect { (visible, options) ->
+                    _lists.value = withContext(Dispatchers.Default) { LibraryLists.build(visible, options, titles, _lists.value) }
+                }
+        }
         // Une correction d'informations enregistrée (ou importée) : la bibliothèque affichée suit.
         viewModelScope.launch {
             LibraryCache.editsGeneration.drop(1).collect { if (_state.value.loaded) load() }
@@ -85,6 +114,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             true,
             mediaObserver,
         )
+    }
+
+    /** Tris et réglages choisis à l'écran : les listes suivent. */
+    fun setListOptions(options: ListOptions) {
+        listOptions.value = options
     }
 
     private fun loadedState(allTracks: List<Track>) = LibraryState(

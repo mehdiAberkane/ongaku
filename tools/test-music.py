@@ -10,6 +10,9 @@ Python 3 seul, sans rien à installer : le FLAC est écrit à la main, sans comp
 
     python tools/test-music.py <dossier de sortie>
 
+Pour mesurer les performances, « --bulk 10000 » écrit à la place autant de morceaux muets de
+quelques kilooctets, répartis en artistes, albums, genres et années, sous « bulk/ ».
+
 Puis, pour l'émulateur : adb -s emulator-5554 push <dossier de sortie>/. /sdcard/Music/
 """
 
@@ -134,10 +137,55 @@ def write_flac(path, frequency, tags):
             out.write(data)
 
 
+def silent_frame(number, size):
+    """Trame mono 16 bits d'une valeur constante (ici le silence) : quelques octets."""
+    header = bytes([0xFF, 0xF8, 0x70, 0x08]) + utf8_number(number) + struct.pack(">H", size - 1)
+    header += bytes([crc8(header)])
+    data = header + bytes([0x00, 0x00, 0x00])
+    return data + struct.pack(">H", crc16(data))
+
+
+def write_bulk(output, count):
+    """[count] morceaux de [SECONDS] secondes de silence : seuls les tags changent d'un fichier à l'autre."""
+    total = SECONDS * RATE
+    frames = [silent_frame(n, min(BLOCK, total - i)) for n, i in enumerate(range(0, total, BLOCK))]
+    audio = b"".join(frames)
+    info = struct.pack(">HH", BLOCK, BLOCK) + min(map(len, frames)).to_bytes(3, "big") + max(map(len, frames)).to_bytes(3, "big")
+    info += ((RATE << 44) | (15 << 36) | total).to_bytes(8, "big") + bytes(16)
+    head = b"fLaC" + bytes([0x00]) + len(info).to_bytes(3, "big") + info
+    words = ["Aube", "Été", "Rivière", "Signal", "Nuit", "Étoile", "Route", "Océan", "Ombre", "Lumière", "Hiver", "Jardin"]
+    genres = ["Rock", "Jazz", "Pop", "Électro", "Classique", "Rap", "Folk", "Rock; Pop"]
+    for index in range(count):
+        # Dix morceaux par album, trois albums par artiste.
+        album = index // 10
+        artist = "%s %s %d" % (words[album // 3 % 12], words[album // 36 % 12], album // 3)
+        year = 1960 + album % 65
+        title = "%s %s %d" % (words[index * 7 % 12], words[index * 5 // 12 % 12], index)
+        comment = vorbis_comment([
+            ("TITLE", title),
+            ("ARTIST", artist),
+            ("ALBUM", "%s %d" % (words[album * 11 % 12], album)),
+            ("ALBUMARTIST", artist),
+            ("YEAR", year),
+            ("DATE", year),
+            ("GENRE", genres[album % len(genres)]),
+            ("TRACKNUMBER", index % 10 + 1),
+        ])
+        directory = os.path.join(output, "bulk", "%03d" % (album // 100))
+        os.makedirs(directory, exist_ok=True)
+        with open(os.path.join(directory, "%05d.flac" % index), "wb") as out:
+            out.write(head + bytes([0x84]) + len(comment).to_bytes(3, "big") + comment + audio)
+    print("%d morceaux dans %s" % (count, os.path.join(output, "bulk")))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output")
+    parser.add_argument("--bulk", type=int, metavar="N", help="N morceaux muets, pour mesurer les performances")
     args = parser.parse_args()
+    if args.bulk:
+        write_bulk(args.output, args.bulk)
+        return
 
     for index, (folder, name, title, artist, album, album_artist, year, genre, track, disc) in enumerate(TRACKS):
         directory = os.path.join(args.output, folder)

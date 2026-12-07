@@ -91,6 +91,7 @@ import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.FolderTree
 import fr.devsecopsforce.ongaku.data.LibraryIdentity
 import fr.devsecopsforce.ongaku.data.LibrarySortStore
+import fr.devsecopsforce.ongaku.data.ListOptions
 import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.Playlist
@@ -100,16 +101,10 @@ import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackSort
-import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artistKey
-import fr.devsecopsforce.ongaku.data.artists
-import fr.devsecopsforce.ongaku.data.decades
-import fr.devsecopsforce.ongaku.data.genres
 import fr.devsecopsforce.ongaku.data.isAlbum
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
 import fr.devsecopsforce.ongaku.data.search
-import fr.devsecopsforce.ongaku.data.sorted
-import fr.devsecopsforce.ongaku.data.withAlbumImages
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -157,6 +152,9 @@ internal data class TrackActions(
         )
     }
 }
+
+/** Racine des dossiers tant que les listes se calculent. */
+private val EMPTY_FOLDER = FolderTree.View("", emptyList(), emptyList())
 
 @Composable
 fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewModel, appData: AppDataRepository) {
@@ -331,9 +329,12 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     var counts by remember { mutableStateOf(playCounts.all()) }
     var lastPlayed by remember { mutableStateOf(playCounts.lastPlayed()) }
     DisposableEffect(playCounts) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            counts = playCounts.all()
-            lastPlayed = playCounts.lastPlayed()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            if (changed === playCounts.prefs) {
+                counts = playCounts.updated(counts, key)
+            } else {
+                lastPlayed = playCounts.updatedLastPlayed(lastPlayed, key)
+            }
         }
         playCounts.prefs.registerOnSharedPreferenceChangeListener(listener)
         playCounts.lastPlayedPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -346,24 +347,36 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val sortStore = remember { LibrarySortStore(context) }
     var trackSort by remember { mutableStateOf(sortStore.trackSort) }
     var albumSort by remember { mutableStateOf(sortStore.albumSort) }
-    // Les écoutes changent souvent : elles ne relancent le tri que s'il porte sur elles.
-    val sortedTracks = remember(library.tracks, trackSort, counts.takeIf { trackSort == TrackSort.PLAYS }) {
-        library.tracks.sorted(trackSort, counts)
-    }
-    val albums = remember(library.tracks, data.albumBackgrounds) {
-        library.tracks.albums().withAlbumImages(data.albumBackgrounds) { appData.backgroundFile(it)?.let(Uri::fromFile) }
-    }
-    // Pour l'image de fond propre à l'album du morceau en cours.
-    val albumKeys = remember(albums) { albums.flatMap { album -> album.tracks.map { it.id to album.key } }.toMap() }
-    val sortedAlbums = remember(albums, albumSort) { albums.sorted(albumSort) }
     var mergeFeaturing by remember { mutableStateOf(settings.mergeFeaturing) }
-    val artists = remember(library.tracks, mergeFeaturing) { library.tracks.artists(mergeFeaturing) }
-    val unknownGenre = stringResource(R.string.library_unknown_genre)
-    val unknownYear = stringResource(R.string.library_unknown_year)
-    val genres = remember(library.tracks, unknownGenre) { library.tracks.genres(unknownGenre) }
-    val decades = remember(library.tracks, unknownYear) {
-        library.tracks.decades({ resources.getString(R.string.library_decade, it) }, unknownYear)
+    // Genres et décennies : demandés à la première visite, puis tenus à jour.
+    var collections by rememberSaveable { mutableStateOf(false) }
+    val groupKey = (detail as? Detail.Group)?.key
+    val needsCollections = tab == GENRES_TAB || tab == DECADES_TAB || editingRuleId != null ||
+        groupKey?.startsWith("genre:") == true || groupKey?.startsWith("decade:") == true
+    LaunchedEffect(needsCollections) { if (needsCollections) collections = true }
+    val albumImages = remember(data.albumBackgrounds) {
+        data.albumBackgrounds.mapNotNull { (key, name) -> appData.backgroundFile(name)?.let { key to Uri.fromFile(it) } }.toMap()
     }
+    // Les écoutes changent souvent : elles ne relancent le tri que s'il porte sur elles.
+    val options = ListOptions(
+        trackSort = trackSort,
+        albumSort = albumSort,
+        mergeFeaturing = mergeFeaturing,
+        albumImages = albumImages,
+        plays = if (trackSort == TrackSort.PLAYS) counts else emptyMap(),
+        collections = collections,
+    )
+    LaunchedEffect(options) { libraryViewModel.setListOptions(options) }
+    // Calculées hors du fil principal (voir LibraryLists).
+    val lists by libraryViewModel.lists.collectAsStateWithLifecycle()
+    val sortedTracks = lists?.sortedTracks.orEmpty()
+    val albums = lists?.albums.orEmpty()
+    val sortedAlbums = lists?.sortedAlbums.orEmpty()
+    // Pour l'image de fond propre à l'album du morceau en cours.
+    val albumKeys = lists?.albumKeys.orEmpty()
+    val artists = lists?.artists.orEmpty()
+    val genres = lists?.genres
+    val decades = lists?.decades
     var albumGrid by remember { mutableStateOf(sortStore.albumGrid) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val goBack: () -> Unit = {
@@ -431,7 +444,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val currentPlaylist = (currentDetail as? Detail.PlaylistDetail)
         ?.let { open -> data.playlists.firstOrNull { it.id == open.id } }
     // Dossiers : la racine pour l'onglet, le dossier ouvert et tous ses morceaux pour la lecture.
-    val folderRoot = remember(library.tracks) { FolderTree.view(library.tracks, "") }
+    val folderRoot = lists?.folderRoot ?: EMPTY_FOLDER
     val folderPath = (currentDetail as? Detail.Folder)?.path
     val folderView = remember(folderPath, library.tracks) { folderPath?.let { FolderTree.view(library.tracks, it) } }
     val folderTracks = remember(folderPath, library.tracks) {
@@ -451,13 +464,14 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         data.ruleLists.associate { rule -> rule.id to library.tracks.count(rule::matches) }
     }
     // Retrouvé dans la bibliothèque actuelle : la page suit un morceau ajouté ou retiré.
-    val groupKey = (currentDetail as? Detail.Group)?.key
     val openGroup = remember(groupKey, albums, artists, genres, decades) {
-        groupKey?.let { findGroup(it, albums, artists, genres, decades) }
+        groupKey?.let { findGroup(it, albums, artists, genres.orEmpty(), decades.orEmpty()) }
     }
-    LaunchedEffect(groupKey, openGroup, library.loaded) {
+    // Faux tant que les listes qui devraient contenir ce groupe ne sont pas calculées.
+    val groupListed = lists != null && (!needsCollections || genres != null)
+    LaunchedEffect(groupKey, openGroup, groupListed) {
         // Album ou artiste disparu (morceaux supprimés, filtre) : retour à l'écran précédent.
-        if (library.loaded && groupKey != null && openGroup == null) {
+        if (groupListed && groupKey != null && openGroup == null) {
             detail = (detail as? Detail.Group)?.from
         }
     }
@@ -491,11 +505,11 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val heightDp = with(density) { windowSize.height.toDp().value.toInt() }
     val twoPane = PaneLayout.twoPane(widthDp, heightDp)
 
-    // Sélection par appui long, proposée à toutes les listes de morceaux de cet écran.
+    // Sélection par appui long, proposée à toutes les listes de morceaux de cet écran. Mémorisée : un
+    // objet neuf à chaque recomposition ferait redessiner toutes les lignes visibles.
+    val trackSelection = remember(selection) { TrackSelection(selection) { id -> selected = SelectionRules.toggle(selection, id) } }
     CompositionLocalProvider(
-        LocalTrackSelection provides TrackSelection(selection) { id ->
-            selected = SelectionRules.toggle(selection, id)
-        },
+        LocalTrackSelection provides trackSelection,
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             BackgroundImage(appData.backgroundFile(data.appBackground))
@@ -660,7 +674,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 library.error != null -> CenteredMessage(library.error.orEmpty()) {
                                     Button(onClick = libraryViewModel::refresh) { Text(stringResource(R.string.main_retry)) }
                                 }
-                                !library.loaded -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                                !library.loaded || lists == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                                     CircularProgressIndicator()
                                 }
                                 // Les réglages restent accessibles, sinon un filtre trop strict serait sans retour.
@@ -774,7 +788,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         settings.smartListSize = it
                                     },
                                 )
-                                currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, mergeFeaturing) {
+                                currentDetail == Detail.Stats -> StatsScreen(library.tracks, settings, albums.size, artists.size) {
                                     detail =
                                         Detail.Review
                                 }
@@ -782,6 +796,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 currentDetail == Detail.Equalizer -> EqualizerScreen()
                                 currentDetail == Detail.Health -> HealthScreen(
                                     tracks = library.tracks,
+                                    albums = lists?.albumGroups.orEmpty(),
                                     currentId = currentId,
                                     actions = actions,
                                     onPlay = playerViewModel::play,
@@ -810,6 +825,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                     tab = tab,
                                     onTabChange = { tab = it },
                                     tracks = sortedTracks,
+                                    trackLetters = lists?.trackLetters,
+                                    albumLetters = lists?.albumLetters,
+                                    artistLetters = lists?.artistLetters.orEmpty(),
                                     trackSort = trackSort,
                                     onTrackSortChange = {
                                         trackSort = it
@@ -1020,7 +1038,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     }
 
     editingRuleId?.let { id ->
-        val genreNames = remember(genres) { genres.filter { it.key != "genre:" }.map { it.title } }
+        val genreNames = remember(genres) { genres.orEmpty().filter { it.key != "genre:" }.map { it.title } }
         val folderPaths = remember(library.tracks) { FolderTree.allPaths(library.tracks) }
         RuleListDialog(
             initial = data.ruleLists.firstOrNull { it.id == id } ?: RuleList(id = "", name = ""),

@@ -6,11 +6,13 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -55,9 +57,12 @@ object LibraryCache {
         edited?.let { return it }
         val startEdits = editsVersion
         val raw = rawTracks(context)
-        val edits = synchronized(AppDataStore.lock) { AppDataStore(context.applicationContext).load().tagEdits }
-        val covers = File(context.filesDir, "backgrounds")
-        val result = TagEdits.apply(raw, edits) { name -> Uri.fromFile(File(covers, name)) }
+        // Lecture de ongaku.json et corrections : hors du fil principal, d'où l'écran appelle.
+        val result = withContext(Dispatchers.IO) {
+            val edits = synchronized(AppDataStore.lock) { AppDataStore(context.applicationContext).load().tagEdits }
+            val covers = File(context.filesDir, "backgrounds")
+            TagEdits.apply(raw, edits) { name -> Uri.fromFile(File(covers, name)) }
+        }
         // Gardée seulement si rien n'a changé entre-temps.
         if (raw === tracks && startEdits == editsVersion) edited = result
         return result
