@@ -33,6 +33,18 @@ class PlayCounts(context: Context) {
         if (id != null && value is Long) id to value else null
     }.toMap()
 
+    /** [counts] après un changement de la préférence [key] : seule cette entrée est relue ; tout, sans [key]. */
+    fun updated(counts: Map<Long, Int>, key: String?): Map<Long, Int> {
+        val id = key?.toLongOrNull() ?: return all()
+        return if (prefs.contains(key)) counts + (id to prefs.getInt(key, 0)) else counts - id
+    }
+
+    /** Comme [updated], pour l'heure de la dernière écoute. */
+    fun updatedLastPlayed(times: Map<Long, Long>, key: String?): Map<Long, Long> {
+        val id = key?.toLongOrNull() ?: return lastPlayed()
+        return if (lastPlayedPrefs.contains(key)) times + (id to lastPlayedPrefs.getLong(key, 0)) else times - id
+    }
+
     /** Identifiants désignés par les écoutes : voir [LibraryIdentity]. */
     fun referencedIds(): Set<Long> = all().keys + lastPlayed().keys
 

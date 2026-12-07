@@ -280,9 +280,9 @@ class GroupingTest {
             track(2, album = "Zénith", albumId = 20, artworkUri = library),
         ).albums()
 
-        val shown = albums.withAlbumImages(mapOf(albums.first().key to "fond.img")) { chosen }
+        val shown = albums.withAlbumImages(mapOf(albums.first().key to chosen))
 
         assertEquals(listOf(chosen, library), shown.map { it.artworkUri })
-        assertEquals(albums, albums.withAlbumImages(emptyMap()) { chosen })
+        assertEquals(albums, albums.withAlbumImages(emptyMap()))
     }
 }

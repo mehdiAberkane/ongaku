@@ -27,7 +27,7 @@ object FolderTree {
             var path: String? = normalize(track.folder)
             while (!path.isNullOrEmpty() && paths.add(path)) path = parent(path)
         }
-        return paths.sortedBy { it.searchKey() }
+        return paths.toList().sortedByKey { it.searchKey() }
     }
 
     fun isUnder(folder: String, path: String): Boolean = path.isEmpty() || folder == path || folder.startsWith("$path/")
@@ -47,27 +47,30 @@ object FolderTree {
             }
         }
         val subfolders = counts.map { (name, count) -> Entry(prefix + name, name, count) }
-            .sortedBy { it.name.searchKey() }
-        return View(path, subfolders, direct.sortedWith(byFileName))
+            .sortedByKey { it.name.searchKey() }
+        return View(path, subfolders, direct.sortedWith(byFileName(SearchKeys())))
     }
 
     /**
      * Morceaux de [path] et de tous ses sous-dossiers, dans l'ordre où le dossier les montre : ses
      * propres fichiers d'abord, puis chaque sous-dossier à son tour, par ordre alphabétique.
      */
-    fun tracksUnder(tracks: List<Track>, path: String): List<Track> = tracks.filter { isUnder(normalize(it.folder), path) }
-        .sortedWith(compareBy<Track, List<String>>(segmentOrder) { normalize(it.folder).segments() }.then(byFileName))
+    fun tracksUnder(tracks: List<Track>, path: String): List<Track> {
+        val keys = SearchKeys()
+        return tracks.filter { isUnder(normalize(it.folder), path) }
+            .sortedWith(compareBy<Track, List<String>>(segmentOrder(keys)) { normalize(it.folder).segments() }.then(byFileName(keys)))
+    }
 
     private fun String.segments(): List<String> = if (isEmpty()) emptyList() else split('/')
 
     private fun Track.fileName(): String = relativePath.substringAfterLast('/').ifEmpty { title }
 
-    private val byFileName = compareBy<Track>({ it.fileName().searchKey() }, { it.id })
+    private fun byFileName(keys: SearchKeys) = compareBy<Track>({ keys[it.fileName()] }, { it.id })
 
     /** Un dossier passe avant ses sous-dossiers ; entre frères, ordre alphabétique sans casse. */
-    private val segmentOrder = Comparator<List<String>> { a, b ->
+    private fun segmentOrder(keys: SearchKeys) = Comparator<List<String>> { a, b ->
         for (i in 0 until minOf(a.size, b.size)) {
-            val cmp = a[i].searchKey().compareTo(b[i].searchKey())
+            val cmp = keys[a[i]].compareTo(keys[b[i]])
             if (cmp != 0) return@Comparator cmp
         }
         a.size.compareTo(b.size)

@@ -29,7 +29,6 @@ import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackDetails
 import fr.devsecopsforce.ongaku.data.TrackGroup
 import fr.devsecopsforce.ongaku.data.UnreadableFiles
-import fr.devsecopsforce.ongaku.data.albums
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -46,6 +45,8 @@ private enum class HealthSection(val label: Int) {
 @Composable
 internal fun HealthScreen(
     tracks: List<Track>,
+    /** Albums de ces morceaux, avec la pochette de leurs fichiers. */
+    albums: List<TrackGroup>,
     currentId: String?,
     actions: TrackActions,
     onPlay: (List<Track>, Int) -> Unit,
@@ -59,7 +60,6 @@ internal fun HealthScreen(
     val unreadableIds = remember { UnreadableFiles(context).all() }
     val unreadable = remember(tracks) { LibraryHealth.unreadable(tracks, unreadableIds.keys) }
     // La pochette se cherche dans la base d'Android, hors du fil principal : la liste arrive ensuite.
-    val albums = remember(tracks) { tracks.albums() }
     var withoutCover by remember(albums) { mutableStateOf<List<TrackGroup>?>(null) }
     LaunchedEffect(albums) {
         withoutCover = withContext(Dispatchers.IO) { LibraryHealth.albumsWithoutCover(albums) { hasCover(context, it) } }
