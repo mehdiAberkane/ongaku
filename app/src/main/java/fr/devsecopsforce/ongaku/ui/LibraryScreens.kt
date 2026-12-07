@@ -99,6 +99,7 @@ import fr.devsecopsforce.ongaku.data.GroupRow
 import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
+import fr.devsecopsforce.ongaku.data.SearchResults
 import fr.devsecopsforce.ongaku.data.SmartList
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackGroup
@@ -106,7 +107,7 @@ import fr.devsecopsforce.ongaku.data.TrackSort
 import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.rows
-import fr.devsecopsforce.ongaku.data.search
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
@@ -284,14 +285,19 @@ internal fun <T> SortSelector(options: List<T>, selected: T, label: @Composable 
     }
 }
 
+private const val SEARCH_DEBOUNCE_MS = 180L
+
 /** Recherche dans toute la bibliothèque affichée, avec les résultats groupés par type. */
 @Composable
 internal fun SearchScreen(
     query: String,
     onQueryChange: (String) -> Unit,
-    tracks: List<Track>,
-    albums: List<TrackGroup>,
-    artists: List<TrackGroup>,
+    /** Résultat de la recherche précédente et son texte, affiché tant que le nouveau n'est pas prêt. */
+    previous: Pair<String, SearchResults>?,
+    /** Cherche hors du fil principal. */
+    search: suspend (String) -> SearchResults,
+    /** Change quand la bibliothèque change : la recherche est alors refaite. */
+    library: Any,
     currentId: String?,
     actions: TrackActions,
     onPlay: (List<Track>, Int) -> Unit,
@@ -301,8 +307,20 @@ internal fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     // Clavier ouvert d'emblée, sauf au retour d'un album ouvert depuis les résultats.
     LaunchedEffect(Unit) { if (query.isEmpty()) focusRequester.requestFocus() }
-    val results = remember(query, tracks, albums, artists) { search(query, tracks, albums, artists) }
-    SelectableTracks(results.tracks)
+    var found by remember { mutableStateOf(previous?.takeIf { it.first == query }) }
+    val latestSearch by rememberUpdatedState(search)
+    LaunchedEffect(query, library) {
+        if (query.isBlank()) {
+            found = null
+            return@LaunchedEffect
+        }
+        // Une lettre de plus annule cette recherche avant qu'elle commence.
+        if (found?.first != query) delay(SEARCH_DEBOUNCE_MS)
+        found = query to latestSearch(query)
+    }
+    // Pendant la frappe, le résultat précédent reste affiché.
+    val shown = found?.takeIf { query.isNotBlank() }
+    SelectableTracks(shown?.second?.tracks.orEmpty())
 
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -327,8 +345,10 @@ internal fun SearchScreen(
         )
         when {
             query.isBlank() -> CenteredMessage(stringResource(R.string.search_hint))
-            results.isEmpty -> CenteredMessage(stringResource(R.string.search_no_result, query.trim()))
+            shown == null -> Unit
+            shown.second.isEmpty -> CenteredMessage(stringResource(R.string.search_no_result, shown.first.trim()))
             else -> LazyColumn(Modifier.fillMaxSize()) {
+                val results = shown.second
                 if (results.tracks.isNotEmpty()) {
                     item(key = "titres") { SectionHeader(stringResource(R.string.search_section_tracks, results.tracks.size)) }
                     itemsIndexed(results.tracks, key = { _, track -> "t${track.id}" }) { index, track ->

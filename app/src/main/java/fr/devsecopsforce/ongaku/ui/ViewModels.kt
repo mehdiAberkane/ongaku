@@ -34,7 +34,10 @@ import fr.devsecopsforce.ongaku.data.ListOptions
 import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.Mix
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
+import fr.devsecopsforce.ongaku.data.SearchIndex
+import fr.devsecopsforce.ongaku.data.SearchResults
 import fr.devsecopsforce.ongaku.data.Track
+import fr.devsecopsforce.ongaku.data.TrackGroup
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import fr.devsecopsforce.ongaku.playback.PlaybackService
 import fr.devsecopsforce.ongaku.playback.QueueCommands
@@ -80,6 +83,25 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     /** Morceaux à ajouter à une liste, tant que la fenêtre du choix est ouverte. */
     var addingTracks by mutableStateOf<List<Long>?>(null)
+
+    @Volatile
+    private var searchIndex: SearchIndex? = null
+
+    /** Dernière recherche et son résultat, réaffiché sans attendre au retour d'un album ouvert depuis elle. */
+    var lastSearch: Pair<String, SearchResults>? = null
+        private set
+
+    /** Hors du fil principal ; la bibliothèque n'est préparée qu'une fois par version de ses listes. */
+    suspend fun search(query: String, tracks: List<Track>, albums: List<TrackGroup>, artists: List<TrackGroup>): SearchResults {
+        val results = withContext(Dispatchers.Default) {
+            // Rangé ici et pas au retour : une lettre tapée pendant la préparation ne la fait pas refaire.
+            val index = searchIndex?.takeIf { it.isFor(tracks, albums, artists) }
+                ?: SearchIndex(tracks, albums, artists).also { searchIndex = it }
+            index.search(query)
+        }
+        lastSearch = query to results
+        return results
+    }
 
     private val filterStore = LibraryFilterStore.get(application)
     private val _state = MutableStateFlow(LibraryState())
