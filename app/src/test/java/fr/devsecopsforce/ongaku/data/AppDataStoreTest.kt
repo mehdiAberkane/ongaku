@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class AppDataStoreTest {
@@ -168,5 +170,36 @@ class AppDataStoreTest {
         val copy = JSONObject(File(dir, "ongaku.json.prev").readText())
         assertEquals("[5,7]", copy.getJSONArray("favorites").toString())
         assertEquals("Route", copy.getJSONArray("playlists").getJSONObject(0).getString("name"))
+    }
+
+    @Test
+    fun `une lecture en échec n'est pas un fichier vide, et rien n'est écrit par-dessus`() {
+        store().save(sample)
+        val original = file.readText()
+        var busy = true
+        val store = AppDataStore(context) { if (busy) throw IOException("occupé") else it.readText() }
+
+        assertThrows(AppDataStore.UnreadableException::class.java) { store.load() }
+        assertThrows(IOException::class.java) { store.save(AppData(favorites = setOf(1))) }
+        assertEquals(original, file.readText())
+        assertNull(AppDataStore.pendingNotice.value)
+
+        busy = false
+        assertEquals(sample, store.load())
+        store.save(sample.copy(favorites = setOf(1)))
+        assertEquals(setOf(1L), store().load().favorites)
+    }
+
+    @Test
+    fun `fichier abîmé et copie illisible pour l'instant, rien ne bouge`() {
+        store().save(sample)
+        store().save(sample)
+        file.writeText("{abîmé")
+        val store = AppDataStore(context) { if (it.name.endsWith(".prev")) throw IOException("occupé") else it.readText() }
+
+        assertThrows(AppDataStore.UnreadableException::class.java) { store.load() }
+
+        assertEquals("{abîmé", file.readText())
+        assertEquals(sample, store().load())
     }
 }

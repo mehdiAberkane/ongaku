@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import fr.devsecopsforce.ongaku.R
+import fr.devsecopsforce.ongaku.data.AppData
 import fr.devsecopsforce.ongaku.data.AppDataStore
 import java.io.File
 import java.io.IOException
@@ -73,7 +74,14 @@ object WidgetDisplay {
         if (placed.isEmpty()) return
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val data = synchronized(AppDataStore.lock) { AppDataStore(context).load() }
+        // Lecture seule : illisible pour l'instant, le widget se passe de l'image choisie.
+        val data = synchronized(AppDataStore.lock) {
+            try {
+                AppDataStore(context).load()
+            } catch (e: AppDataStore.UnreadableException) {
+                AppData()
+            }
+        }
         val trackId = if (prefs.contains("track")) prefs.getLong("track", 0) else null
         val image = cache.pick(WidgetImage.candidates(data, trackId, prefs.getString("artwork", null))) {
             load(context, it)

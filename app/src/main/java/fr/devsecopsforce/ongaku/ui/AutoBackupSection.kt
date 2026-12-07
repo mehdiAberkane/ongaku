@@ -50,6 +50,7 @@ private data class Current(
     val keep: Int,
     val lastRunMs: Long,
     val lastFailed: Boolean,
+    val held: Boolean,
 )
 
 @Composable
@@ -64,7 +65,7 @@ internal fun AutoBackupSection(onBackupNow: () -> Unit) {
         onDispose { settings.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val current = remember(version) {
-        Current(settings.enabled, settings.folderUri, settings.intervalDays, settings.keep, settings.lastRunMs, settings.lastFailed)
+        with(settings) { Current(enabled, folderUri, intervalDays, keep, lastRunMs, lastFailed, held) }
     }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -147,6 +148,14 @@ internal fun AutoBackupSection(onBackupNow: () -> Unit) {
             stringResource(R.string.auto_backup_last, Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).format(formatter)),
         )
         else -> Hint(stringResource(R.string.auto_backup_never))
+    }
+    if (current.held) {
+        Text(
+            stringResource(R.string.auto_backup_held),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedButton(onClick = settings::acceptDrop) { Text(stringResource(R.string.auto_backup_held_accept)) }
     }
     OutlinedButton(onClick = onBackupNow) { Text(stringResource(R.string.auto_backup_now)) }
 }

@@ -49,8 +49,10 @@ data class AppData(
  * - Avant chaque enregistrement, l'état précédent est gardé dans `ongaku.json.prev`. Un fichier abîmé
  *   est mis de côté sous un nom daté (les [MAX_CORRUPT_COPIES] derniers), puis remplacé par cette
  *   copie si elle est lisible. L'utilisateur est prévenu par [pendingNotice].
+ * - Un fichier qui existe mais ne se lit pas pour l'instant n'est pas un fichier vide : [load] lève
+ *   [UnreadableException] et [save] refuse d'écrire tant qu'une lecture n'a pas réussi.
  */
-class AppDataStore(context: Context) {
+class AppDataStore(context: Context, private val read: (File) -> String = { it.readText(Charsets.UTF_8) }) {
     private val dir = context.filesDir
     private val file = File(dir, FILE_NAME)
     private val previous = File(dir, "$FILE_NAME.prev")
@@ -61,19 +63,24 @@ class AppDataStore(context: Context) {
     /** Version du dernier fichier lu, si elle est plus récente que celle de cette application. */
     private var newerVersion: Int? = null
 
+    /** La dernière lecture a échoué : écrire effacerait ce que le fichier contient. */
+    private var unreadable = false
+
+    class UnreadableException(cause: Throwable? = null) : IOException("ongaku.json illisible", cause)
+
+    @Throws(UnreadableException::class)
     fun load(): AppData {
+        unreadable = true
+        return readData().also { unreadable = false }
+    }
+
+    private fun readData(): AppData {
         // Copie laissée par une ancienne version d'AtomicFile interrompue en pleine écriture.
         val legacyBackup = File(dir, "$FILE_NAME.bak")
-        if (!file.exists() && legacyBackup.exists()) legacyBackup.renameTo(file)
+        if (!file.exists() && legacyBackup.exists() && !legacyBackup.renameTo(file)) throw UnreadableException()
         if (!file.exists()) return AppData()
 
-        val text = try {
-            file.readText(Charsets.UTF_8)
-        } catch (e: IOException) {
-            // Illisible pour l'instant (stockage occupé…) : on ne déplace rien.
-            Log.w(TAG, "lecture impossible", e)
-            return AppData()
-        }
+        val text = readOrThrow(file)
         return try {
             parse(text)
         } catch (e: Exception) {
@@ -82,12 +89,22 @@ class AppDataStore(context: Context) {
         }
     }
 
+    /** Illisible pour l'instant (stockage occupé…) : on ne déplace rien et on le dit. */
+    private fun readOrThrow(source: File): String = try {
+        read(source)
+    } catch (e: IOException) {
+        Log.w(TAG, "lecture impossible", e)
+        throw UnreadableException(e)
+    }
+
     /** Met le fichier abîmé de côté et repart de la copie précédente si elle est lisible. */
     private fun recover(): AppData {
+        // Lue avant de toucher au fichier : si elle ne se lit pas pour l'instant, rien ne bouge.
+        val copy = if (previous.exists()) readOrThrow(previous) else null
         val setAside = setAside()
-        val restored = if (previous.exists()) {
+        val restored = if (copy != null) {
             try {
-                parse(previous.readText(Charsets.UTF_8)).also { data ->
+                parse(copy).also { data ->
                     try {
                         SafeFile.write(file, serialize(data).toByteArray(Charsets.UTF_8))
                     } catch (e: IOException) {
@@ -101,6 +118,8 @@ class AppDataStore(context: Context) {
         } else {
             null
         }
+        // Ni mis de côté ni remplacé : le fichier abîmé reste là, à ne pas écraser.
+        if (setAside == null && restored == null) throw UnreadableException()
         _pendingNotice.value = Notice(setAside?.name, restoredFromCopy = restored != null)
         return restored ?: AppData().also { extras = JSONObject() }
     }
@@ -122,6 +141,7 @@ class AppDataStore(context: Context) {
 
     @Throws(IOException::class)
     fun save(data: AppData) {
+        if (unreadable) throw UnreadableException()
         // L'état actuel devient la copie de secours, s'il est lisible : on ne remplace jamais une
         // bonne copie par un fichier abîmé.
         if (file.exists() && isReadable(file)) SafeFile.write(previous, file.readBytes())

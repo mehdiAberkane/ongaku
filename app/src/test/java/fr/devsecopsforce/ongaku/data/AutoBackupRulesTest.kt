@@ -21,6 +21,24 @@ class AutoBackupRulesTest {
     }
 
     @Test
+    fun `horloge reculée, la sauvegarde se fait`() {
+        assertTrue(AutoBackupRules.isDue(true, true, lastRunMs = 30 * day, nowMs = 10 * day, intervalDays = 7))
+    }
+
+    @Test
+    fun `une archive beaucoup plus pauvre arrête la rotation`() {
+        val before = BackupContent(lists = 8, favorites = 40, plays = 300)
+
+        assertTrue(AutoBackupRules.sharpDrop(before, before.copy(lists = 0)))
+        assertTrue(AutoBackupRules.sharpDrop(before, before.copy(favorites = 1)))
+        assertTrue(AutoBackupRules.sharpDrop(before, before.copy(plays = 100)))
+        // Ménage ordinaire, ou premières sauvegardes.
+        assertFalse(AutoBackupRules.sharpDrop(before, BackupContent(lists = 5, favorites = 30, plays = 300)))
+        assertFalse(AutoBackupRules.sharpDrop(BackupContent(2, 2, 0), BackupContent(0, 0, 0)))
+        assertFalse(AutoBackupRules.sharpDrop(null, BackupContent(0, 1, 0)))
+    }
+
+    @Test
     fun `une sauvegarde quotidienne reste due le lendemain un peu plus tôt`() {
         val yesterday18h = 10 * day + 18 * hour
         assertTrue(AutoBackupRules.isDue(true, true, yesterday18h, nowMs = 11 * day + 17 * hour + 30 * 60 * 1000, intervalDays = 1))

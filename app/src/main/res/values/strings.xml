@@ -87,6 +87,9 @@
     <string name="playlist_delete_title">Supprimer « %1$s » ?</string>
 
     <!-- Fichier des listes abîmé -->
+    <string name="data_unreadable_title">Listes illisibles pour l\'instant</string>
+    <string name="data_unreadable_text">Le fichier de tes listes, favoris et images de fond ne se lit pas. Il est intact : tant qu\'il reste illisible, aucune modification n\'est enregistrée.</string>
+    <string name="data_unreadable_later">Plus tard</string>
     <string name="data_notice_title">Fichier des listes abîmé</string>
     <string name="data_notice_unreadable">Le fichier qui contient tes listes, tes favoris et tes images de fond était illisible. </string>
     <string name="data_notice_restored">Ongaku a repris sa dernière copie : tes dernières modifications peuvent manquer. </string>
@@ -541,6 +544,9 @@
         <item quantity="many">La sauvegarde automatique a échoué %1$d fois de suite.</item>
         <item quantity="other">La sauvegarde automatique a échoué %1$d fois de suite.</item>
     </plurals>
+    <string name="auto_backup_held">La dernière sauvegarde contient beaucoup moins de listes, de favoris ou d\'écoutes que les précédentes : elles sont toutes gardées. Si c\'est voulu, confirme pour reprendre la suppression des plus anciennes.</string>
+    <string name="auto_backup_held_accept">C\'est voulu</string>
+    <string name="auto_backup_held_warning">Sauvegarde bien plus petite : les anciennes sont gardées.</string>
     <!-- Sélection multiple -->
     <plurals name="selection_count">
         <item quantity="one">%1$d sélectionné</item>
