@@ -19,6 +19,7 @@ import fr.devsecopsforce.ongaku.data.AutoBackupRules
 import fr.devsecopsforce.ongaku.data.AutoBackupSettings
 import fr.devsecopsforce.ongaku.data.BackgroundImage
 import fr.devsecopsforce.ongaku.data.BackupArchive
+import fr.devsecopsforce.ongaku.data.BackupContent
 import fr.devsecopsforce.ongaku.data.BackupSelection
 import fr.devsecopsforce.ongaku.data.ImportLimits
 import fr.devsecopsforce.ongaku.data.LibraryCache
@@ -59,6 +60,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -103,18 +105,45 @@ class AppDataRepository private constructor(private val app: Application) {
     /** Correction des identifiants ([LibraryIdentity]) déjà prise en compte dans [_state]. */
     private var loadedGeneration = -1
 
-    /** À appeler sous [AppDataStore.lock]. */
-    private fun reloadIfCorrected() {
+    private val _unreadable = MutableStateFlow(false)
+
+    /** ongaku.json ne se lit pas pour l'instant : rien n'est modifié tant que c'est le cas ([retry]). */
+    val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
+
+    /**
+     * Lit le fichier s'il ne l'est pas encore ou s'il a été corrigé depuis. Faux s'il ne se lit pas :
+     * [state] n'est alors pas à jour et ne doit pas être enregistré. À appeler sous [AppDataStore.lock].
+     */
+    private fun reloadIfCorrected(): Boolean {
         val generation = LibraryIdentity.generation.value
         if (generation != loadedGeneration) {
-            _state.value = store.load()
-            loadedGeneration = generation
+            try {
+                _state.value = store.load()
+                loadedGeneration = generation
+            } catch (e: AppDataStore.UnreadableException) {
+                Log.w("OngakuData", "données illisibles pour l'instant", e)
+            }
         }
+        return (generation == loadedGeneration).also { _unreadable.value = !it }
     }
 
     private val loading = scope.launch {
-        synchronized(AppDataStore.lock) { reloadIfCorrected() }
-        deleteOrphanBackgrounds()
+        // Images orphelines : seulement d'après des données lues, sinon toutes le paraîtraient.
+        if (synchronized(AppDataStore.lock) { reloadIfCorrected() }) deleteOrphanBackgrounds()
+    }
+
+    private suspend fun readable(): Boolean = mutex.withLock { synchronized(AppDataStore.lock) { reloadIfCorrected() } }
+
+    /** « Réessayer » après une lecture en échec. */
+    fun retry() {
+        scope.launch {
+            loading.join()
+            if (readable()) {
+                deleteOrphanBackgrounds()
+                LibraryCache.editsChanged()
+                WidgetDisplay.render(app)
+            }
+        }
     }
 
     init {
@@ -149,8 +178,8 @@ class AppDataRepository private constructor(private val app: Application) {
         loading.join()
         mutex.withLock {
             val saved = synchronized(AppDataStore.lock) {
-                // Jamais d'écriture à partir d'identifiants périmés.
-                reloadIfCorrected()
+                // Jamais d'écriture à partir d'identifiants périmés, ni sans avoir lu le fichier.
+                if (!reloadIfCorrected()) return@synchronized false
                 val updated = transform(_state.value)
                 _state.value = updated
                 try {
@@ -269,6 +298,10 @@ class AppDataRepository private constructor(private val app: Application) {
     fun exportBackup(target: Uri, tracks: List<Track>) {
         scope.launch {
             loading.join()
+            if (!readable()) {
+                toast(R.string.backup_export_failed)
+                return@launch
+            }
             val raw = fileTags(tracks)
             try {
                 val output = app.contentResolver.openOutputStream(target)
@@ -472,9 +505,13 @@ class AppDataRepository private constructor(private val app: Application) {
         if (!force && !AutoBackupRules.isDue(settings.enabled, true, settings.lastRunMs, now, settings.intervalDays)) {
             return@withLock AutoBackupResult.NOT_DUE
         }
+        // Sauvegarder des données non lues écrirait une archive vide de listes.
+        if (!readable()) return@withLock AutoBackupResult.FAILED
         val resolver = app.contentResolver
         val plays = PlayCounts(app).all().size + ListeningHistory.get(app).allPlays().size
-        if (!AutoBackupRules.hasContent(_state.value, plays)) return@withLock AutoBackupResult.EMPTY
+        val data = _state.value
+        if (!AutoBackupRules.hasContent(data, plays)) return@withLock AutoBackupResult.EMPTY
+        val content = BackupContent(data.playlists.size + data.ruleLists.size, data.favorites.size, plays)
         try {
             val tracks = LibraryCache.rawTracks(app)
             val dir = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
@@ -485,6 +522,10 @@ class AppDataRepository private constructor(private val app: Application) {
             try {
                 val output = resolver.openOutputStream(document) ?: throw IOException("écriture impossible")
                 output.use { writeBackup(it, tracks) }
+                // Relue avant d'être comptée : une archive illisible ne doit pas en chasser une bonne.
+                val description = resolver.openInputStream(document)?.use(BackupArchive::readDescription)
+                    ?: throw IOException("relecture impossible")
+                JSONObject(description)
             } catch (e: Exception) {
                 // Stockage plein, Drive indisponible : pas de fichier incomplet sous un nom de sauvegarde.
                 if (deleteDocument(document)) settings.pendingDocument = null
@@ -493,7 +534,13 @@ class AppDataRepository private constructor(private val app: Application) {
             settings.pendingDocument = null
             settings.lastRunMs = now
             settings.failures = 0
-            rotate(folder, dir, settings.keep)
+            // Beaucoup moins de données que la dernière fois : les anciennes archives sont toutes gardées,
+            // et la référence reste celle d'avant, jusqu'à ce que l'utilisateur confirme.
+            settings.held = AutoBackupRules.sharpDrop(settings.reference, content)
+            if (!settings.held) {
+                settings.reference = content
+                rotate(folder, dir, settings.keep)
+            }
             AutoBackupResult.DONE
         } catch (e: Exception) {
             // Dossier supprimé, accès retiré, stockage plein : signalé dans les réglages, puis à
@@ -609,6 +656,12 @@ class AppDataRepository private constructor(private val app: Application) {
      */
     fun importBackup(preview: ImportPreview, parts: Set<BackupSelection.Part>) {
         scope.launch {
+            loading.join()
+            // Fusionner avec des données non lues reviendrait à les remplacer.
+            if (!readable()) {
+                toast(R.string.data_save_failed)
+                return@launch
+            }
             val imported = BackupSelection.select(preview.imported, parts)
             val saved = HashMap<String, String>()
             guardBackupRead(saved) {

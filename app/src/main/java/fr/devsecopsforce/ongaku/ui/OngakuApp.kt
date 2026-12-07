@@ -231,9 +231,16 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         backupWarned = true
         val backup = AutoBackupSettings(context)
         val failures = backup.failures
-        if (AutoBackupRules.shouldWarn(backup.enabled && backup.folderUri != null, failures)) {
+        val active = backup.enabled && backup.folderUri != null
+        val warning = when {
+            AutoBackupRules.shouldWarn(active, failures) ->
+                appResources.getQuantityString(R.plurals.auto_backup_warning, failures, failures)
+            active && backup.held -> appResources.getString(R.string.auto_backup_held_warning)
+            else -> null
+        }
+        if (warning != null) {
             val result = snackbars.showSnackbar(
-                message = appResources.getQuantityString(R.plurals.auto_backup_warning, failures, failures),
+                message = warning,
                 actionLabel = appResources.getString(R.string.main_title_settings),
                 duration = SnackbarDuration.Long,
             )
@@ -992,6 +999,21 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                 renamingId = null
             },
             onDismiss = { renamingId = null },
+        )
+    }
+
+    // Fichier des listes illisible pour l'instant : rien n'est modifié, l'utilisateur peut réessayer.
+    val dataUnreadable by appData.unreadable.collectAsStateWithLifecycle()
+    var unreadableHidden by remember { mutableStateOf(false) }
+    if (dataUnreadable && !unreadableHidden) {
+        AlertDialog(
+            onDismissRequest = { unreadableHidden = true },
+            title = { Text(stringResource(R.string.data_unreadable_title)) },
+            text = { Text(stringResource(R.string.data_unreadable_text)) },
+            confirmButton = { TextButton(onClick = appData::retry) { Text(stringResource(R.string.main_retry)) } },
+            dismissButton = {
+                TextButton(onClick = { unreadableHidden = true }) { Text(stringResource(R.string.data_unreadable_later)) }
+            },
         )
     }
 

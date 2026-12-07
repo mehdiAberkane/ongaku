@@ -30,7 +30,8 @@ object AutoBackupRules {
     private val NAME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
 
     fun isDue(enabled: Boolean, hasFolder: Boolean, lastRunMs: Long, nowMs: Long, intervalDays: Int): Boolean =
-        enabled && hasFolder && (lastRunMs <= 0 || nowMs - lastRunMs >= intervalDays * DAY_MS - SLACK_MS)
+        // Une dernière sauvegarde dans le futur (date du téléphone corrigée) ne bloque pas les suivantes.
+        enabled && hasFolder && (lastRunMs <= 0 || nowMs < lastRunMs || nowMs - lastRunMs >= intervalDays * DAY_MS - SLACK_MS)
 
     /** « ongaku-auto-2026-11-22-183000.zip » : l'ordre alphabétique est l'ordre chronologique. */
     fun fileName(at: LocalDateTime): String = PREFIX + at.format(NAME_FORMAT) + SUFFIX
@@ -46,13 +47,25 @@ object AutoBackupRules {
     /**
      * Il y a quelque chose à sauvegarder : une liste, un favori, une écoute, une correction ou une
      * image. Sans cela (application réinstallée, puis même dossier choisi), une sauvegarde vide
-     * chasserait les bonnes par la rotation. Toutes les sauvegardes écrites ont donc du contenu, et
-     * la rotation ne supprime jamais la dernière sauvegarde non vide.
+     * chasserait les bonnes par la rotation. Une perte partielle est traitée par [sharpDrop].
      */
     fun hasContent(data: AppData, plays: Int): Boolean =
         plays > 0 || data.favorites.isNotEmpty() || data.playlists.isNotEmpty() || data.ruleLists.isNotEmpty() ||
             data.tagEdits.isNotEmpty() || data.trackBackgrounds.isNotEmpty() || data.albumBackgrounds.isNotEmpty() ||
             data.appBackground != null || data.playerBackground != null || data.widgetBackground != null
+
+    /**
+     * Les listes, les favoris ou les écoutes sont tombés à moins de la moitié (et d'au moins
+     * [MIN_DROP]) depuis la dernière sauvegarde de référence : perte probable, la rotation attend.
+     */
+    fun sharpDrop(previous: BackupContent?, current: BackupContent): Boolean {
+        if (previous == null) return false
+        fun dropped(before: Int, now: Int) = before - now >= MIN_DROP && now * 2 < before
+        return dropped(previous.lists, current.lists) || dropped(previous.favorites, current.favorites) ||
+            dropped(previous.plays, current.plays)
+    }
+
+    private const val MIN_DROP = 3
 
     /** Prévenir à l'ouverture : la sauvegarde est active et a échoué plusieurs fois de suite. */
     fun shouldWarn(enabled: Boolean, failures: Int): Boolean = enabled && failures >= WARN_AFTER_FAILURES
@@ -64,6 +77,9 @@ object AutoBackupRules {
     /** Dossier lisible à partir de l'identifiant Android : « primary:Download/Ongaku » → « Download/Ongaku ». */
     fun folderLabel(treeDocumentId: String): String = treeDocumentId.substringAfter(':').ifEmpty { treeDocumentId }
 }
+
+/** Ce que contient une sauvegarde, pour repérer une perte d'une fois sur l'autre. */
+data class BackupContent(val lists: Int, val favorites: Int, val plays: Int)
 
 /** Réglages de la sauvegarde automatique ; propres à ce téléphone, ils ne sont pas eux-mêmes sauvegardés. */
 class AutoBackupSettings(context: Context) {
@@ -101,6 +117,36 @@ class AutoBackupSettings(context: Context) {
 
     val lastFailed: Boolean get() = failures > 0
 
+    /** Contenu de la dernière sauvegarde après laquelle les anciennes ont pu être supprimées. */
+    var reference: BackupContent?
+        get() = if (!prefs.contains(KEY_LISTS)) {
+            null
+        } else {
+            BackupContent(prefs.getInt(KEY_LISTS, 0), prefs.getInt(KEY_FAVORITES, 0), prefs.getInt(KEY_PLAYS, 0))
+        }
+        set(value) = prefs.edit {
+            if (value == null) {
+                remove(KEY_LISTS)
+                remove(KEY_FAVORITES)
+                remove(KEY_PLAYS)
+            } else {
+                putInt(KEY_LISTS, value.lists)
+                putInt(KEY_FAVORITES, value.favorites)
+                putInt(KEY_PLAYS, value.plays)
+            }
+        }
+
+    /** Les anciennes sauvegardes sont toutes gardées ([AutoBackupRules.sharpDrop]). */
+    var held: Boolean
+        get() = prefs.getBoolean(KEY_HELD, false)
+        set(value) = prefs.edit { putBoolean(KEY_HELD, value) }
+
+    /** La baisse est voulue : la prochaine sauvegarde sert de référence et la rotation reprend. */
+    fun acceptDrop() {
+        reference = null
+        held = false
+    }
+
     /**
      * Document en cours d'écriture : s'il est encore là au passage suivant, l'écriture a été
      * interrompue (application arrêtée) et le fichier incomplet est supprimé.
@@ -118,5 +164,9 @@ class AutoBackupSettings(context: Context) {
         const val KEY_FAILED = "last_failed"
         const val KEY_FAILURES = "failures"
         const val KEY_PENDING = "pending_document"
+        const val KEY_LISTS = "reference_lists"
+        const val KEY_FAVORITES = "reference_favorites"
+        const val KEY_PLAYS = "reference_plays"
+        const val KEY_HELD = "rotation_held"
     }
 }

@@ -61,7 +61,12 @@ object LibraryIdentity {
         if (library.isEmpty() && !previous.isNullOrEmpty()) return
 
         val store = AppDataStore(context)
-        val data = store.load()
+        // Fichier illisible pour l'instant : rien n'est corrigé, nouvel essai au prochain chargement.
+        val data = try {
+            store.load()
+        } catch (e: AppDataStore.UnreadableException) {
+            return
+        }
         val counts = PlayCounts(context)
         val history = ListeningHistory.get(context)
         val unreadable = UnreadableFiles(context)
