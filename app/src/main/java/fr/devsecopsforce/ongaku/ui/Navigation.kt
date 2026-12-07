@@ -83,12 +83,6 @@ internal val DetailSaver = Saver<Detail?, ArrayList<String>>(
     restore = { DetailCodec.decode(it) },
 )
 
-/** Morceaux à ajouter à une liste, gardés pendant une rotation. */
-internal val TrackIdsSaver = Saver<List<Long>?, LongArray>(
-    save = { it?.toLongArray() },
-    restore = { it.toList() },
-)
-
 /** Le groupe désigné par [key] (préfixe « artist: », « genre: », « decade: » ou album), tel qu'il est dans la bibliothèque actuelle. */
 internal fun findGroup(
     key: String,

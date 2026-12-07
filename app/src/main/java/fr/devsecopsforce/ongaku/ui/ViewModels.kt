@@ -11,6 +11,9 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -70,6 +73,14 @@ data class LibraryState(
 )
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
+    // Gardés ici plutôt que dans l'état enregistré de l'activité : des milliers d'identifiants y seraient
+    // trop gros. Ils survivent à une rotation.
+    /** Morceaux sélectionnés, dans l'ordre des choix ; vide hors du mode sélection. */
+    var selectedTracks by mutableStateOf(emptyList<Long>())
+
+    /** Morceaux à ajouter à une liste, tant que la fenêtre du choix est ouverte. */
+    var addingTracks by mutableStateOf<List<Long>?>(null)
+
     private val filterStore = LibraryFilterStore.get(application)
     private val _state = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = _state.asStateFlow()

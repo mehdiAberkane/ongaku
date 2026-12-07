@@ -291,6 +291,10 @@ class AppDataRepository private constructor(private val app: Application) {
         playlist.copy(trackIds = playlist.trackIds - trackId)
     }
 
+    fun removeAllFromPlaylist(id: String, trackIds: Set<Long>) = updatePlaylist(id) { playlist ->
+        playlist.copy(trackIds = playlist.trackIds.filterNot { it in trackIds })
+    }
+
     private fun updatePlaylist(id: String, transform: (Playlist) -> Playlist) = mutate { data ->
         data.copy(playlists = data.playlists.map { if (it.id == id) transform(it) else it })
     }

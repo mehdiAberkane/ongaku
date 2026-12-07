@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -63,6 +64,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -201,7 +203,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     // Morceaux à ajouter à une liste : un seul, un album, un artiste, la file…
-    var adding by rememberSaveable(stateSaver = TrackIdsSaver) { mutableStateOf<List<Long>?>(null) }
+    var adding by libraryViewModel::addingTracks
     var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
     var trashOpen by rememberSaveable { mutableStateOf(false) }
@@ -248,8 +250,8 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
         }
     }
     // Morceaux sélectionnés par appui long, dans l'ordre des choix ; vide hors du mode sélection.
-    var selected by rememberSaveable(stateSaver = TrackIdsSaver) { mutableStateOf<List<Long>?>(emptyList()) }
-    val selection = selected.orEmpty()
+    var selected by libraryViewModel::selectedTracks
+    val selection = selected
     // Changer d'écran ou d'onglet ferme la sélection ; une rotation, qui garde l'écran, la garde.
     val screenKey = "${detail?.let(DetailCodec::encode)}|$tab"
     var selectionScreen by rememberSaveable { mutableStateOf(screenKey) }
@@ -313,7 +315,10 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val trashTracks: ((List<Long>) -> Unit)? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         { ids ->
             val tracks = ids.distinct().mapNotNull(allTracksById::get)
-            if (tracks.isNotEmpty()) {
+            if (tracks.size > SelectionRules.MAX_TRASH_AT_ONCE) {
+                val message = resources.getString(R.string.trash_too_many, SelectionRules.MAX_TRASH_AT_ONCE)
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } else if (tracks.isNotEmpty()) {
                 val chosen = tracks.mapTo(HashSet()) { it.id }
                 LibraryIdentity.ignore(chosen)
                 trashing = chosen.toLongArray()
@@ -488,6 +493,21 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val playlistTracks = remember(currentPlaylist, tracksById) {
         currentPlaylist?.trackIds.orEmpty().mapNotNull(tracksById::get)
     }
+    // Tri d'une page d'artiste, de genre, de décennie, de liste ou des favoris : pour l'affichage et la
+    // lecture seulement, l'ordre enregistré d'une liste ne change pas. Oublié en quittant la page.
+    val pageKey = currentDetail?.let(DetailCodec::encode).toString()
+    var pageSort by rememberSaveable(pageKey) { mutableStateOf<TrackSort?>(null) }
+    val sortableGroup = openGroup?.takeIf { it.isArtist || it.isCollection }
+    val pageTracks = sortedPage(
+        when (currentDetail) {
+            is Detail.Group -> openGroup?.tracks.orEmpty()
+            Detail.Favorites -> favoriteTracks
+            is Detail.PlaylistDetail -> playlistTracks
+            else -> emptyList()
+        },
+        pageSort,
+        counts,
+    )
     val detailTitle = when (currentDetail) {
         is Detail.Group -> openGroup?.title.orEmpty()
         Detail.Search -> stringResource(R.string.main_title_search)
@@ -514,7 +534,15 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
 
     // Sélection par appui long, proposée à toutes les listes de morceaux de cet écran. Mémorisée : un
     // objet neuf à chaque recomposition ferait redessiner toutes les lignes visibles.
-    val trackSelection = remember(selection) { TrackSelection(selection) { id -> selected = SelectionRules.toggle(selection, id) } }
+    val shownTracks = remember { ShownTracks() }
+    val trackSelection = remember(selection) {
+        TrackSelection(
+            selected = selection,
+            shown = shownTracks,
+            onToggle = { id -> selected = SelectionRules.toggle(selection, id) },
+            onRange = { id -> selected = SelectionRules.range(selection, shownTracks.ids(), id) },
+        )
+    }
     CompositionLocalProvider(
         LocalTrackSelection provides trackSelection,
     ) {
@@ -528,7 +556,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                         contentColor = MaterialTheme.colorScheme.onBackground,
                         topBar = {
                             if (selection.isNotEmpty()) {
-                                val selectedTracks = SelectionRules.tracks(selection, allTracksById)
+                                val selectedTracks = remember(selection, allTracksById) {
+                                    SelectionRules.tracks(selection, allTracksById)
+                                }
                                 val clear = { selected = emptyList() }
                                 TopAppBar(
                                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -539,6 +569,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         }
                                     },
                                     actions = {
+                                        IconButton(
+                                            onClick = { selected = SelectionRules.selectAll(selection, shownTracks.ids()) },
+                                        ) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.selection_all)) }
                                         IconButton(
                                             onClick = {
                                                 if (selectedTracks.isNotEmpty()) playerViewModel.play(selectedTracks, 0)
@@ -582,6 +615,12 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                                     clear()
                                                 }
                                             },
+                                            onRemoveFromPlaylist = currentPlaylist?.let { playlist ->
+                                                {
+                                                    appData.removeAllFromPlaylist(playlist.id, selection.toHashSet())
+                                                    clear()
+                                                }
+                                            },
                                         )
                                     },
                                 )
@@ -601,11 +640,11 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                     actions = {
                                         // Album, artiste, favoris ou liste ouverts : tout ajouter à la file.
                                         val detailTracks = when (currentDetail) {
-                                            is Detail.Group -> openGroup?.tracks.orEmpty()
-                                            Detail.Favorites -> favoriteTracks
+                                            is Detail.Group -> pageTracks
+                                            Detail.Favorites -> pageTracks
                                             is Detail.Smart -> smartTracks
                                             is Detail.Folder -> folderTracks
-                                            is Detail.PlaylistDetail -> playlistTracks
+                                            is Detail.PlaylistDetail -> pageTracks
                                             is Detail.RuleListDetail -> ruleTracks
                                             else -> emptyList()
                                         }
@@ -696,12 +735,20 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 }
                                 // Le temps de retrouver le groupe ou de revenir en arrière : rien à afficher.
                                 currentDetail is Detail.Group -> if (openGroup != null) {
-                                    GroupTrackList(
-                                        group = openGroup,
-                                        currentId = currentId,
-                                        actions = actions,
-                                        onPlay = playerViewModel::play,
-                                    )
+                                    Column(Modifier.fillMaxSize()) {
+                                        if (sortableGroup != null) PageSortSelector(pageSort) { pageSort = it }
+                                        // Trié : une seule suite de morceaux, sans les en-têtes d'albums.
+                                        if (pageSort == null) {
+                                            GroupTrackList(
+                                                group = openGroup,
+                                                currentId = currentId,
+                                                actions = actions,
+                                                onPlay = playerViewModel::play,
+                                            )
+                                        } else {
+                                            key(pageSort) { TrackList(pageTracks, currentId, actions, playerViewModel::play) }
+                                        }
+                                    }
                                 }
                                 currentDetail == Detail.Search -> SearchScreen(
                                     query = searchQuery,
@@ -720,15 +767,18 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 ) {
                                     Column(Modifier.fillMaxSize()) {
                                         if (favoriteTracks.isNotEmpty()) {
-                                            PlayAllButtons { shuffled -> playerViewModel.playAll(favoriteTracks, shuffled) }
+                                            PlayAllButtons { shuffled -> playerViewModel.playAll(pageTracks, shuffled) }
+                                            PageSortSelector(pageSort) { pageSort = it }
                                         }
-                                        TrackList(
-                                            tracks = favoriteTracks,
-                                            currentId = currentId,
-                                            actions = actions,
-                                            onPlay = playerViewModel::play,
-                                            emptyMessage = stringResource(R.string.library_favorites_empty),
-                                        )
+                                        key(pageSort) {
+                                            TrackList(
+                                                tracks = pageTracks,
+                                                currentId = currentId,
+                                                actions = actions,
+                                                onPlay = playerViewModel::play,
+                                                emptyMessage = stringResource(R.string.library_favorites_empty),
+                                            )
+                                        }
                                     }
                                 }
                                 currentDetail is Detail.Smart -> SmartListScreen(
@@ -758,20 +808,27 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         appData.removeMissingFromPlaylist(currentDetail.id, existingIds)
                                     },
                                 ) {
-                                    ReorderableTrackList(
-                                        tracks = playlistTracks,
-                                        onReorder = { order -> appData.reorderPlaylist(currentDetail.id, order) },
-                                        currentId = currentId,
-                                        actions = remember(actions, currentDetail.id) {
-                                            actions.copy(
-                                                removeFromPlaylist = { trackId ->
-                                                    appData.removeFromPlaylist(currentDetail.id, trackId)
-                                                },
+                                    val playlistActions = remember(actions, currentDetail.id) {
+                                        actions.copy(
+                                            removeFromPlaylist = { trackId -> appData.removeFromPlaylist(currentDetail.id, trackId) },
+                                        )
+                                    }
+                                    Column(Modifier.fillMaxSize()) {
+                                        if (playlistTracks.size > 1) PageSortSelector(pageSort) { pageSort = it }
+                                        // Trié, rien à faire glisser : l'ordre enregistré de la liste reste intact.
+                                        if (pageSort == null) {
+                                            ReorderableTrackList(
+                                                tracks = playlistTracks,
+                                                onReorder = { order -> appData.reorderPlaylist(currentDetail.id, order) },
+                                                currentId = currentId,
+                                                actions = playlistActions,
+                                                onPlay = playerViewModel::play,
+                                                emptyMessage = stringResource(R.string.library_playlist_empty),
                                             )
-                                        },
-                                        onPlay = playerViewModel::play,
-                                        emptyMessage = stringResource(R.string.library_playlist_empty),
-                                    )
+                                        } else {
+                                            key(pageSort) { TrackList(pageTracks, currentId, playlistActions, playerViewModel::play) }
+                                        }
+                                    }
                                 }
                                 currentDetail == Detail.Settings -> SettingsScreen(
                                     settings = settings,

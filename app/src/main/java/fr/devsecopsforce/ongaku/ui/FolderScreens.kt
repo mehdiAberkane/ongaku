@@ -57,18 +57,23 @@ internal fun FolderBrowser(
         }
         // Une position de défilement par dossier : un sous-dossier s'ouvre en haut de sa liste.
         val listState = key(view.path) { rememberLazyListState() }
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            items(view.subfolders, key = { "folder:${it.path}" }) { folder ->
-                ListRow(
-                    title = folder.name,
-                    subtitle = countLabel(folder.trackCount),
-                    artworkUri = null,
-                    icon = Icons.Rounded.Folder,
-                    onClick = { onOpenFolder(folder.path) },
-                )
-            }
-            itemsIndexed(view.tracks, key = { _, track -> "track:${track.id}" }) { index, track ->
-                TrackRow(track, track.id.toString() == currentId, actions) { onPlay(view.tracks, index) }
+        SelectableTracks(view.tracks)
+        val currentTrack = view.tracks.indexOfId(currentId)
+        // Les sous-dossiers précèdent les morceaux.
+        WithJumpToCurrent(listState, if (currentTrack < 0) -1 else view.subfolders.size + currentTrack) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                items(view.subfolders, key = { "folder:${it.path}" }) { folder ->
+                    ListRow(
+                        title = folder.name,
+                        subtitle = countLabel(folder.trackCount),
+                        artworkUri = null,
+                        icon = Icons.Rounded.Folder,
+                        onClick = { onOpenFolder(folder.path) },
+                    )
+                }
+                itemsIndexed(view.tracks, key = { _, track -> "track:${track.id}" }) { index, track ->
+                    TrackRow(track, track.id.toString() == currentId, actions) { onPlay(view.tracks, index) }
+                }
             }
         }
     }

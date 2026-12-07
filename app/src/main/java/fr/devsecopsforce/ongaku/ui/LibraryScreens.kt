@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -76,8 +78,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -298,6 +302,7 @@ internal fun SearchScreen(
     // Clavier ouvert d'emblée, sauf au retour d'un album ouvert depuis les résultats.
     LaunchedEffect(Unit) { if (query.isEmpty()) focusRequester.requestFocus() }
     val results = remember(query, tracks, albums, artists) { search(query, tracks, albums, artists) }
+    SelectableTracks(results.tracks)
 
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -498,19 +503,26 @@ internal fun TrackList(
         CenteredMessage(emptyMessage)
         return
     }
+    SelectableTracks(tracks)
     val listState = rememberLazyListState()
-    FastScrollList(listState, letters, tracks.size) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                TrackRow(track, track.id.toString() == currentId, actions, extraLabel(track)) {
-                    onPlay(tracks, index)
+    val currentIndex = remember(tracks, currentId) { tracks.indexOfId(currentId) }
+    WithJumpToCurrent(listState, currentIndex) {
+        FastScrollList(listState, letters, tracks.size) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                    TrackRow(track, track.id.toString() == currentId, actions, extraLabel(track)) {
+                        onPlay(tracks, index)
+                    }
                 }
             }
         }
     }
 }
 
-/** Morceaux d'une liste : la poignée à droite de chaque ligne se fait glisser pour la déplacer. */
+/**
+ * Morceaux d'une liste : la poignée à droite de chaque ligne se fait glisser pour la déplacer. Un
+ * appui long sur la ligne commence la sélection, comme ailleurs.
+ */
 @Composable
 internal fun ReorderableTrackList(
     tracks: List<Track>,
@@ -534,71 +546,95 @@ internal fun ReorderableTrackList(
 
     val base = pendingOrder ?: tracks
     val shown = dragged?.let { PlaylistEdits.move(base, it, target) } ?: base
-    LazyColumn(Modifier.fillMaxSize()) {
-        itemsIndexed(shown, key = { _, track -> track.id }) { position, track ->
-            val isDragged = dragged?.let { from -> position == target && base.getOrNull(from) == track } == true
-            val currentPos by rememberUpdatedState(position)
-            Box(
-                Modifier
-                    .onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
-                    .zIndex(if (isDragged) 1f else 0f)
-                    .graphicsLayer {
-                        // Lu au dessin, parfois après le relâchement : le glissement peut déjà être fini.
-                        val from = dragged
-                        if (isDragged && from != null) {
-                            translationY = offset - (target - from) * rowHeight
-                            shadowElevation = 8f
+    SelectableTracks(base)
+    val selection = LocalTrackSelection.current
+    val selecting = selection?.active == true
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    val currentIndex = remember(base, currentId) { base.indexOfId(currentId) }
+    WithJumpToCurrent(listState, currentIndex) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            itemsIndexed(shown, key = { _, track -> track.id }) { position, track ->
+                val isDragged = dragged?.let { from -> position == target && base.getOrNull(from) == track } == true
+                val currentPos by rememberUpdatedState(position)
+                Box(
+                    Modifier
+                        .onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .graphicsLayer {
+                            // Lu au dessin, parfois après le relâchement : le glissement peut déjà être fini.
+                            val from = dragged
+                            if (isDragged && from != null) {
+                                translationY = offset - (target - from) * rowHeight
+                                shadowElevation = 8f
+                            }
                         }
-                    }
-                    .background(if (isDragged) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent),
-            ) {
-                ListRow(
-                    title = track.title,
-                    subtitle = listOf(track.artist, formatTime(track.durationMs)).joinToString(" · "),
-                    artworkUri = track.artworkUri,
-                    highlighted = track.id.toString() == currentId,
-                    onClick = { onPlay(base, base.indexOf(track).coerceAtLeast(0)) },
-                    trailing = {
-                        FavoriteButton(track.id, actions)
-                        TrackMenuButton(track.id, actions)
-                        Icon(
-                            Icons.Rounded.DragHandle,
-                            stringResource(R.string.library_move),
-                            modifier = Modifier
-                                .padding(start = 4.dp, end = 12.dp)
-                                .pointerInput(track.id) {
-                                    detectDragGestures(
-                                        onDragStart = {
-                                            dragged = currentPos
-                                            target = currentPos
-                                            offset = 0f
-                                        },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            val from = dragged ?: return@detectDragGestures
-                                            offset += amount.y
-                                            target = (from + (offset / rowHeight).roundToInt())
-                                                .coerceIn(0, base.lastIndex)
-                                        },
-                                        onDragEnd = {
-                                            val from = dragged
-                                            if (from != null && from != target) {
-                                                val moved = PlaylistEdits.move(base, from, target)
-                                                pendingOrder = moved
-                                                onReorder(moved.map { it.id })
-                                            }
-                                            dragged = null
-                                            offset = 0f
-                                        },
-                                        onDragCancel = {
-                                            dragged = null
-                                            offset = 0f
-                                        },
-                                    )
-                                },
-                        )
-                    },
-                )
+                        .background(if (isDragged) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent),
+                ) {
+                    val selected = selection?.isSelected(track.id) == true
+                    ListRow(
+                        title = track.title,
+                        subtitle = listOf(track.artist, formatTime(track.durationMs)).joinToString(" · "),
+                        artworkUri = if (selected) null else track.artworkUri,
+                        highlighted = track.id.toString() == currentId,
+                        icon = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.MusicNote,
+                        selected = selected,
+                        onClick = {
+                            if (selection?.active == true) {
+                                selection.onToggle(track.id)
+                            } else {
+                                onPlay(base, base.indexOf(track).coerceAtLeast(0))
+                            }
+                        },
+                        onLongClick = selection?.let { current ->
+                            {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (current.active) current.onRange(track.id) else current.onToggle(track.id)
+                            }
+                        },
+                        trailing = trailing@{
+                            if (selecting) return@trailing
+                            FavoriteButton(track.id, actions)
+                            TrackMenuButton(track.id, actions)
+                            Icon(
+                                Icons.Rounded.DragHandle,
+                                stringResource(R.string.library_move),
+                                modifier = Modifier
+                                    .padding(start = 4.dp, end = 12.dp)
+                                    .pointerInput(track.id) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                dragged = currentPos
+                                                target = currentPos
+                                                offset = 0f
+                                            },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                val from = dragged ?: return@detectDragGestures
+                                                offset += amount.y
+                                                target = (from + (offset / rowHeight).roundToInt())
+                                                    .coerceIn(0, base.lastIndex)
+                                            },
+                                            onDragEnd = {
+                                                val from = dragged
+                                                if (from != null && from != target) {
+                                                    val moved = PlaylistEdits.move(base, from, target)
+                                                    pendingOrder = moved
+                                                    onReorder(moved.map { it.id })
+                                                }
+                                                dragged = null
+                                                offset = 0f
+                                            },
+                                            onDragCancel = {
+                                                dragged = null
+                                                offset = 0f
+                                            },
+                                        )
+                                    },
+                            )
+                        },
+                    )
+                }
             }
         }
     }
@@ -608,18 +644,25 @@ internal fun ReorderableTrackList(
 @Composable
 internal fun GroupTrackList(group: TrackGroup, currentId: String?, actions: TrackActions, onPlay: (List<Track>, Int) -> Unit) {
     val rows = remember(group) { group.rows() }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(rows, key = { it.key }) { row ->
-            when (row) {
-                is GroupRow.AlbumHeader -> AlbumHeaderRow(row)
-                is GroupRow.DiscHeader -> Text(
-                    stringResource(R.string.library_disc, row.disc),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-                )
-                is GroupRow.Song -> TrackRow(row.track, row.track.id.toString() == currentId, actions) {
-                    onPlay(group.tracks, row.index)
+    SelectableTracks(group.tracks)
+    val listState = rememberLazyListState()
+    val currentIndex = remember(rows, currentId) {
+        rows.indexOfFirst { it is GroupRow.Song && it.track.id.toString() == currentId }
+    }
+    WithJumpToCurrent(listState, currentIndex) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            items(rows, key = { it.key }) { row ->
+                when (row) {
+                    is GroupRow.AlbumHeader -> AlbumHeaderRow(row)
+                    is GroupRow.DiscHeader -> Text(
+                        stringResource(R.string.library_disc, row.disc),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                    is GroupRow.Song -> TrackRow(row.track, row.track.id.toString() == currentId, actions) {
+                        onPlay(group.tracks, row.index)
+                    }
                 }
             }
         }

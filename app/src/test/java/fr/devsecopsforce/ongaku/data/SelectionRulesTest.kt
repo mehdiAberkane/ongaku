@@ -38,4 +38,25 @@ class SelectionRulesTest {
         val byId = listOf(track(1), track(2), track(3)).associateBy { it.id }
         assertEquals(listOf(3L, 1L), SelectionRules.tracks(listOf(3L, 99L, 1L), byId).map { it.id })
     }
+
+    @Test
+    fun `tout sélectionner ajoute le reste à la suite des choix`() {
+        assertEquals(listOf(3L, 1L, 2L, 4L), SelectionRules.selectAll(listOf(3L), listOf(1L, 2L, 3L, 4L)))
+        assertEquals(listOf(9L), SelectionRules.selectAll(listOf(9L), emptyList()))
+    }
+
+    @Test
+    fun `une plage va du dernier choisi à celui touché, dans les deux sens`() {
+        val shown = listOf(10L, 20L, 30L, 40L, 50L)
+        assertEquals(listOf(20L, 30L, 40L), SelectionRules.range(listOf(20L), shown, 40L))
+        assertEquals(listOf(40L, 30L, 20L), SelectionRules.range(listOf(40L), shown, 20L))
+        assertEquals(listOf(30L, 10L, 20L, 40L), SelectionRules.range(listOf(30L, 10L), shown, 40L))
+    }
+
+    @Test
+    fun `sans repère affiché, la plage se réduit au morceau touché, et un morceau choisi est retiré`() {
+        val shown = listOf(10L, 20L, 30L)
+        assertEquals(listOf(99L, 20L), SelectionRules.range(listOf(99L), shown, 20L))
+        assertEquals(listOf(10L), SelectionRules.range(listOf(10L, 20L), shown, 20L))
+    }
 }
