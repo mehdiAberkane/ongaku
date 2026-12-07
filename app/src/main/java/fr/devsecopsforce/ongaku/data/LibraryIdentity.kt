@@ -251,7 +251,7 @@ object LibraryIdentity {
 
 /** Tous les identifiants de morceaux que désignent les données de l'utilisateur. */
 fun AppData.referencedIds(): Set<Long> = favorites + playlists.flatMap { it.trackIds } + trackBackgrounds.keys + tagEdits.keys +
-    trashedPlaylists.flatMap { it.playlist.trackIds }
+    trashedPlaylists.flatMap { it.playlist.trackIds } + ratings.keys
 
 fun AppData.remapped(remap: Map<Long, Long>): AppData {
     if (remap.isEmpty()) return this
@@ -266,5 +266,6 @@ fun AppData.remapped(remap: Map<Long, Long>): AppData {
         },
         trackBackgrounds = trackBackgrounds.entries.associate { (id, name) -> id.mapped() to name },
         tagEdits = tagEdits.entries.associate { (id, edit) -> id.mapped() to edit },
+        ratings = ratings.entries.associate { (id, stars) -> id.mapped() to stars },
     )
 }

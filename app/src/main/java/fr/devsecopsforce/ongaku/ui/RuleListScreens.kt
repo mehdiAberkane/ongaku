@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.devsecopsforce.ongaku.R
+import fr.devsecopsforce.ongaku.data.Ratings
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.Track
 
@@ -53,6 +55,8 @@ internal fun ruleSummary(rule: RuleList): String {
         rule.maxSeconds > 0 -> parts += stringResource(R.string.rule_summary_shorter, formatTime(rule.maxSeconds * 1000L))
     }
     if (rule.folder.isNotBlank()) parts += rule.folder
+    if (rule.composer.isNotBlank()) parts += rule.composer
+    if (rule.minRating > 0) parts += stringResource(R.string.rule_rating_at_least, Ratings.stars(rule.minRating))
     return parts.joinToString(" · ")
 }
 
@@ -64,6 +68,7 @@ internal fun ruleSummary(rule: RuleList): String {
 internal fun RuleListDialog(
     initial: RuleList,
     library: List<Track>,
+    ratings: Map<Long, Int>,
     genres: List<String>,
     folders: List<String>,
     onConfirm: (RuleList) -> Unit,
@@ -76,6 +81,8 @@ internal fun RuleListDialog(
     var minSeconds by rememberSaveable { mutableStateOf(numberText(initial.minSeconds)) }
     var maxSeconds by rememberSaveable { mutableStateOf(numberText(initial.maxSeconds)) }
     var folder by rememberSaveable { mutableStateOf(initial.folder) }
+    var composer by rememberSaveable { mutableStateOf(initial.composer) }
+    var minRating by rememberSaveable { mutableIntStateOf(initial.minRating) }
 
     val rule = initial.copy(
         name = name.trim(),
@@ -85,8 +92,10 @@ internal fun RuleListDialog(
         minSeconds = number(minSeconds),
         maxSeconds = number(maxSeconds),
         folder = folder,
+        composer = composer.trim(),
+        minRating = minRating,
     )
-    val count = remember(rule, library) { library.count(rule::matches) }
+    val count = remember(rule, library, ratings) { library.count { rule.matches(it, ratings) } }
     val problem = when {
         !rule.hasRule -> stringResource(R.string.rule_need_condition)
         !rule.rangesValid -> stringResource(R.string.rule_invalid_range)
@@ -119,6 +128,21 @@ internal fun RuleListDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 Choice(stringResource(R.string.rule_folder), folder, folders) { folder = it }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = composer,
+                    onValueChange = { composer = it },
+                    label = { Text(stringResource(R.string.rule_composer)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                val ratingChoices = (1..Ratings.MAX).associate { stringResource(R.string.rule_rating_at_least, Ratings.stars(it)) to it }
+                Choice(
+                    stringResource(R.string.rule_rating),
+                    ratingChoices.entries.firstOrNull { it.value == minRating }?.key.orEmpty(),
+                    ratingChoices.keys.toList(),
+                ) { minRating = ratingChoices[it] ?: 0 }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     problem ?: pluralStringResource(R.plurals.rule_matching, count, count),

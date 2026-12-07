@@ -9,8 +9,9 @@ GitHub et n'envoie rien d'autre.
 ## Fonctionnalités
 
 - **Bibliothèque** : morceaux, albums, artistes, ajouts récents, favoris et playlists.
-- **Recherche et tri** : recherche dans les titres, albums et artistes, sans tenir compte des
-  accents ni des majuscules ; tri des titres (titre, artiste, album, date d'ajout, durée, écoutes)
+- **Recherche et tri** : recherche dans les titres, albums et artistes, puis dans les genres,
+  années, compositeurs, dossiers et noms de fichiers, sans tenir compte des accents ni des
+  majuscules ; les paroles se cherchent à la demande ; les dernières recherches sont proposées ; tri des titres (titre, artiste, album, date d'ajout, durée, écoutes)
   et des albums (nom, artiste, année), retenu d'un lancement à l'autre ; index par lettre pour
   parcourir vite les longues listes. Les pages d'artiste, de genre, de liste et les favoris se
   trient aussi, sans changer l'ordre enregistré d'une liste. Un bouton ramène au morceau en cours.
@@ -48,8 +49,10 @@ GitHub et n'envoie rien d'autre.
 - **Sauter les silences** : pour les podcasts et livres audio (désactivé par défaut, dans les réglages).
 - **Ordre aléatoire gardé** : après un redémarrage, « suivant » donne les mêmes morceaux.
 - **Listes automatiques** : ajouts récents, Top, écoutés récemment, jamais écoutés, moins écoutés,
-  redécouvertes (taille réglable) ; listes par règle (genre, années, durée, dossier) qui se mettent
-  à jour seules.
+  redécouvertes (taille réglable) ; listes par règle (genre, années, durée, dossier,
+  compositeur, note) qui se mettent à jour seules.
+- **Notes** : de une à cinq étoiles par morceau, depuis son menu ; elles restent dans Ongaku, rien
+  n'est écrit dans les fichiers.
 - **Listes M3U** : export d'une playlist en `.m3u8` (chemins relatifs au fichier) et import d'un
   `.m3u` / `.m3u8` venu d'un autre lecteur ou d'un PC ; les morceaux sont retrouvés par chemin, puis
   par nom de fichier, et les introuvables sont énumérés.
@@ -57,8 +60,8 @@ GitHub et n'envoie rien d'autre.
   ou depuis « Listes supprimées » pendant trente jours, puis elle est effacée.
 - **Paysage et tablette** : bibliothèque à gauche et lecteur toujours visible à droite quand
   l'écran est assez large.
-- **Android Auto** : favoris, listes, albums, artistes et ajouts récents depuis la voiture,
-  recherche vocale ; « Joue … sur Ongaku » marche aussi avec l'Assistant.
+- **Android Auto** : favoris, listes, albums et, sous « Plus », artistes, ajouts récents, plus
+  écoutés, genres, listes par règle et dossiers depuis la voiture ; recherche vocale ; « Joue … sur Ongaku » marche aussi avec l'Assistant.
 - **Tuile et raccourcis** : une tuile « Ongaku » dans les réglages rapides (lecture et pause, reprend la
   dernière lecture si rien ne joue) ; appui long sur l'icône : reprendre, tout en aléatoire, favoris.
 - **Notification** : boutons « favori » (cœur plein si le morceau en est un) et « lecture aléatoire »
@@ -93,11 +96,11 @@ GitHub et n'envoie rien d'autre.
 - **Apparence** : couleurs du système, pastilles ou couleur personnalisée au sélecteur (teinte, saturation, luminosité, aperçu clair et sombre, couleur corrigée si le thème devenait illisible), noir pur pour écran OLED, images de
   fond (générale, par album ou par morceau ; celle d'un album lui sert aussi de vignette dans la liste des albums) avec flou et assombrissement, taille du texte, affichage compact.
 - **Filtres** : extensions de fichier affichées, dossiers surveillés, durée minimale et maximale.
-- **Sauvegarde complète** : une archive ZIP avec les playlists, favoris, listes par règle,
+- **Sauvegarde complète** : une archive ZIP avec les playlists, favoris, notes, listes par règle,
   historique et compteurs d'écoute, réglages, apparence, filtres, égaliseur et images de fond.
   Les morceaux sont retrouvés par leurs tags, donc la sauvegarde fonctionne d'un téléphone à
   l'autre ; l'import ajoute sans rien effacer. Après le choix du fichier, un aperçu donne la date de
-  la sauvegarde et le contenu de chaque partie (listes et favoris, listes par règle, historique et
+  la sauvegarde et le contenu de chaque partie (listes, favoris et notes, listes par règle, historique et
   compteurs, corrections de tags, images de fond, réglages), avec une case par partie et la liste
   des morceaux introuvables sur ce téléphone ; rien n'est écrit ni copié avant « Importer ». Les
   réglages, décochés au départ, remplacent ceux du téléphone, et seuls les réglages connus, du bon

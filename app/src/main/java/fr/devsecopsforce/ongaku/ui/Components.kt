@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.CoverShape
+import fr.devsecopsforce.ongaku.data.Ratings
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackGroup
 import java.io.File
@@ -322,6 +324,18 @@ internal fun TrackMenuButton(trackId: Long, actions: TrackActions, queueEntries:
                 MenuEntry(stringResource(R.string.menu_go_to_artist), Icons.Rounded.Person) {
                     open = false
                     go(trackId)
+                }
+            }
+            actions.rate?.let { rate ->
+                val rating = actions.data.ratings[trackId] ?: 0
+                val label = if (rating == 0) {
+                    stringResource(R.string.menu_rate)
+                } else {
+                    stringResource(R.string.menu_rate_current, Ratings.stars(rating))
+                }
+                MenuEntry(label, Icons.Rounded.StarBorder) {
+                    open = false
+                    rate(trackId)
                 }
             }
             actions.showInfo?.let { show ->

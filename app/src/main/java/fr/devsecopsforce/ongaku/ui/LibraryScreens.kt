@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,10 +80,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,8 +97,11 @@ import fr.devsecopsforce.ongaku.data.AlbumSort
 import fr.devsecopsforce.ongaku.data.AppData
 import fr.devsecopsforce.ongaku.data.FolderTree
 import fr.devsecopsforce.ongaku.data.GroupRow
+import fr.devsecopsforce.ongaku.data.LyricsLoader
+import fr.devsecopsforce.ongaku.data.LyricsSearch
 import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
+import fr.devsecopsforce.ongaku.data.RecentQueries
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SearchResults
 import fr.devsecopsforce.ongaku.data.SmartList
@@ -105,7 +111,9 @@ import fr.devsecopsforce.ongaku.data.TrackSort
 import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.rows
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun LibraryTabs(
@@ -299,11 +307,28 @@ internal fun SearchScreen(
     search: suspend (String) -> SearchResults,
     /** Change quand la bibliothèque change : la recherche est alors refaite. */
     library: Any,
+    /** Les morceaux dont on peut lire les paroles à la demande. */
+    allTracks: List<Track>,
     currentId: String?,
     actions: TrackActions,
     onPlay: (List<Track>, Int) -> Unit,
     onOpenGroup: (TrackGroup) -> Unit,
 ) {
+    val context = LocalContext.current
+    val recentStore = remember { RecentQueries(context) }
+    var recent by remember { mutableStateOf(recentStore.all()) }
+    // Une recherche n'est retenue que lorsqu'elle a servi : pas chaque début de mot tapé.
+    val remember = { recent = recentStore.add(query) }
+    // Paroles : cherchées seulement sur demande, et arrêtées dès que le texte change.
+    var lyricsQuery by remember { mutableStateOf<String?>(null) }
+    var lyrics by remember { mutableStateOf<LyricsSearch.Progress?>(null) }
+    LaunchedEffect(lyricsQuery, query) {
+        lyrics = null
+        if (lyricsQuery != query) return@LaunchedEffect
+        withContext(Dispatchers.Default) {
+            LyricsSearch.run(query, allTracks, { LyricsLoader.load(context, it) }) { lyrics = it }
+        }
+    }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Clavier ouvert d'emblée, sauf au retour d'un album ouvert depuis les résultats.
@@ -342,19 +367,36 @@ internal fun SearchScreen(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    remember()
+                    keyboard?.hide()
+                },
+            ),
         )
         when {
-            query.isBlank() -> CenteredMessage(stringResource(R.string.search_hint))
+            query.isBlank() && recent.isEmpty() -> CenteredMessage(stringResource(R.string.search_hint))
+            query.isBlank() -> RecentSearchList(recent, onQueryChange) {
+                recentStore.clear()
+                recent = emptyList()
+            }
             shown == null -> Unit
-            shown.second.isEmpty -> CenteredMessage(stringResource(R.string.search_no_result, shown.first.trim()))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 val results = shown.second
+                if (results.isEmpty) {
+                    item(key = "rien") {
+                        Text(
+                            stringResource(R.string.search_no_result, shown.first.trim()),
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
                 if (results.tracks.isNotEmpty()) {
                     item(key = "titres") { SectionHeader(stringResource(R.string.search_section_tracks, results.tracks.size)) }
                     itemsIndexed(results.tracks, key = { _, track -> "t${track.id}" }) { index, track ->
                         TrackRow(track, track.id.toString() == currentId, actions) {
                             keyboard?.hide()
+                            remember()
                             onPlay(results.tracks, index)
                         }
                     }
@@ -362,15 +404,64 @@ internal fun SearchScreen(
                 if (results.albums.isNotEmpty()) {
                     item(key = "albums") { SectionHeader(stringResource(R.string.search_section_albums, results.albums.size)) }
                     items(results.albums, key = { "a${it.key}" }) { album ->
-                        ListRow(album.title, album.subtitle, album.artworkUri, onClick = { onOpenGroup(album) })
+                        ListRow(album.title, album.subtitle, album.artworkUri, onClick = {
+                            remember()
+                            onOpenGroup(album)
+                        })
                     }
                 }
                 if (results.artists.isNotEmpty()) {
                     item(key = "artistes") { SectionHeader(stringResource(R.string.search_section_artists, results.artists.size)) }
                     items(results.artists, key = { "r${it.key}" }) { artist ->
-                        ListRow(artist.title, groupSubtitle(artist), artist.artworkUri, onClick = { onOpenGroup(artist) })
+                        ListRow(artist.title, groupSubtitle(artist), artist.artworkUri, onClick = {
+                            remember()
+                            onOpenGroup(artist)
+                        })
                     }
                 }
+                val progress = lyrics
+                if (progress == null) {
+                    item(key = "paroles") {
+                        TextButton(onClick = { lyricsQuery = query }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text(stringResource(R.string.search_in_lyrics))
+                        }
+                    }
+                } else {
+                    item(key = "paroles") {
+                        SectionHeader(
+                            if (progress.done < progress.total) {
+                                stringResource(R.string.search_lyrics_progress, progress.done, progress.total)
+                            } else {
+                                stringResource(R.string.search_section_lyrics, progress.found.size)
+                            },
+                        )
+                    }
+                    itemsIndexed(progress.found, key = { _, track -> "p${track.id}" }) { index, track ->
+                        TrackRow(track, track.id.toString() == currentId, actions) {
+                            keyboard?.hide()
+                            remember()
+                            onPlay(progress.found, index)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentSearchList(recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item(key = "titre") { SectionHeader(stringResource(R.string.search_recent)) }
+        items(recent, key = { it }) { past ->
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onChoose(past) }.padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(past) }
+        }
+        item(key = "effacer") {
+            TextButton(onClick = onClear, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(stringResource(R.string.search_recent_clear))
             }
         }
     }

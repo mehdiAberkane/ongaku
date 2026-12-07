@@ -31,6 +31,7 @@ import fr.devsecopsforce.ongaku.data.PlayCounts
 import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistBackup
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
+import fr.devsecopsforce.ongaku.data.Ratings
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SafeFile
 import fr.devsecopsforce.ongaku.data.SelectionRules
@@ -214,6 +215,9 @@ class AppDataRepository private constructor(private val app: Application) {
     fun toggleFavorites(selected: List<Long>) = mutate { data ->
         data.copy(favorites = SelectionRules.favoritesAfter(data.favorites, selected))
     }
+
+    /** Note par étoiles d'un morceau ; 0 la retire. */
+    fun rate(trackId: Long, stars: Int) = mutate { data -> Ratings.set(data, trackId, stars) }
 
     fun toggleFavorite(trackId: Long) = mutate { data ->
         data.copy(

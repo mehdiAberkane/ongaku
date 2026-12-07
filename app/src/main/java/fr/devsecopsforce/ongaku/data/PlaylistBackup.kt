@@ -68,6 +68,8 @@ object PlaylistBackup {
         val missingList: List<MissingTrack> = emptyList(),
         /** Heure de l'écriture de la sauvegarde ; null pour une sauvegarde plus ancienne. */
         val createdAtMs: Long? = null,
+        /** Notes par morceau de ce téléphone. */
+        val ratings: Map<Long, Int> = emptyMap(),
     )
 
     /** Un morceau de la sauvegarde que ce téléphone n'a pas : de quoi le recopier. */
@@ -92,6 +94,7 @@ object PlaylistBackup {
             .apply { if (appVersion != null) put("appVersion", appVersion) }
             .apply { if (createdAtMs != null) put("createdAt", createdAtMs) }
             .put("favorites", refs(data.favorites))
+            .put("ratings", JSONArray(data.ratings.mapNotNull { (id, stars) -> byId[id]?.let { toRef(it).put("stars", stars) } }))
             .put(
                 "playlists",
                 JSONArray(
@@ -108,6 +111,7 @@ object PlaylistBackup {
                             .put("yearFrom", it.yearFrom).put("yearTo", it.yearTo)
                             .put("minSeconds", it.minSeconds).put("maxSeconds", it.maxSeconds)
                             .put("folder", it.folder)
+                            .put("composer", it.composer).put("minRating", it.minRating)
                     },
                 ),
             )
@@ -250,6 +254,8 @@ object PlaylistBackup {
                     minSeconds = rule.optInt("minSeconds"),
                     maxSeconds = rule.optInt("maxSeconds"),
                     folder = rule.optString("folder"),
+                    composer = rule.optString("composer"),
+                    minRating = rule.optInt("minRating").coerceIn(0, Ratings.MAX),
                 )
             }
         }.orEmpty()
@@ -333,6 +339,17 @@ object PlaylistBackup {
                 }
             }
         }.orEmpty()
+        // Absentes des sauvegardes d'avant les notes ; une note impossible est ignorée.
+        val ratings = root.optJSONArray("ratings")?.let { array ->
+            buildMap {
+                for (index in 0 until array.length()) {
+                    val entry = array.optJSONObject(index) ?: continue
+                    val stars = entry.optInt("stars").takeIf { it in 1..Ratings.MAX } ?: continue
+                    val track = trackOf(entry) ?: continue
+                    put(track.id, stars)
+                }
+            }
+        }.orEmpty()
         // Absentes des sauvegardes d'avant les corrections.
         val tagEdits = root.optJSONArray("tagEdits")?.let { array ->
             buildMap {
@@ -361,6 +378,7 @@ object PlaylistBackup {
             root.optString("appVersion").ifBlank { null },
             missingRefs.values.toList(),
             root.optLong("createdAt").takeIf { it > 0 },
+            ratings,
         )
     }
 
@@ -384,7 +402,13 @@ object PlaylistBackup {
         val ruleLists = data.ruleLists + imported.ruleLists
             .filter { rule -> data.ruleLists.none { it.name.trim().equals(rule.name.trim(), ignoreCase = true) } }
             .map { it.copy(id = newId(), name = it.name.trim()) }
-        return data.copy(favorites = data.favorites + imported.favorites, playlists = playlists, ruleLists = ruleLists)
+        // Une note déjà donnée sur ce téléphone n'est pas remplacée.
+        return data.copy(
+            favorites = data.favorites + imported.favorites,
+            playlists = playlists,
+            ruleLists = ruleLists,
+            ratings = imported.ratings + data.ratings,
+        )
     }
 
     /**

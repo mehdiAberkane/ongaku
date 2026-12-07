@@ -21,5 +21,6 @@ fun AppData.withoutTracks(ids: Set<Long>): AppData {
         },
         trackBackgrounds = trackBackgrounds - ids,
         tagEdits = tagEdits - ids,
+        ratings = ratings - ids,
     )
 }
