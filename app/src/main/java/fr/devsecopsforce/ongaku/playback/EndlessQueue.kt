@@ -13,8 +13,10 @@ import fr.devsecopsforce.ongaku.data.ListeningHistory
 import fr.devsecopsforce.ongaku.data.Mix
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * « File sans fin », côté service (elle agit aussi application fermée et en voiture) : à l'approche de
@@ -68,15 +70,20 @@ class EndlessQueue(
             val seedId = NotificationRules.trackId(player.getMediaItemAt(last).mediaId)
             val seed = library.firstOrNull { it.id == seedId } ?: return@launch
             val queued = (0 until player.mediaItemCount).mapNotNull { NotificationRules.trackId(player.getMediaItemAt(it).mediaId) }
-            val added = Mix.build(
-                seed = seed,
-                library = library.filter(filter::matches),
-                plays = ListeningHistory.get(context).plays.value,
-                size = EndlessQueueRules.BATCH,
-                exclude = queued.toSet(),
-                mergeFeaturing = settings.mergeFeaturing,
-            )
-            if (added.isNotEmpty()) QueueCommands.apply(player, QueueCommands.ADD, QueueCommands.addArgs(added, next = false))
+            val plays = ListeningHistory.get(context).plays.value
+            val mergeFeaturing = settings.mergeFeaturing
+            // Toute la bibliothèque est parcourue : hors du fil principal.
+            val added = withContext(Dispatchers.Default) {
+                Mix.build(
+                    seed = seed,
+                    library = library.filter(filter::matches),
+                    plays = plays,
+                    size = EndlessQueueRules.BATCH,
+                    exclude = queued.toSet(),
+                    mergeFeaturing = mergeFeaturing,
+                )
+            }
+            if (added.isNotEmpty() && due()) QueueCommands.apply(player, QueueCommands.ADD, QueueCommands.addArgs(added, next = false))
         }
     }
 

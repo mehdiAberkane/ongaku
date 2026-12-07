@@ -127,7 +127,7 @@ class PlaybackStateKeeper(
         // Une file vide n'efface rien : la reprise doit survivre à l'arrêt du lecteur.
         if (player.mediaItemCount == 0) return
         val ids = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
-        prefs.edit { putString(KEY_QUEUE, ids.joinToString(",")) }
+        queuePrefs(context).edit { putString(KEY_QUEUE, ids.joinToString(",")) }
     }
 
     private fun noteDuration() {
@@ -164,6 +164,9 @@ class PlaybackStateKeeper(
         if (target != null) player.seekTo(target)
     }
 
+    /** Dernier affichage envoyé au widget : un saut dans le morceau ne le redessine pas. */
+    private var published: List<Any?>? = null
+
     private fun publish(playing: Boolean) {
         val item = player.currentMediaItem ?: return
         val metadata = item.mediaMetadata
@@ -171,6 +174,9 @@ class PlaybackStateKeeper(
         val title = metadata.title?.toString()
         val artist = metadata.artist?.toString()
         val artwork = metadata.artworkUri
+        val shown = listOf(trackId, title, artist, artwork, playing)
+        if (shown == published) return
+        published = shown
         scope.launch(Dispatchers.IO) {
             WidgetDisplay.save(context, trackId, title, artist, artwork, playing)
             WidgetDisplay.render(context)
@@ -202,10 +208,26 @@ class PlaybackStateKeeper(
         const val KEY_QUEUE = "queue"
         const val KEY_CURRENT = "current"
         const val KEY_POSITION = "position"
-        private const val SAVE_EVERY_MS = 5_000L
+        private const val SAVE_EVERY_MS = 15_000L
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_REPEAT = "repeat"
 
+        /** Morceau en cours, position, aléatoire et répétition : un petit fichier, écrit souvent. */
         fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("ongaku_resume", Context.MODE_PRIVATE)
+
+        /**
+         * La file ([KEY_QUEUE]), à part : SharedPreferences réécrit tout son fichier à chaque
+         * enregistrement, et elle peut compter des milliers de morceaux. Une file enregistrée à
+         * l'ancienne place y est déplacée.
+         */
+        fun queuePrefs(context: Context): SharedPreferences {
+            val queue = context.getSharedPreferences("ongaku_queue", Context.MODE_PRIVATE)
+            val old = prefs(context)
+            old.getString(KEY_QUEUE, null)?.let { saved ->
+                queue.edit { putString(KEY_QUEUE, saved) }
+                old.edit { remove(KEY_QUEUE) }
+            }
+            return queue
+        }
     }
 }

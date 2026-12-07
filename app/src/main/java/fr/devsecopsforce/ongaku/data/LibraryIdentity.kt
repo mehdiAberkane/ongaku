@@ -72,7 +72,8 @@ object LibraryIdentity {
         val unreadable = UnreadableFiles(context)
         val positions = TrackPositions(context)
         val resume = PlaybackStateKeeper.prefs(context)
-        val queue = resume.getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
+        val savedQueue = PlaybackStateKeeper.queuePrefs(context)
+        val queue = savedQueue.getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
             .split(',').mapNotNull { it.toLongOrNull() }
         val current = resume.getString(PlaybackStateKeeper.KEY_CURRENT, null)?.toLongOrNull()
         val referenced =
@@ -97,10 +98,10 @@ object LibraryIdentity {
             history.remap(result.remap)
             unreadable.remap(result.remap)
             positions.remap(result.remap)
+            if (queue.isNotEmpty()) {
+                savedQueue.edit { putString(PlaybackStateKeeper.KEY_QUEUE, queue.map { result.remap[it] ?: it }.joinToString(",")) }
+            }
             resume.edit {
-                if (queue.isNotEmpty()) {
-                    putString(PlaybackStateKeeper.KEY_QUEUE, queue.map { result.remap[it] ?: it }.joinToString(","))
-                }
                 if (current != null) {
                     putString(PlaybackStateKeeper.KEY_CURRENT, (result.remap[current] ?: current).toString())
                 }

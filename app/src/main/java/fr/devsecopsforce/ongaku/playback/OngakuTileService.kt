@@ -14,8 +14,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import fr.devsecopsforce.ongaku.R
 
 /**
- * Tuile des réglages rapides : lecture et pause. Elle se lie à la session de lecture comme le fait
- * l'écran d'Ongaku, tant que le volet est ouvert. Sans file en cours, elle reprend la dernière
+ * Tuile des réglages rapides : lecture et pause. Tant que le volet est ouvert, elle suit la session
+ * de lecture si le service tourne ; elle ne le démarre qu'au clic. Sans file en cours, elle reprend la dernière
  * lecture, comme la demande vocale « Joue sur Ongaku » sans titre.
  */
 class OngakuTileService : TileService() {
@@ -29,7 +29,8 @@ class OngakuTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         refresh()
-        connect { }
+        // Se lier créerait le service et son lecteur : seulement s'il tourne déjà, sinon au clic.
+        if (PlaybackService.isRunning) connect { }
     }
 
     override fun onStopListening() {
