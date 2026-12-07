@@ -13,7 +13,6 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import fr.devsecopsforce.ongaku.BuildConfig
-import fr.devsecopsforce.ongaku.MainActivity
 import fr.devsecopsforce.ongaku.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +56,11 @@ class AppUpdater private constructor(private val context: Context) {
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
     private var job: Job? = null
+
+    private val _confirmation = MutableStateFlow<Intent?>(null)
+
+    /** Écran de confirmation d'Android à ouvrir, dès qu'Ongaku est à l'écran ([confirmationShown] ensuite). */
+    val confirmation: StateFlow<Intent?> = _confirmation.asStateFlow()
 
     val installedVersion: String = BuildConfig.VERSION_NAME
 
@@ -130,28 +134,31 @@ class AppUpdater private constructor(private val context: Context) {
         }
     }
 
-    /** Résultat de l'installeur, reçu par [MainActivity]. Renvoie l'écran de confirmation à afficher, s'il y en a un. */
-    fun onInstallStatus(intent: Intent): Intent? {
+    /** Résultat de l'installeur, reçu par [InstallStatusReceiver]. Un résultat d'une autre session est ignoré. */
+    fun onInstallStatus(intent: Intent) {
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, UpdateRules.NO_SESSION)
+        if (!UpdateRules.isCurrentSession(session, prefs.getInt(KEY_SESSION, UpdateRules.NO_SESSION))) return
         val release = (state.value as? State.Installing)?.release
-        return when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION ->
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-            PackageInstaller.STATUS_SUCCESS -> {
-                _state.value = State.Idle
-                null
-            }
-            // « Annuler » sur l'écran d'Android : pas une erreur.
-            PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                _state.value = State.Idle
-                null
-            }
-            else -> {
-                Log.w(TAG, "installation échouée : " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
-                _state.value = State.Failed(R.string.update_failed_install, release)
-                null
-            }
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            // Pas ouvert d'ici : Android le refuse si Ongaku n'est plus à l'écran.
+            @Suppress("DEPRECATION")
+            _confirmation.value = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            return
         }
+        prefs.edit { remove(KEY_SESSION) }
+        _confirmation.value = null
+        // « Annuler » sur l'écran d'Android : pas une erreur.
+        if (status == PackageInstaller.STATUS_SUCCESS || status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+            _state.value = State.Idle
+        } else {
+            Log.w(TAG, "installation échouée : " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+            _state.value = State.Failed(R.string.update_failed_install, release)
+        }
+    }
+
+    fun confirmationShown() {
+        _confirmation.value = null
     }
 
     private fun fail(@StringRes message: Int, release: AppRelease) {
@@ -265,6 +272,8 @@ class AppUpdater private constructor(private val context: Context) {
             setAppPackageName(context.packageName)
         }
         val sessionId = installer.createSession(params)
+        // Gardé sur le disque : le résultat peut arriver après l'arrêt du processus.
+        prefs.edit { putInt(KEY_SESSION, sessionId) }
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
                 session.openWrite("ongaku.apk", 0, apk.length()).use { output ->
@@ -272,11 +281,9 @@ class AppUpdater private constructor(private val context: Context) {
                     session.fsync(output)
                 }
             }
-            val intent = Intent(context, MainActivity::class.java)
-                .setAction(ACTION_INSTALL_STATUS)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val intent = Intent(context, InstallStatusReceiver::class.java)
             // Modifiable : l'installeur y ajoute son résultat.
-            val pending = PendingIntent.getActivity(
+            val pending = PendingIntent.getBroadcast(
                 context,
                 sessionId,
                 intent,
@@ -315,11 +322,11 @@ class AppUpdater private constructor(private val context: Context) {
     }
 
     companion object {
-        const val ACTION_INSTALL_STATUS = "fr.devsecopsforce.ongaku.action.INSTALL_STATUS"
         private const val TAG = "OngakuUpdate"
         private const val PREFS = "updates"
         private const val KEY_AUTO_CHECK = "auto_check"
         private const val KEY_LAST_CHECK = "last_check_ms"
+        private const val KEY_SESSION = "install_session"
         private const val MAX_REDIRECTS = 5
 
         // Contexte de l'application, qui vit autant que le processus : pas de fuite.

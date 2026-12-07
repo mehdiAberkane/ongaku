@@ -108,6 +108,11 @@
             </intent-filter>
         </service>
 
+        <!-- Résultat de l'installation d'une mise à jour : voir InstallStatusReceiver. -->
+        <receiver
+            android:name=".data.InstallStatusReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.WidgetActionReceiver"
             android:exported="false" />

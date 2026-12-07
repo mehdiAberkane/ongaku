@@ -25,6 +25,12 @@ object UpdateRules {
     /** Réponse de l'API au-delà de laquelle on abandonne. */
     const val MAX_API_BYTES = 1L * 1024 * 1024
 
+    /** Aucune installation demandée : identifiant qu'Android ne donne à aucune session. */
+    const val NO_SESSION = -1
+
+    /** Un résultat d'installation n'est pris en compte que pour la session qu'Ongaku attend. */
+    fun isCurrentSession(received: Int, expected: Int): Boolean = expected != NO_SESSION && received == expected
+
     /** Adresses de GitHub autorisées : l'API, la page des releases et ses redirections de téléchargement. */
     val GITHUB_HOSTS = setOf(
         "api.github.com",
