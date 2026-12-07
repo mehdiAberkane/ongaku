@@ -130,6 +130,8 @@ internal data class TrackActions(
     val playNext: (Long) -> Unit,
     val addToQueue: (Long) -> Unit,
     val removeFromPlaylist: ((Long) -> Unit)? = null,
+    /** « Lancer un mix » à partir du morceau ; null par-dessus le verrouillage. */
+    val startMix: ((Long) -> Unit)? = null,
     /** Mettre le fichier à la corbeille d'Android ; null où ce n'est pas proposé (verrouillage, Android 10 et avant). */
     val trashFile: ((Long) -> Unit)? = null,
     /** Ouvrir « Modifier les informations » ; null par-dessus le verrouillage. */
@@ -416,6 +418,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
             playNext = { id -> allTracksById[id]?.let { enqueue(listOf(it), true) } },
             addToQueue = { id -> allTracksById[id]?.let { enqueue(listOf(it), false) } },
             trashFile = trashTracks?.let { trash -> { id: Long -> trash(listOf(id)) } },
+            startMix = playerViewModel::startMix,
             editTags = { editingTags = it },
             goToAlbum = { id -> openGroupOf(id) { albumKeys[it.id] } },
             goToArtist = { id -> openGroupOf(id) { it.artistKey(mergeFeaturing) } },

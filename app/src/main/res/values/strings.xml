@@ -695,4 +695,7 @@
     <string name="update_failed_signature">Le fichier téléchargé n\'est pas signé avec la clé d\'Ongaku : il n\'a pas été installé.</string>
     <string name="update_failed_install">L\'installation n\'a pas abouti.</string>
     <string name="update_retry">Réessayer</string>
+    <string name="menu_start_mix">Lancer un mix</string>
+    <string name="settings_endless_queue">File sans fin</string>
+    <string name="settings_endless_queue_note">Quand la file arrive au bout, des morceaux proches du dernier s\'ajoutent (artiste, genre, époque, habitudes d\'écoute). Sans effet avec la répétition, ni avec le minuteur « fin du morceau ».</string>
 </resources>

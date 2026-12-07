@@ -84,6 +84,11 @@ class PlaybackSettings(context: Context) {
             ?: PlaybackRules.DEFAULT_SKIP_SECONDS
         set(value) = prefs.edit { putInt(KEY_SKIP_SECONDS, value) }
 
+    /** « File sans fin » : à la fin de la file, des morceaux proches s'ajoutent. */
+    var endlessQueue: Boolean
+        get() = prefs.booleanOr(KEY_ENDLESS_QUEUE, false)
+        set(value) = prefs.edit { putBoolean(KEY_ENDLESS_QUEUE, value) }
+
     var listenedMs: Long
         get() = prefs.longOr(KEY_LISTENED, 0)
         set(value) = prefs.edit { putLong(KEY_LISTENED, value) }
@@ -106,5 +111,6 @@ class PlaybackSettings(context: Context) {
         private const val KEY_SLEEP_FADE = "sleep_fade"
         private const val KEY_SMART_SIZE = "smart_list_size"
         const val KEY_PLAYER_GESTURES = "player_gestures"
+        const val KEY_ENDLESS_QUEUE = "endless_queue"
     }
 }

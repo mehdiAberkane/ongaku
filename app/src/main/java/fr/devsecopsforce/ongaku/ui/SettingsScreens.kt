@@ -80,6 +80,7 @@ fun SettingsScreen(
     onSmartSizeChange: (Int) -> Unit,
 ) {
     var crossfade by remember { mutableFloatStateOf(settings.crossfadeSeconds.toFloat()) }
+    var endlessQueue by remember { mutableStateOf(settings.endlessQueue) }
     var replayGainMode by remember { mutableStateOf(settings.replayGainMode) }
     var replayGainPreamp by remember { mutableFloatStateOf(settings.replayGainPreampDb.toFloat()) }
     var pauseOnNoisy by remember { mutableStateOf(settings.pauseOnNoisy) }
@@ -208,6 +209,20 @@ fun SettingsScreen(
                 },
             )
         }
+
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_endless_queue), Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = endlessQueue,
+                onCheckedChange = {
+                    endlessQueue = it
+                    settings.endlessQueue = it
+                },
+            )
+        }
+        Hint(stringResource(R.string.settings_endless_queue_note))
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

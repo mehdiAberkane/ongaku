@@ -25,6 +25,9 @@ import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.AppShortcut
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
+import fr.devsecopsforce.ongaku.data.ListeningHistory
+import fr.devsecopsforce.ongaku.data.Mix
+import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import fr.devsecopsforce.ongaku.playback.PlaybackService
@@ -276,6 +279,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             setMediaItems(tracks.map(Track::toMediaItem), startIndex, 0L)
             prepare()
             play()
+        }
+    }
+
+    /** Remplace la file par le morceau suivi d'une cinquantaine de titres proches (voir [Mix]). */
+    fun startMix(trackId: Long) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val library = LibraryCache.tracks(app)
+            val seed = library.firstOrNull { it.id == trackId } ?: return@launch
+            val filter = LibraryFilterStore.get(app).state.value
+            val mix = Mix.build(
+                seed = seed,
+                library = library.filter(filter::matches),
+                plays = ListeningHistory.get(app).plays.value,
+                mergeFeaturing = PlaybackSettings(app).mergeFeaturing,
+            )
+            // L'ordre du mix compte : pas de lecture aléatoire par-dessus.
+            controller?.shuffleModeEnabled = false
+            play(listOf(seed) + mix, 0)
         }
     }
 
