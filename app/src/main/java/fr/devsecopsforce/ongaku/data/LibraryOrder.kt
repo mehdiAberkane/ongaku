@@ -90,30 +90,6 @@ fun <T> List<T>.letterPositions(text: (T) -> String): List<Pair<Char, Int>> {
     return seen.entries.sortedBy { if (it.key == '#') ' ' else it.key }.map { it.key to it.value }
 }
 
-data class SearchResults(val tracks: List<Track>, val albums: List<TrackGroup>, val artists: List<TrackGroup>) {
-    val isEmpty: Boolean get() = tracks.isEmpty() && albums.isEmpty() && artists.isEmpty()
-}
-
-/**
- * Recherche dans la bibliothèque. Chaque mot de la recherche doit apparaître, dans n'importe quel
- * ordre : « daft live » trouve un morceau de Daft Punk sur un album « Alive ». Les morceaux sont
- * cherchés dans leur titre, leur artiste et leur album ; les albums dans leur nom et leur artiste ;
- * les artistes dans leur nom.
- */
-fun search(query: String, tracks: List<Track>, albums: List<TrackGroup>, artists: List<TrackGroup>): SearchResults {
-    val words = query.searchKey().split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return SearchResults(emptyList(), emptyList(), emptyList())
-    fun matches(vararg fields: String): Boolean {
-        val text = fields.joinToString(" ") { it.searchKey() }
-        return words.all { it in text }
-    }
-    return SearchResults(
-        tracks = tracks.filter { matches(it.title, it.artist, it.album) },
-        albums = albums.filter { matches(it.title, it.subtitle) },
-        artists = artists.filter { matches(it.title) },
-    )
-}
-
 /** Tris choisis dans la bibliothèque, retrouvés au prochain lancement. */
 class LibrarySortStore(context: Context) {
     private val prefs = context.getSharedPreferences("ongaku_library_sort", Context.MODE_PRIVATE)

@@ -753,9 +753,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                 currentDetail == Detail.Search -> SearchScreen(
                                     query = searchQuery,
                                     onQueryChange = { searchQuery = it },
-                                    tracks = sortedTracks,
-                                    albums = sortedAlbums,
-                                    artists = artists,
+                                    previous = libraryViewModel.lastSearch,
+                                    search = { libraryViewModel.search(it, sortedTracks, sortedAlbums, artists) },
+                                    library = lists ?: Unit,
                                     currentId = currentId,
                                     actions = actions,
                                     onPlay = playerViewModel::play,
