@@ -6,6 +6,7 @@ package fr.devsecopsforce.ongaku.ui
 import android.app.Application
 import android.content.ComponentName
 import android.database.ContentObserver
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -39,6 +40,8 @@ import fr.devsecopsforce.ongaku.data.SearchResults
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackGroup
 import fr.devsecopsforce.ongaku.data.toMediaItem
+import fr.devsecopsforce.ongaku.playback.AbRepeat
+import fr.devsecopsforce.ongaku.playback.AbRepeatState
 import fr.devsecopsforce.ongaku.playback.PlaybackService
 import fr.devsecopsforce.ongaku.playback.QueueCommands
 import fr.devsecopsforce.ongaku.playback.ResumeQueue
@@ -565,6 +568,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun sleepAtTrackEnd() {
         controller?.sendCustomCommand(SleepTimer.COMMAND, SleepTimer.trackEndArgs())
+    }
+
+    fun sleepAtAlbumEnd() {
+        controller?.sendCustomCommand(SleepTimer.COMMAND, SleepTimer.albumEndArgs())
+    }
+
+    fun sleepAtQueueEnd() {
+        controller?.sendCustomCommand(SleepTimer.COMMAND, SleepTimer.queueEndArgs())
+    }
+
+    fun extendSleepTimer() {
+        controller?.sendCustomCommand(SleepTimer.COMMAND, SleepTimer.extendArgs())
+    }
+
+    /** Passage répété, tenu par le service : marquer le début, puis la fin, puis arrêter. */
+    val abRepeat: StateFlow<AbRepeatState?> = AbRepeat.state
+
+    fun nextAbRepeatStep() {
+        controller?.sendCustomCommand(AbRepeat.COMMAND, Bundle.EMPTY)
     }
 
     fun cancelSleepTimer() {

@@ -87,6 +87,7 @@ fun SettingsScreen(
     var replayGainPreamp by remember { mutableFloatStateOf(settings.replayGainPreampDb.toFloat()) }
     var pauseOnNoisy by remember { mutableStateOf(settings.pauseOnNoisy) }
     var sleepFade by remember { mutableStateOf(settings.sleepFade) }
+    var skipSilence by remember { mutableStateOf(settings.skipSilence) }
     var playerGestures by remember { mutableStateOf(settings.playerGestures) }
     var resumeMinutes by remember { mutableStateOf(settings.resumeThresholdMinutes) }
     var skipSeconds by remember { mutableStateOf(settings.skipSeconds) }
@@ -210,6 +211,20 @@ fun SettingsScreen(
                 },
             )
         }
+
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_skip_silence), Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = skipSilence,
+                onCheckedChange = {
+                    skipSilence = it
+                    settings.skipSilence = it
+                },
+            )
+        }
+        Hint(stringResource(R.string.settings_skip_silence_note))
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

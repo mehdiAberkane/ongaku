@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.PlaybackRules
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
@@ -62,6 +66,7 @@ internal fun SpeedAndSkipRow(viewModel: PlayerViewModel) {
             )
         }
         TextButton(onClick = { choosing = true }) { Text(PlaybackRules.speedLabel(speed)) }
+        AbRepeatButton(viewModel)
         IconButton(onClick = { seek(true) }) {
             Icon(
                 if (seconds == 30) Icons.Rounded.Forward30 else Icons.Rounded.Forward10,
@@ -102,6 +107,25 @@ internal fun SpeedAndSkipRow(viewModel: PlayerViewModel) {
                 }
             },
             confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.common_ok)) } },
+        )
+    }
+}
+
+/** Répétition d'un passage : un appui marque le début, le suivant la fin, le troisième arrête. */
+@Composable
+private fun AbRepeatButton(viewModel: PlayerViewModel) {
+    val state by viewModel.abRepeat.collectAsStateWithLifecycle()
+    val description = stringResource(
+        when {
+            state == null -> R.string.player_ab_set_start
+            state?.endMs == null -> R.string.player_ab_set_end
+            else -> R.string.player_ab_stop
+        },
+    )
+    TextButton(onClick = viewModel::nextAbRepeatStep, modifier = Modifier.semantics { contentDescription = description }) {
+        Text(
+            if (state != null && state?.endMs == null) "A…" else "A-B",
+            color = if (state == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         )
     }
 }

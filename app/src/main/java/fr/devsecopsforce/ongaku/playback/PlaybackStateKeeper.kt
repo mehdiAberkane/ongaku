@@ -7,12 +7,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import fr.devsecopsforce.ongaku.data.PlaybackRules
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.TrackPositions
@@ -88,8 +90,26 @@ class PlaybackStateKeeper(
     // Seulement quand la file elle-même change : une durée découverte en cours de lecture change aussi
     // la chronologie, et la file entière serait réécrite à chaque morceau.
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveQueue()
+        if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+        if (!queueSeen && player.mediaItemCount > 0) {
+            queueSeen = true
+            restoreShuffleOrder()
+        }
+        saveQueue()
     }
+
+    /** La première file depuis le démarrage du service : la seule qui puisse être celle enregistrée. */
+    private var queueSeen = false
+
+    private fun restoreShuffleOrder() {
+        val saved = queuePrefs(context)
+        val queue = saved.getString(KEY_QUEUE, null)?.split(',') ?: return
+        val order = saved.getString(KEY_ORDER, null)?.split(',')?.map { it.toIntOrNull() ?: return } ?: return
+        val restored = ShuffleMemory.restore(queue, order, queueIds()) ?: return
+        player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(restored, SystemClock.elapsedRealtime()))
+    }
+
+    private fun queueIds(): List<String> = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         // Un morceau relancé en boucle repart du début voulu : rien à reprendre.
@@ -126,8 +146,11 @@ class PlaybackStateKeeper(
     private fun saveQueue() {
         // Une file vide n'efface rien : la reprise doit survivre à l'arrêt du lecteur.
         if (player.mediaItemCount == 0) return
-        val ids = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
-        queuePrefs(context).edit { putString(KEY_QUEUE, ids.joinToString(",")) }
+        val order = player.currentTimeline.shuffledIndices()
+        queuePrefs(context).edit {
+            putString(KEY_QUEUE, queueIds().joinToString(","))
+            putString(KEY_ORDER, order?.joinToString(","))
+        }
     }
 
     private fun noteDuration() {
@@ -208,6 +231,7 @@ class PlaybackStateKeeper(
         const val KEY_QUEUE = "queue"
         const val KEY_CURRENT = "current"
         const val KEY_POSITION = "position"
+        private const val KEY_ORDER = "shuffle_order"
         private const val SAVE_EVERY_MS = 15_000L
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_REPEAT = "repeat"

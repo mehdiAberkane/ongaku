@@ -68,6 +68,7 @@ object SettingsRules {
             "pause_on_noisy" to Bool,
             "merge_featuring" to Bool,
             "sleep_fade" to Bool,
+            "skip_silence" to Bool,
             "player_gestures" to Bool,
             "smart_list_size" to IntOf(SmartLists.SIZES),
             "playback_speed" to FloatIn(PlaybackRules.MIN_SPEED, PlaybackRules.MAX_SPEED),

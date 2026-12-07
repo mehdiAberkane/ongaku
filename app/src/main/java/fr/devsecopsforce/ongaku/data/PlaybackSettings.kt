@@ -29,6 +29,11 @@ class PlaybackSettings(context: Context) {
         get() = prefs.booleanOr(KEY_PAUSE_ON_NOISY, true)
         set(value) = prefs.edit { putBoolean(KEY_PAUSE_ON_NOISY, value) }
 
+    /** Sauter les passages silencieux (podcasts, livres audio). */
+    var skipSilence: Boolean
+        get() = prefs.booleanOr(KEY_SKIP_SILENCE, false)
+        set(value) = prefs.edit { putBoolean(KEY_SKIP_SILENCE, value) }
+
     var lockScreenPlayer: Boolean
         get() = prefs.booleanOr(KEY_LOCK_SCREEN_PLAYER, false)
         set(value) = prefs.edit { putBoolean(KEY_LOCK_SCREEN_PLAYER, value) }
@@ -109,6 +114,7 @@ class PlaybackSettings(context: Context) {
         private const val KEY_BLUETOOTH_DEVICES = "bluetooth_devices"
         private const val KEY_MERGE_FEATURING = "merge_featuring"
         private const val KEY_SLEEP_FADE = "sleep_fade"
+        const val KEY_SKIP_SILENCE = "skip_silence"
         private const val KEY_SMART_SIZE = "smart_list_size"
         const val KEY_PLAYER_GESTURES = "player_gestures"
         const val KEY_ENDLESS_QUEUE = "endless_queue"

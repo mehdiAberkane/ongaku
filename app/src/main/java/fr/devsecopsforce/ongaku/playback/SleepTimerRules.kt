@@ -8,6 +8,43 @@ object SleepTimerRules {
     /** Choix proposés sur l'écran de lecture. */
     val PRESET_MINUTES = listOf(15, 30, 45, 60)
 
+    /** « +5 min » sur un minuteur à durée. */
+    const val EXTEND_MS = 5 * 60_000L
+
+    /** Durée libre la plus longue, en minutes. */
+    const val MAX_MINUTES = 600
+
+    /** Au-delà, un arrêt en fin de morceau, d'album ou de file d'avant la mort du processus est oublié. */
+    const val RESTORE_END_MS = 12 * 3_600_000L
+
+    private val KINDS = mapOf(
+        SleepTimerState.TrackEnd to "track",
+        SleepTimerState.AlbumEnd to "album",
+        SleepTimerState.QueueEnd to "queue",
+    )
+
+    fun kindOf(timer: SleepTimerState): String = KINDS[timer] ?: "until"
+
+    /**
+     * Le minuteur enregistré, tel qu'il doit reprendre ; null s'il n'a plus lieu d'être. L'échéance
+     * est gardée à l'heure du téléphone ([deadlineWallMs]) : l'autre horloge repart au redémarrage.
+     */
+    fun restored(kind: String, deadlineWallMs: Long, savedAtWallMs: Long, nowWallMs: Long, nowElapsedMs: Long): SleepTimerState? {
+        if (kind == "until") {
+            val left = deadlineWallMs - nowWallMs
+            return if (left > 0) SleepTimerState.Until(nowElapsedMs + left) else null
+        }
+        val timer = KINDS.entries.firstOrNull { it.value == kind }?.key
+        return timer?.takeIf { nowWallMs - savedAtWallMs < RESTORE_END_MS }
+    }
+
+    /** Le morceau en cours est-il le dernier avant l'arrêt ? */
+    fun stopsAfterCurrent(timer: SleepTimerState.AtEnd, hasNext: Boolean, sameAlbumNext: Boolean): Boolean = when (timer) {
+        SleepTimerState.TrackEnd -> true
+        SleepTimerState.AlbumEnd -> !hasNext || !sameAlbumNext
+        SleepTimerState.QueueEnd -> !hasNext
+    }
+
     /** Baisse progressive du volume avant l'arrêt. */
     const val FADE_MS = 60_000L
 

@@ -69,6 +69,31 @@ class SleepTimerRulesTest {
     }
 
     @Test
+    fun `la fin de l'album ou de la file n'arrête qu'après leur dernier morceau`() {
+        assertTrue(SleepTimerRules.stopsAfterCurrent(SleepTimerState.TrackEnd, hasNext = true, sameAlbumNext = true))
+        assertFalse(SleepTimerRules.stopsAfterCurrent(SleepTimerState.AlbumEnd, hasNext = true, sameAlbumNext = true))
+        assertTrue(SleepTimerRules.stopsAfterCurrent(SleepTimerState.AlbumEnd, hasNext = true, sameAlbumNext = false))
+        assertTrue(SleepTimerRules.stopsAfterCurrent(SleepTimerState.AlbumEnd, hasNext = false, sameAlbumNext = false))
+        assertFalse(SleepTimerRules.stopsAfterCurrent(SleepTimerState.QueueEnd, hasNext = true, sameAlbumNext = false))
+        assertTrue(SleepTimerRules.stopsAfterCurrent(SleepTimerState.QueueEnd, hasNext = false, sameAlbumNext = false))
+    }
+
+    @Test
+    fun `un minuteur enregistré reprend pour le temps qui lui reste`() {
+        val restored = SleepTimerRules.restored("until", deadlineWallMs = 50 * minute, 0, nowWallMs = 20 * minute, nowElapsedMs = minute)
+        assertEquals(SleepTimerState.Until(31 * minute), restored)
+        assertNull(SleepTimerRules.restored("until", deadlineWallMs = minute, 0, nowWallMs = 2 * minute, nowElapsedMs = 0))
+    }
+
+    @Test
+    fun `un arrêt en fin de morceau trop ancien est oublié`() {
+        val album = SleepTimerState.AlbumEnd
+        assertEquals(album, SleepTimerRules.restored(SleepTimerRules.kindOf(album), 0, 0, nowWallMs = 60 * minute, nowElapsedMs = 0))
+        assertNull(SleepTimerRules.restored("track", 0, 0, nowWallMs = SleepTimerRules.RESTORE_END_MS, nowElapsedMs = 0))
+        assertNull(SleepTimerRules.restored("inconnu", 0, 0, nowWallMs = 0, nowElapsedMs = 0))
+    }
+
+    @Test
     fun `temps restant affiché arrondi à la seconde supérieure`() {
         assertEquals("30:00", SleepTimerRules.format(30 * minute))
         assertEquals("29:42", SleepTimerRules.format(29 * minute + 41_001))
