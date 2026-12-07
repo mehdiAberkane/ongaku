@@ -67,6 +67,13 @@ fun List<Track>.albums(): List<TrackGroup> = groupBy { it.albumId }
     }
     .sortedBy { it.title.searchKey() }
 
+/**
+ * Albums tels que les listes les montrent : l'image choisie pour un album ([AppData.albumBackgrounds],
+ * clé de l'album vers nom du fichier) remplace sa pochette.
+ */
+fun List<TrackGroup>.withAlbumImages(images: Map<String, String>, uriOf: (String) -> Uri?): List<TrackGroup> =
+    if (images.isEmpty()) this else map { album -> images[album.key]?.let(uriOf)?.let { album.copy(artworkUri = it) } ?: album }
+
 /** Clé de l'album ([TrackGroup.key]) de chaque morceau, d'après le même regroupement que [albums]. */
 fun List<Track>.albumKeys(): Map<Long, String> = buildMap {
     albums().forEach { album -> album.tracks.forEach { put(it.id, album.key) } }

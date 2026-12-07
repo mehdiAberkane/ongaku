@@ -109,6 +109,7 @@ import fr.devsecopsforce.ongaku.data.isAlbum
 import fr.devsecopsforce.ongaku.data.missingTrackBackgrounds
 import fr.devsecopsforce.ongaku.data.search
 import fr.devsecopsforce.ongaku.data.sorted
+import fr.devsecopsforce.ongaku.data.withAlbumImages
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -347,7 +348,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     val sortedTracks = remember(library.tracks, trackSort, counts.takeIf { trackSort == TrackSort.PLAYS }) {
         library.tracks.sorted(trackSort, counts)
     }
-    val albums = remember(library.tracks) { library.tracks.albums() }
+    val albums = remember(library.tracks, data.albumBackgrounds) {
+        library.tracks.albums().withAlbumImages(data.albumBackgrounds) { appData.backgroundFile(it)?.let(Uri::fromFile) }
+    }
     // Pour l'image de fond propre à l'album du morceau en cours.
     val albumKeys = remember(albums) { albums.flatMap { album -> album.tracks.map { it.id to album.key } }.toMap() }
     val sortedAlbums = remember(albums, albumSort) { albums.sorted(albumSort) }

@@ -271,4 +271,18 @@ class GroupingTest {
         // Le plus récent d'abord : « Aube ». La pochette de « Zénith » ne lui est pas prêtée.
         assertEquals(library, tracks.artists().single().artworkUri)
     }
+
+    @Test
+    fun `l'image choisie pour un album remplace sa pochette dans les listes, et pour lui seul`() {
+        val chosen = Uri.parse("file:///data/files/backgrounds/fond.img")
+        val albums = listOf(
+            track(1, album = "Aube", albumId = 10, artworkUri = library),
+            track(2, album = "Zénith", albumId = 20, artworkUri = library),
+        ).albums()
+
+        val shown = albums.withAlbumImages(mapOf(albums.first().key to "fond.img")) { chosen }
+
+        assertEquals(listOf(chosen, library), shown.map { it.artworkUri })
+        assertEquals(albums, albums.withAlbumImages(emptyMap()) { chosen })
+    }
 }
