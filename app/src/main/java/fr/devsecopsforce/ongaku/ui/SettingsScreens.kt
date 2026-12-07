@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,9 @@ fun SettingsScreen(
     onPreviewImport: (Uri, (ImportPreview) -> Unit) -> Unit,
     /** Aperçu validé, avec les parties cochées. */
     onImport: (ImportPreview, Set<BackupSelection.Part>) -> Unit,
+    /** Aperçu en attente de validation, gardé hors de l'écran : une rotation ne le perd pas. */
+    preview: ImportPreview?,
+    onPreviewChange: (ImportPreview?) -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenHealth: () -> Unit,
     onAutoBackupNow: () -> Unit,
@@ -105,19 +109,18 @@ fun SettingsScreen(
     val exporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(onExport) }
-    var confirmImport by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<ImportPreview?>(null) }
+    var confirmImport by rememberSaveable { mutableStateOf(false) }
     val importer = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let { onPreviewImport(it) { read -> preview = read } } }
+    ) { uri -> uri?.let { onPreviewImport(it) { read -> onPreviewChange(read) } } }
     preview?.let { read ->
         ImportPreviewDialog(
             preview = read,
             onConfirm = { parts ->
-                preview = null
+                onPreviewChange(null)
                 onImport(read, parts)
             },
-            onDismiss = { preview = null },
+            onDismiss = { onPreviewChange(null) },
         )
     }
     if (confirmImport) {

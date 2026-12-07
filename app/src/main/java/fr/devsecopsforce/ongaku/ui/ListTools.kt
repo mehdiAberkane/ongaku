@@ -2,6 +2,7 @@
 // et le tri d'une page.
 package fr.devsecopsforce.ongaku.ui
 
+import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,17 @@ import fr.devsecopsforce.ongaku.data.sorted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Le résultat de [read], ou null s'il échoue ; une annulation, elle, remonte. */
+internal inline fun <T> orNullIfUnreadable(read: () -> T): T? = try {
+    read()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.w("Ongaku", "Lecture impossible", e)
+    null
+}
 
 /** Les morceaux de la liste affichée, déclarés par elle ([SelectableTracks]). */
 internal class ShownTracks {

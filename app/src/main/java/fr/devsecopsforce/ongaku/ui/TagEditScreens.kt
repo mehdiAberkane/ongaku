@@ -52,15 +52,23 @@ import java.io.File
 internal fun TagEditDialog(trackId: Long, edit: TagEdit?, onSave: (edit: TagEdit, newCover: Uri?) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var original by remember(trackId) { mutableStateOf<Track?>(null) }
+    var missing by remember(trackId) { mutableStateOf(false) }
     LaunchedEffect(trackId) {
-        original = runCatching { LibraryCache.rawTracks(context) }.getOrNull()?.firstOrNull { it.id == trackId }
+        original = orNullIfUnreadable { LibraryCache.rawTracks(context) }?.firstOrNull { it.id == trackId }
+        missing = original == null
     }
     val file = original
     if (file == null) {
         AlertDialog(
             onDismissRequest = onDismiss,
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-            text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
+            text = {
+                if (missing) {
+                    Text(stringResource(R.string.tags_missing))
+                } else {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                }
+            },
         )
         return
     }

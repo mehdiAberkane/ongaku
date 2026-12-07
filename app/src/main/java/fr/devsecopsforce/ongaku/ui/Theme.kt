@@ -100,6 +100,12 @@ private suspend fun extractAccent(context: Context, uri: Uri): Int? = withContex
         }
     } catch (e: IOException) {
         null
+    } catch (e: SecurityException) {
+        // Pochette d'un fichier auquel l'accès vient d'être retiré.
+        null
+    } catch (e: IllegalArgumentException) {
+        // Adresse que le fournisseur ne connaît plus.
+        null
     } ?: return@withContext null
 
     val weights = FloatArray(HUE_BINS)

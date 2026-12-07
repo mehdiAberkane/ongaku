@@ -708,4 +708,5 @@
     <string name="trash_too_many">%1$d fichiers au maximum à la fois pour la corbeille.</string>
     <string name="list_jump_current">Aller au morceau en cours</string>
     <string name="sort_original">Ordre d\'origine</string>
+    <string name="tags_missing">Ce morceau est introuvable : son fichier a peut-être été déplacé ou supprimé.</string>
 </resources>

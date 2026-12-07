@@ -29,6 +29,21 @@ object PlaylistEdits {
     }
 
     /**
+     * Défilement par image pendant un glissement, quand le centre de la ligne tenue est à moins d'une
+     * ligne d'un bord : négatif vers le haut, nul au milieu, d'autant plus vite que le bord est proche.
+     */
+    fun edgeScroll(center: Float, top: Int, bottom: Int, rowHeight: Int): Float {
+        val zone = rowHeight.coerceAtLeast(1).toFloat()
+        val near = when {
+            center < top + zone -> -((top + zone - center) / zone)
+            center > bottom - zone -> (center - (bottom - zone)) / zone
+            else -> 0f
+        }
+        // Au plus un tiers de ligne par image, soit une vingtaine de lignes par seconde.
+        return near.coerceIn(-1f, 1f) * zone / 3f
+    }
+
+    /**
      * Nouvel ordre d'une liste dont seule une partie est affichée (morceaux introuvables ou masqués
      * par le filtre) : les morceaux affichés reprennent leurs places dans l'ordre [visibleOrder], les
      * autres ne bougent pas.

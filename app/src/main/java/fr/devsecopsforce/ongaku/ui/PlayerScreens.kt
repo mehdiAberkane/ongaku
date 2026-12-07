@@ -103,7 +103,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.math.roundToInt
 
 /**
  * Version réduite de l'écran de lecture : les commandes et le favori, sans accès à la bibliothèque
@@ -438,16 +437,14 @@ internal fun QueueSheet(
     // Ordre affiché après un glissement, le temps que le lecteur confirme.
     var pendingOrder by remember { mutableStateOf<List<Int>?>(null) }
     LaunchedEffect(player.playOrder, player.queue) { pendingOrder = null }
-    var dragged by remember { mutableStateOf<Int?>(null) } // position de départ
-    var target by remember { mutableIntStateOf(0) }
-    var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(1) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     val base = pendingOrder ?: order
-    val shown = dragged?.let { QueueOrder.move(base, it, target) } ?: base
+    val currentBase by rememberUpdatedState(base)
     val currentPosition = base.indexOf(player.currentIndex).coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentPosition - 1).coerceAtLeast(0))
+    val drag = rememberDragReorder(listState, base.size)
+    val shown = drag.from?.let { QueueOrder.move(base, it, drag.target) } ?: base
 
     // Sans geste sur la feuille : sinon glisser une poignée vers le bas fermerait la file.
     // Elle se ferme en touchant à côté ou avec Retour.
@@ -471,17 +468,16 @@ internal fun QueueSheet(
         LazyColumn(state = listState) {
             itemsIndexed(shown, key = { _, index -> index }) { position, index ->
                 val item = player.queue.getOrNull(index) ?: return@itemsIndexed
-                val isDragged = dragged?.let { from -> position == target && base.getOrNull(from) == index } == true
+                val isDragged = drag.from?.let { from -> position == drag.target && base.getOrNull(from) == index } == true
                 val currentPos by rememberUpdatedState(position)
                 Box(
                     Modifier
-                        .onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
+                        .onSizeChanged { drag.rowHeight = it.height.coerceAtLeast(1) }
                         .zIndex(if (isDragged) 1f else 0f)
                         .graphicsLayer {
                             // Lu au dessin, parfois après le relâchement : le glissement peut déjà être fini.
-                            val from = dragged
-                            if (isDragged && from != null) {
-                                translationY = offset - (target - from) * rowHeight
+                            if (isDragged && drag.from != null) {
+                                translationY = drag.translation()
                                 shadowElevation = 8f
                             }
                         }
@@ -508,31 +504,18 @@ internal fun QueueSheet(
                                     .padding(horizontal = 12.dp)
                                     .pointerInput(index) {
                                         detectDragGestures(
-                                            onDragStart = {
-                                                dragged = currentPos
-                                                target = currentPos
-                                                offset = 0f
-                                            },
+                                            onDragStart = { drag.start(currentPos) },
                                             onDrag = { change, amount ->
                                                 change.consume()
-                                                val from = dragged ?: return@detectDragGestures
-                                                offset += amount.y
-                                                target = (from + (offset / rowHeight).roundToInt())
-                                                    .coerceIn(0, base.lastIndex)
+                                                drag.drag(amount.y)
                                             },
                                             onDragEnd = {
-                                                val from = dragged
-                                                if (from != null && from != target) {
-                                                    pendingOrder = QueueOrder.move(base, from, target)
-                                                    viewModel.moveInQueue(from, target)
+                                                drag.end()?.let { (from, to) ->
+                                                    pendingOrder = QueueOrder.move(currentBase, from, to)
+                                                    viewModel.moveInQueue(from, to)
                                                 }
-                                                dragged = null
-                                                offset = 0f
                                             },
-                                            onDragCancel = {
-                                                dragged = null
-                                                offset = 0f
-                                            },
+                                            onDragCancel = { drag.cancel() },
                                         )
                                     },
                             )

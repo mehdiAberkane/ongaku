@@ -66,11 +66,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,7 +107,6 @@ import fr.devsecopsforce.ongaku.data.albums
 import fr.devsecopsforce.ongaku.data.artists
 import fr.devsecopsforce.ongaku.data.rows
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 @Composable
 internal fun LibraryTabs(
@@ -161,69 +159,73 @@ internal fun LibraryTabs(
                 )
             }
         }
-        when (tab) {
-            0 -> {
-                SortSelector(TrackSort.entries, trackSort, { stringResource(it.label) }, onTrackSortChange)
-                TrackList(tracks, currentId, actions, onPlay, letters = trackLetters)
-            }
-            1 -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        SortSelector(AlbumSort.entries, albumSort, { stringResource(it.label) }, onAlbumSortChange)
-                    }
-                    IconButton(onClick = { onAlbumGridChange(!albumGrid) }) {
-                        Icon(
-                            if (albumGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                            stringResource(if (albumGrid) R.string.library_albums_as_list else R.string.library_albums_as_grid),
-                        )
-                    }
+        // Chaque onglet retrouve sa position de défilement.
+        val tabs = rememberSaveableStateHolder()
+        tabs.SaveableStateProvider(tab) {
+            when (tab) {
+                0 -> {
+                    SortSelector(TrackSort.entries, trackSort, { stringResource(it.label) }, onTrackSortChange)
+                    TrackList(tracks, currentId, actions, onPlay, letters = trackLetters)
                 }
-                val albumSubtitle: @Composable (TrackGroup) -> String = { album ->
-                    if (albumSort == AlbumSort.YEAR) {
-                        listOfNotNull(album.subtitle, album.year?.toString()).joinToString(" · ")
+                1 -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            SortSelector(AlbumSort.entries, albumSort, { stringResource(it.label) }, onAlbumSortChange)
+                        }
+                        IconButton(onClick = { onAlbumGridChange(!albumGrid) }) {
+                            Icon(
+                                if (albumGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                                stringResource(if (albumGrid) R.string.library_albums_as_list else R.string.library_albums_as_grid),
+                            )
+                        }
+                    }
+                    val albumSubtitle: @Composable (TrackGroup) -> String = { album ->
+                        if (albumSort == AlbumSort.YEAR) {
+                            listOfNotNull(album.subtitle, album.year?.toString()).joinToString(" · ")
+                        } else {
+                            album.subtitle
+                        }
+                    }
+                    if (albumGrid) {
+                        AlbumGrid(albums, onOpenGroup, albumSubtitle)
                     } else {
-                        album.subtitle
+                        GroupList(albums, onOpenGroup, letters = albumLetters, subtitle = albumSubtitle)
                     }
                 }
-                if (albumGrid) {
-                    AlbumGrid(albums, onOpenGroup, albumSubtitle)
-                } else {
-                    GroupList(albums, onOpenGroup, letters = albumLetters, subtitle = albumSubtitle)
+                2 -> GroupList(artists, onOpenGroup, letters = artistLetters, subtitle = { groupSubtitle(it) })
+                GENRES_TAB, DECADES_TAB -> {
+                    val groups = if (tab == GENRES_TAB) genres else decades
+                    if (groups == null) {
+                        Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                    } else {
+                        GroupList(groups, onOpenGroup, subtitle = { groupSubtitle(it) })
+                    }
                 }
+                4 -> FolderBrowser(
+                    view = folders,
+                    allTracks = emptyList(),
+                    showPlayAll = false,
+                    currentId = currentId,
+                    actions = actions,
+                    onPlay = onPlay,
+                    onPlayAll = { _, _ -> },
+                    onOpenFolder = onOpenFolder,
+                )
+                else -> PlaylistsTab(
+                    actions.data,
+                    existingIds,
+                    onOpenFavorites,
+                    smartSize,
+                    onOpenSmart,
+                    onOpenPlaylist,
+                    onCreatePlaylist,
+                    onImportPlaylist,
+                    ruleCounts,
+                    onOpenRuleList,
+                    onCreateRuleList,
+                    onOpenTrash,
+                )
             }
-            2 -> GroupList(artists, onOpenGroup, letters = artistLetters, subtitle = { groupSubtitle(it) })
-            GENRES_TAB, DECADES_TAB -> {
-                val groups = if (tab == GENRES_TAB) genres else decades
-                if (groups == null) {
-                    Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    GroupList(groups, onOpenGroup, subtitle = { groupSubtitle(it) })
-                }
-            }
-            4 -> FolderBrowser(
-                view = folders,
-                allTracks = emptyList(),
-                showPlayAll = false,
-                currentId = currentId,
-                actions = actions,
-                onPlay = onPlay,
-                onPlayAll = { _, _ -> },
-                onOpenFolder = onOpenFolder,
-            )
-            else -> PlaylistsTab(
-                actions.data,
-                existingIds,
-                onOpenFavorites,
-                smartSize,
-                onOpenSmart,
-                onOpenPlaylist,
-                onCreatePlaylist,
-                onImportPlaylist,
-                ruleCounts,
-                onOpenRuleList,
-                onCreateRuleList,
-                onOpenTrash,
-            )
         }
     }
 }
@@ -559,33 +561,29 @@ internal fun ReorderableTrackList(
     // Ordre affiché après un glissement, le temps que la liste enregistrée suive.
     var pendingOrder by remember { mutableStateOf<List<Track>?>(null) }
     LaunchedEffect(tracks) { pendingOrder = null }
-    var dragged by remember { mutableStateOf<Int?>(null) } // position de départ
-    var target by remember { mutableIntStateOf(0) }
-    var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(1) }
-
+    val listState = rememberLazyListState()
     val base = pendingOrder ?: tracks
-    val shown = dragged?.let { PlaylistEdits.move(base, it, target) } ?: base
+    val currentBase by rememberUpdatedState(base)
+    val drag = rememberDragReorder(listState, base.size)
+    val shown = drag.from?.let { PlaylistEdits.move(base, it, drag.target) } ?: base
     SelectableTracks(base)
     val selection = LocalTrackSelection.current
     val selecting = selection?.active == true
     val haptics = LocalHapticFeedback.current
-    val listState = rememberLazyListState()
     val currentIndex = remember(base, currentId) { base.indexOfId(currentId) }
     WithJumpToCurrent(listState, currentIndex) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             itemsIndexed(shown, key = { _, track -> track.id }) { position, track ->
-                val isDragged = dragged?.let { from -> position == target && base.getOrNull(from) == track } == true
+                val isDragged = drag.from?.let { from -> position == drag.target && base.getOrNull(from) == track } == true
                 val currentPos by rememberUpdatedState(position)
                 Box(
                     Modifier
-                        .onSizeChanged { rowHeight = it.height.coerceAtLeast(1) }
+                        .onSizeChanged { drag.rowHeight = it.height.coerceAtLeast(1) }
                         .zIndex(if (isDragged) 1f else 0f)
                         .graphicsLayer {
                             // Lu au dessin, parfois après le relâchement : le glissement peut déjà être fini.
-                            val from = dragged
-                            if (isDragged && from != null) {
-                                translationY = offset - (target - from) * rowHeight
+                            if (isDragged && drag.from != null) {
+                                translationY = drag.translation()
                                 shadowElevation = 8f
                             }
                         }
@@ -623,32 +621,19 @@ internal fun ReorderableTrackList(
                                     .padding(start = 4.dp, end = 12.dp)
                                     .pointerInput(track.id) {
                                         detectDragGestures(
-                                            onDragStart = {
-                                                dragged = currentPos
-                                                target = currentPos
-                                                offset = 0f
-                                            },
+                                            onDragStart = { drag.start(currentPos) },
                                             onDrag = { change, amount ->
                                                 change.consume()
-                                                val from = dragged ?: return@detectDragGestures
-                                                offset += amount.y
-                                                target = (from + (offset / rowHeight).roundToInt())
-                                                    .coerceIn(0, base.lastIndex)
+                                                drag.drag(amount.y)
                                             },
                                             onDragEnd = {
-                                                val from = dragged
-                                                if (from != null && from != target) {
-                                                    val moved = PlaylistEdits.move(base, from, target)
+                                                drag.end()?.let { (from, to) ->
+                                                    val moved = PlaylistEdits.move(currentBase, from, to)
                                                     pendingOrder = moved
                                                     onReorder(moved.map { it.id })
                                                 }
-                                                dragged = null
-                                                offset = 0f
                                             },
-                                            onDragCancel = {
-                                                dragged = null
-                                                offset = 0f
-                                            },
+                                            onDragCancel = { drag.cancel() },
                                         )
                                     },
                             )
