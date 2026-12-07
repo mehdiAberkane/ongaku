@@ -69,7 +69,9 @@ class LibraryIdentityTest {
         assertEquals(mapOf(20L to 2, 1L to 1), counts.all())
         assertEquals(mapOf(20L to 2_000L, 1L to 3_000L), counts.lastPlayed())
         assertEquals(listOf(30L), ListeningHistory.get(context).plays.value.map { it.trackId })
-        assertEquals("20,30,1", resume.getString(PlaybackStateKeeper.KEY_QUEUE, null))
+        assertEquals("20,30,1", PlaybackStateKeeper.queuePrefs(context).getString(PlaybackStateKeeper.KEY_QUEUE, null))
+        // Enregistrée à l'ancienne place avant la mise à jour : elle a été déplacée, pas recopiée.
+        assertNull(resume.getString(PlaybackStateKeeper.KEY_QUEUE, null))
         assertEquals("30", resume.getString(PlaybackStateKeeper.KEY_CURRENT, null))
         assertEquals(12_000L, resume.getLong(PlaybackStateKeeper.KEY_POSITION, 0))
         assertEquals(1, LibraryIdentity.generation.value)

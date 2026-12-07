@@ -76,16 +76,14 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
 
     fun search(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?) =
         load<LibraryResult<Void>> {
-            val results = CarBrowser.search(query, source()).take(MAX_RESULTS)
-                .map { toMediaItem(CarBrowser.trackNode(SEARCH_PREFIX + query, it)) }
+            val results = resultItems(query)
             searches[query] = results
             session.notifySearchResultChanged(browser, query, results.size, params)
             LibraryResult.ofVoid()
         }
 
     fun searchResult(query: String, page: Int, pageSize: Int, params: LibraryParams?) = load<LibraryResult<ImmutableList<MediaItem>>> {
-        val results = searches[query] ?: CarBrowser.search(query, source()).take(MAX_RESULTS)
-            .map { toMediaItem(CarBrowser.trackNode(SEARCH_PREFIX + query, it)) }
+        val results = searches[query] ?: resultItems(query)
         LibraryResult.ofItemList(results.page(page, pageSize), params)
     }
 
@@ -102,18 +100,26 @@ class CarLibrary(private val context: Context, private val scope: CoroutineScope
         val (tracks, index) = when {
             mediaId.startsWith(SEARCH_PREFIX) && CarBrowser.parseTrackId(mediaId) != null -> {
                 val (parent, trackId) = CarBrowser.parseTrackId(mediaId)!!
-                val results = CarBrowser.search(parent.removePrefix(SEARCH_PREFIX), source).take(MAX_RESULTS)
+                val results = find(parent.removePrefix(SEARCH_PREFIX), source)
                 results to results.indexOfFirst { it.id == trackId }.coerceAtLeast(0)
             }
             mediaId.isEmpty() && query != null ->
-                if (query.isBlank()) return@load ResumeQueue.load(context) else CarBrowser.search(query, source).take(MAX_RESULTS) to 0
+                if (query.isBlank()) return@load ResumeQueue.load(context) else find(query, source) to 0
             else -> CarBrowser.playFrom(mediaId, source)
                 ?: CarBrowser.tracksOf(mediaId, source)?.let { it to 0 }
                 ?: throw IllegalArgumentException("élément inconnu : $mediaId")
         }
         check(tracks.isNotEmpty()) { "rien à lire" }
-        MediaSession.MediaItemsWithStartPosition(tracks.map { it.toMediaItem() }, index, C.TIME_UNSET)
+        val queue = withContext(Dispatchers.Default) { tracks.map { it.toMediaItem() } }
+        MediaSession.MediaItemsWithStartPosition(queue, index, C.TIME_UNSET)
     }
+
+    /** La recherche parcourt toute la bibliothèque : hors du fil principal. */
+    private suspend fun find(query: String, source: CarBrowser.Source) =
+        withContext(Dispatchers.Default) { CarBrowser.search(query, source).take(MAX_RESULTS) }
+
+    private suspend fun resultItems(query: String): List<MediaItem> =
+        find(query, source()).map { toMediaItem(CarBrowser.trackNode(SEARCH_PREFIX + query, it)) }
 
     /**
      * Bibliothèque telle qu'affichée dans Ongaku (filtre compris), listes et favoris. Les listes et

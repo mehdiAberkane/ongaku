@@ -14,8 +14,8 @@ import androidx.core.content.edit
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import fr.devsecopsforce.ongaku.R
-import fr.devsecopsforce.ongaku.data.AppData
-import fr.devsecopsforce.ongaku.data.AppDataStore
+import fr.devsecopsforce.ongaku.ui.AppDataRepository
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -65,7 +65,7 @@ object WidgetDisplay {
         }
     }
 
-    /** À appeler hors du fil principal : lit le fichier des listes et décode une image. */
+    /** À appeler hors du fil principal : peut attendre la lecture des listes, et décode une image. */
     fun render(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val placed = formats.map { format ->
@@ -74,14 +74,8 @@ object WidgetDisplay {
         if (placed.isEmpty()) return
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // Lecture seule : illisible pour l'instant, le widget se passe de l'image choisie.
-        val data = synchronized(AppDataStore.lock) {
-            try {
-                AppDataStore(context).load()
-            } catch (e: AppDataStore.UnreadableException) {
-                AppData()
-            }
-        }
+        // L'état déjà en mémoire : le fichier des listes n'est lu qu'à la première fois.
+        val data = runBlocking { AppDataRepository.get(context).loaded() }
         val trackId = if (prefs.contains("track")) prefs.getLong("track", 0) else null
         val image = cache.pick(WidgetImage.candidates(data, trackId, prefs.getString("artwork", null))) {
             load(context, it)

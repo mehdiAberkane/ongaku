@@ -204,6 +204,8 @@ class ListeningHistory private constructor(context: Context) {
     private fun setAside(source: File, reason: String) {
         Log.w(TAG, "historique mis de côté : $reason")
         source.renameTo(File(source.parentFile, "${source.name}.corrupt-${System.currentTimeMillis()}"))
+        val copies = source.parentFile?.list().orEmpty().filter { it.startsWith("${source.name}.corrupt-") }
+        staleCopies(copies).forEach { File(source.parentFile, it).delete() }
     }
 
     /**
@@ -249,6 +251,11 @@ class ListeningHistory private constructor(context: Context) {
         /** Version 1 : tout l'historique en un seul objet JSON, réécrit à chaque écoute. */
         internal const val LEGACY_FILE_NAME = "history.json"
         private const val VERSION = 1
+        private const val MAX_CORRUPT_COPIES = 5
+
+        /** Parmi des copies mises de côté (nom terminé par leur date), celles à effacer. */
+        internal fun staleCopies(names: List<String>): List<String> =
+            names.sortedByDescending { it.substringAfterLast('-').toLongOrNull() ?: 0 }.drop(MAX_CORRUPT_COPIES)
 
         @Volatile
         private var instance: ListeningHistory? = null

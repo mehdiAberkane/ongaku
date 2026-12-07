@@ -88,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         setListener(
             object : MediaSessionService.Listener {
                 override fun onForegroundServiceStartNotAllowedException() = autoplay.onForegroundRefused()
@@ -213,6 +214,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         unregisterReceiver(screenOffReceiver)
         settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
         stateKeeper?.release()
@@ -233,5 +235,12 @@ class PlaybackService : MediaLibraryService() {
         }
         session = null
         super.onDestroy()
+    }
+
+    companion object {
+        /** Le service existe (même processus que la tuile). */
+        @Volatile
+        var isRunning = false
+            private set
     }
 }

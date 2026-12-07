@@ -13,6 +13,13 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 class ListeningHistoryTest {
 
+    @Test
+    fun `seules les cinq copies abîmées les plus récentes sont gardées`() {
+        val copies = (1..7).map { "history.jsonl.corrupt-$it" }
+        assertEquals(listOf("history.jsonl.corrupt-2", "history.jsonl.corrupt-1"), ListeningHistory.staleCopies(copies.shuffled()))
+        assertEquals(emptyList<String>(), ListeningHistory.staleCopies(copies.take(5)))
+    }
+
     private val context = RuntimeEnvironment.getApplication()
     private val log get() = File(context.filesDir, ListeningHistory.FILE_NAME)
     private val legacy get() = File(context.filesDir, ListeningHistory.LEGACY_FILE_NAME)

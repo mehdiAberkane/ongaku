@@ -25,7 +25,9 @@ import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.toMediaItem
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** File à rejouer quand le lecteur démarre sans rien à lire. */
 object ResumeQueue {
@@ -46,17 +48,18 @@ object ResumeQueue {
 
     private fun savedTracks(context: Context, library: List<Track>): List<Track> {
         val byId = library.associateBy { it.id.toString() }
-        return PlaybackStateKeeper.prefs(context).getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
+        return PlaybackStateKeeper.queuePrefs(context).getString(PlaybackStateKeeper.KEY_QUEUE, null).orEmpty()
             .split(',')
             .mapNotNull(byId::get)
     }
 
-    private fun positioned(context: Context, tracks: List<Track>): MediaSession.MediaItemsWithStartPosition {
+    /** Toute la file en éléments du lecteur : hors du fil principal, d'où le service appelle. */
+    private suspend fun positioned(context: Context, tracks: List<Track>): MediaSession.MediaItemsWithStartPosition {
         val prefs = PlaybackStateKeeper.prefs(context)
         val currentId = prefs.getString(PlaybackStateKeeper.KEY_CURRENT, null)
         val index = tracks.indexOfFirst { it.id.toString() == currentId }
         return MediaSession.MediaItemsWithStartPosition(
-            tracks.map { it.toMediaItem() },
+            withContext(Dispatchers.Default) { tracks.map { it.toMediaItem() } },
             index.coerceAtLeast(0),
             if (index >= 0) prefs.getLong(PlaybackStateKeeper.KEY_POSITION, 0) else C.TIME_UNSET,
         )
