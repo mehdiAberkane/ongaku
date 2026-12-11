@@ -82,6 +82,23 @@ class M3uTest {
     }
 
     @Test
+    fun `un chemin relatif qui commence par un croisillon n'est pas pris pour un commentaire`() {
+        val hit = track(6, title = "Hit", folder = "Music/Listes/#1 Dads")
+        val root = track(7, title = "Racine", folder = "#2")
+        for (listFolder in listOf("Music/Listes", "", null)) {
+            val text = M3u.write(listOf(hit, root), listFolder)
+            val report = M3u.resolve(M3u.parse(text), listOf(hit, root), listFolder)
+            assertEquals(listOf(6L, 7L), report.trackIds)
+        }
+        assertEquals("./#1 Dads/Hit.mp3", M3u.location(hit.relativePath, "Music/Listes"))
+        assertEquals("./#2/Racine.mp3", M3u.location(root.relativePath, ""))
+        assertEquals("./#2/Racine.mp3", M3u.location(root.relativePath, null))
+        // Écrit par Kanade avec le séparateur de Windows.
+        val windows = "." + Char(92) + "#1 Dads" + Char(92) + "Hit.mp3"
+        assertEquals(listOf(6L), M3u.resolve(M3u.parse(windows), listOf(hit), "Music/Listes").trackIds)
+    }
+
+    @Test
     fun `liste faite sur PC, chemins Windows et file`() {
         val text = listOf(
             "D:" + Char(92) + "Musique" + Char(92) + "Rock" + Char(92) + "Aube.flac",
