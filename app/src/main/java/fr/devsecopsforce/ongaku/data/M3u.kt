@@ -80,15 +80,20 @@ object M3u {
         }
     }
 
-    /** Chemin de [path] vu depuis [listFolder] ; absolu si le morceau est sur un autre stockage. */
+    /**
+     * Chemin de [path] vu depuis [listFolder] ; absolu si le morceau est sur un autre stockage.
+     * Un chemin relatif qui commence par « # » est écrit après « ./ », sinon tout lecteur le prendrait
+     * pour un commentaire (règle commune avec Kanade).
+     */
     fun location(path: String, listFolder: String?): String {
-        if (listFolder == null) return path
+        if (listFolder == null) return if (path.startsWith("#")) "./$path" else path
         if (volumeOf(path) != volumeOf(listFolder)) return if (path.startsWith("/")) path else INTERNAL + path
         val from = segments(listFolder)
         val to = segments(path)
         var common = 0
         while (common < from.size && common < to.size - 1 && from[common] == to[common]) common++
-        return (List(from.size - common) { ".." } + to.drop(common)).joinToString("/")
+        val relative = (List(from.size - common) { ".." } + to.drop(common)).joinToString("/")
+        return if (relative.startsWith("#")) "./$relative" else relative
     }
 
     private fun volumeOf(path: String) = if (path.startsWith(STORAGE)) path.removePrefix(STORAGE).substringBefore('/') else ""
