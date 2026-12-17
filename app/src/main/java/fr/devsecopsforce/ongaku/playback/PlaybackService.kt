@@ -52,6 +52,7 @@ class PlaybackService : MediaLibraryService() {
     private var audioSessionId = C.AUDIO_SESSION_ID_UNSET
     private val autoplay by lazy { AutoplayGuard(this, scope) { session?.player } }
     private var stateKeeper: PlaybackStateKeeper? = null
+    private val debug by lazy { PlaybackDebug(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var settings: PlaybackSettings
 
@@ -136,6 +137,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { appData.state.map { it.favorites }.distinctUntilChanged().collect { refreshButtons() } }
         refreshButtons()
         stateKeeper = PlaybackStateKeeper(this, player, scope, settings)
+        debug.attach(player)
         crossfade = CrossfadeController(
             player,
             settings,
@@ -143,8 +145,10 @@ class PlaybackService : MediaLibraryService() {
             ListeningHistory.get(this),
             UnreadableFiles(this),
             createPlayer = { buildPlayer(isActive = false) },
+            log = debug::log,
             onPlayerSwapped = { next ->
                 session?.player = next
+                debug.attach(next)
                 next.addListener(buttonsListener)
                 refreshButtons()
                 stateKeeper?.switchTo(next)
@@ -239,6 +243,7 @@ class PlaybackService : MediaLibraryService() {
         settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
         stateKeeper?.release()
         stateKeeper = null
+        debug.release()
         autoplay.stop()
         endlessQueue?.release()
         endlessQueue = null

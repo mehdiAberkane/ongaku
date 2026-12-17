@@ -332,6 +332,15 @@
     <string name="autoplay_journal_show">Journal de la lecture automatique (%1$d)</string>
     <string name="autoplay_journal_empty">Rien pour l\'instant : le journal se remplit à la prochaine connexion d\'un appareil choisi.</string>
     <string name="autoplay_journal_clear">Effacer le journal</string>
+    <!-- Journal de débogage de la lecture (ONG-98) -->
+    <string name="debug_log_title">Journal de débogage</string>
+    <string name="debug_log_switch">Noter ce que fait le lecteur</string>
+    <string name="debug_log_note">À allumer quand un bug de lecture revient (un morceau qui repart du début…). Le journal reste dans le téléphone, avec les titres écoutés ; il ne part nulle part tant que tu ne l\'enregistres pas toi-même. Il garde les dernières lignes seulement.</string>
+    <string name="debug_log_count">%1$d lignes notées.</string>
+    <string name="debug_log_save">Enregistrer le journal</string>
+    <string name="debug_log_clear">Effacer le journal</string>
+    <string name="debug_log_saved">Journal enregistré.</string>
+    <string name="debug_log_save_failed">Impossible d\'enregistrer le journal.</string>
     <!-- Étapes notées dans le journal de la lecture automatique -->
     <string name="autoplay_log_started">lecture lancée pour %1$s</string>
     <string name="autoplay_log_nothing_to_play">aucun morceau à lire</string>

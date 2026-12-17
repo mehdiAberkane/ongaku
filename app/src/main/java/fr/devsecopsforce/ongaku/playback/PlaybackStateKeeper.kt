@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import fr.devsecopsforce.ongaku.data.DebugLog
 import fr.devsecopsforce.ongaku.data.PlaybackRules
 import fr.devsecopsforce.ongaku.data.PlaybackSettings
 import fr.devsecopsforce.ongaku.data.TrackPositions
@@ -184,7 +185,11 @@ class PlaybackStateKeeper(
         resumePendingFor = null
         val id = current.mediaId.toLongOrNull() ?: return
         val target = PlaybackRules.resumeAt(positions.get(id), player.currentPosition, player.duration, settings.resumeThresholdMinutes)
-        if (target != null) player.seekTo(target)
+        if (target != null) {
+            val where = "saut à $target ms dans ${PlaybackDebug.describe(current)} (position ${player.currentPosition} ms)"
+            DebugLog.add(context, "reprise d'un long morceau : $where")
+            player.seekTo(target)
+        }
     }
 
     /** Dernier affichage envoyé au widget : un saut dans le morceau ne le redessine pas. */

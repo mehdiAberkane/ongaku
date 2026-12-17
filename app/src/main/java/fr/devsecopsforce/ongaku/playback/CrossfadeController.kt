@@ -53,6 +53,8 @@ class CrossfadeController(
     private val createPlayer: () -> ExoPlayer,
     /** Le lecteur de relève devient le lecteur actif : la session doit le suivre. */
     private val onPlayerSwapped: (ExoPlayer) -> Unit,
+    /** Étapes du fondu, pour le journal de débogage. */
+    private val log: (String) -> Unit = {},
 ) : Player.Listener {
 
     /** Lecteur actif, celui de la session. */
@@ -367,6 +369,7 @@ class CrossfadeController(
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         incomingIndex = nextIndex
+        log("fondu : relève préparée sur ${PlaybackDebug.describe(player.getMediaItemAt(nextIndex))}")
         incomingTags = ReplayGainTags.NONE
         incoming = createPlayer().apply {
             volume = 0f
@@ -403,6 +406,7 @@ class CrossfadeController(
 
     private fun startFade(remainingMs: Long, durationMs: Long) {
         val next = incoming ?: return
+        log("fondu : début, reste $remainingMs ms sur $durationMs ms")
         fading = true
         fadeStartMs = SystemClock.elapsedRealtime()
         fadeDurationMs = remainingMs.coerceAtLeast(1L)
@@ -438,6 +442,7 @@ class CrossfadeController(
     /** La relève devient le lecteur actif ; l'ancien, arrivé au bout de son morceau, est libéré. */
     private fun finishFade() {
         val next = incoming ?: return cancelIncoming()
+        log("fondu : terminé, la relève joue à ${next.currentPosition} ms (${PlaybackDebug.describe(next.currentMediaItem)})")
         val old = player
         fading = false
         handler.removeCallbacks(fadeStep)
@@ -466,6 +471,7 @@ class CrossfadeController(
 
     /** Abandonne la relève : le lecteur actif reprend son volume et enchaînera lui-même. */
     private fun cancelIncoming() {
+        if (incoming != null) log("fondu : relève abandonnée${if (fading) " en plein fondu" else ""}")
         incoming?.let {
             it.removeListener(incomingListener)
             it.release()
