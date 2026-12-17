@@ -101,6 +101,7 @@ import fr.devsecopsforce.ongaku.data.Playlist
 import fr.devsecopsforce.ongaku.data.PlaylistEdits
 import fr.devsecopsforce.ongaku.data.RuleList
 import fr.devsecopsforce.ongaku.data.SelectionRules
+import fr.devsecopsforce.ongaku.data.SmartList
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
 import fr.devsecopsforce.ongaku.data.TrackSort
@@ -478,6 +479,9 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
             SmartLists.build(it, library.tracks, counts, lastPlayed, data.favorites, System.currentTimeMillis(), smartSize)
         }.orEmpty()
     }
+    val neverPlayedCount = remember(smartKind, library.tracks, counts) {
+        if (smartKind == SmartList.NEVER_PLAYED) SmartLists.neverPlayedCount(library.tracks, counts) else 0
+    }
     val renamingPlaylist = renamingId?.let { id -> data.playlists.firstOrNull { it.id == id } }
     val currentRule = (currentDetail as? Detail.RuleListDetail)?.let { open -> data.ruleLists.firstOrNull { it.id == open.id } }
     val ruleTracks = remember(currentRule, library.tracks, data.ratings) {
@@ -803,6 +807,7 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         actions = actions,
                                         onPlay = playerViewModel::play,
                                         onPlayAll = playerViewModel::playAll,
+                                        neverPlayedCount = neverPlayedCount,
                                     )
                                     currentDetail is Detail.RuleListDetail -> Column(Modifier.fillMaxSize()) {
                                         if (ruleTracks.isNotEmpty()) {

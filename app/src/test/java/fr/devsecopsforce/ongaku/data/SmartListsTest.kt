@@ -44,6 +44,15 @@ class SmartListsTest {
     }
 
     @Test
+    fun `le total des jamais écoutés ne dépend pas de la taille de la liste`() {
+        assertEquals(1, SmartLists.neverPlayedCount(tracks, counts))
+        assertEquals(4, SmartLists.neverPlayedCount(tracks, emptyMap()))
+        // Un compteur à zéro vaut une absence de compteur.
+        assertEquals(2, SmartLists.neverPlayedCount(tracks, mapOf(1L to 5, 2L to 0, 3L to 1)))
+        assertEquals(1, ids(SmartList.NEVER_PLAYED, size = 1).size)
+    }
+
+    @Test
     fun `les moins écoutés, à égalité le plus longtemps oublié d'abord`() {
         assertEquals(listOf(2L, 3L, 1L), ids(SmartList.LEAST_PLAYED))
     }
