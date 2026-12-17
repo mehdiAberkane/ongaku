@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import fr.devsecopsforce.ongaku.data.DebugLog
 import fr.devsecopsforce.ongaku.data.LibraryCache
 import fr.devsecopsforce.ongaku.data.LibraryFilterStore
 import fr.devsecopsforce.ongaku.data.Track
@@ -218,6 +219,7 @@ class ResumptionCallback(
 
     /** Signale à la surveillance de la lecture automatique qui met en pause ou relance. */
     override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+        PlaybackDebug.commandName(playerCommand)?.let { DebugLog.add(context, "commande « $it » de ${controller.packageName}") }
         if (playerCommand == Player.COMMAND_PLAY_PAUSE || playerCommand == Player.COMMAND_STOP) {
             autoplay.onPlayPauseRequest(controller.packageName)
         }
@@ -229,6 +231,7 @@ class ResumptionCallback(
         controller: MediaSession.ControllerInfo,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         val result = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+        DebugLog.add(context, "reprise de la file demandée par ${controller.packageName}")
         scope.launch {
             try {
                 result.set(ResumeQueue.load(context))

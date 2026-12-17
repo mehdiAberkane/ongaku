@@ -79,6 +79,12 @@ GitHub et n'envoie rien d'autre.
   artiste ou album selon Android, des albums sans pochette et des fichiers que le lecteur n'a pas
   pu lire. Une correction de tags dans Ongaku retire le morceau de la liste ; chaque ligne a le
   menu habituel (corriger les tags, mettre à la corbeille). Rien n'y est modifié.
+- **Journal de débogage** (réglages, éteint par défaut) : quand un bug de lecture revient (un morceau
+  qui repart du début…), on l'allume ; chaque changement de morceau, saut de position, pause ou
+  erreur du lecteur y est noté avec sa cause, ainsi que les étapes du fondu et les commandes reçues
+  (avec l'application qui les envoie). Le fichier reste dans le stockage privé, avec les titres
+  écoutés, garde les 3 000 dernières lignes et ne part nulle part : on l'enregistre soi-même par le
+  sélecteur de fichiers d'Android pour le faire analyser.
 - **Genres et années** : onglets par genre (tag genre, Android 11 et plus) et par décennie ; albums
   en liste ou en grille de pochettes.
 - **Dossiers** : un onglet qui suit l'arborescence du téléphone ; lecture d'un dossier avec ses
