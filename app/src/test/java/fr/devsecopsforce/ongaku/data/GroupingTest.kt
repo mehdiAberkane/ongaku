@@ -112,8 +112,63 @@ class GroupingTest {
             track(5, artist = "Ke\$ha [feat Lil Wayne]"),
         )
 
-        assertEquals(listOf("Ke\$ha"), tracks.artists(mergeFeaturing = true).map { it.title })
+        val merged = tracks.artists(mergeFeaturing = true)
+        assertEquals(5, merged.size)
+        assertEquals(5, merged.single { it.title == "Ke\$ha" }.tracks.size)
+        assertEquals(listOf(3L), merged.single { it.title == "Pitbull" }.tracks.map { it.id })
         assertEquals(5, tracks.artists(mergeFeaturing = false).size)
+    }
+
+    @Test
+    fun `les artistes d'un tag sont coupes aux points-virgules seulement`() {
+        assertEquals(listOf("Sum 41", "Nelly", "Ja Rule"), artistNames("Sum 41; Nelly; Ja Rule"))
+        assertEquals(listOf("Persona 4 Animation"), artistNames("Persona 4 Animation;"))
+        assertEquals(listOf("A", "B"), artistNames(" A ;; B\u0000"))
+        assertEquals(listOf("Earth, Wind & Fire"), artistNames("Earth, Wind & Fire"))
+        assertEquals(listOf("Simon & Garfunkel"), artistNames("Simon & Garfunkel"))
+        assertEquals(listOf("AC/DC"), artistNames("AC/DC"))
+        assertEquals(listOf(""), artistNames(""))
+    }
+
+    @Test
+    fun `chaque nom d'un tag n'est gardé qu'une fois sans casse ni accents`() {
+        assertEquals(listOf("\u00c9lectro"), artistNames("\u00c9lectro; electro; ELECTRO"))
+    }
+
+    @Test
+    fun `feat est coupe dans chaque nom`() {
+        assertEquals(listOf("A", "B", "C"), artistNames("A feat. B; C", mergeFeaturing = true))
+        assertEquals(listOf("A", "B", "C"), artistNames("A; B (ft. C)", mergeFeaturing = true))
+        assertEquals(listOf("A feat. B", "C"), artistNames("A feat. B; C", mergeFeaturing = false))
+    }
+
+    @Test
+    fun `un morceau a plusieurs artistes est sous chacun une seule fois`() {
+        val tracks = listOf(
+            track(1, artist = "Sum 41; Nelly; Ja Rule; nelly"),
+            track(2, artist = "Nelly", albumId = 2, album = "Autre"),
+        )
+        val pages = tracks.artists().associateBy { it.title }
+        assertEquals(setOf("Sum 41", "Nelly", "Ja Rule"), pages.keys)
+        assertEquals(listOf(1L), pages.getValue("Sum 41").tracks.map { it.id })
+        assertEquals(2, pages.getValue("Nelly").tracks.size)
+        assertEquals("artist:sum 41", tracks[0].artistKey())
+    }
+
+    @Test
+    fun `un album de plusieurs artistes reste un seul album, reconnu par le premier`() {
+        val tracks = listOf(
+            track(1, album = "Duo", albumId = 1, albumArtist = "Camille; Zo\u00e9", artist = "Camille; Zo\u00e9"),
+            track(2, album = "Duo", albumId = 2, albumArtist = "Camille"),
+            track(3, album = "Duo", albumId = 3, albumArtist = "Zo\u00e9; Camille"),
+        )
+        val albums = tracks.albums()
+        assertEquals(2, albums.size)
+        assertEquals(listOf(1L, 2L), albums.single { it.tracks.size == 2 }.tracks.map { it.id }.sorted())
+        assertEquals("Camille; Zo\u00e9", albums.single { it.tracks.size == 2 }.subtitle)
+        val pages = tracks.take(1).artists().associateBy { it.title }
+        assertEquals(1, pages.getValue("Camille").tracks.size)
+        assertEquals(1, pages.getValue("Zo\u00e9").tracks.size)
     }
 
     @Test

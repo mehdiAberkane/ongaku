@@ -272,7 +272,7 @@
     <string name="settings_lock_screen_player">Écran de lecture Ongaku sur le verrouillage</string>
     <string name="settings_overlay_missing">Il manque l\'autorisation Android « Superposition ». Elle ne donne aucun accès à tes fichiers.</string>
     <string name="settings_artists">Artistes</string>
-    <string name="settings_merge_featuring">Ranger « A feat. B » sous l\'artiste A</string>
+    <string name="settings_merge_featuring">Ranger « A feat. B » sous A et sous B</string>
     <string name="settings_merge_featuring_note">Les tags de tes fichiers ne sont pas modifiés.</string>
     <string name="settings_backup">Sauvegarde complète</string>
     <string name="settings_backup_note">Listes, favoris, listes par règle, historique et compteurs d\'écoute, réglages, apparence, filtres, égaliseur et images de fond. L\'import ajoute sans rien effacer ; les réglages ne sont repris que si vous le demandez.</string>

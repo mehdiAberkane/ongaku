@@ -24,16 +24,37 @@ data class TrackGroup(
 /** « A feat. B », « A (ft. B) », « A featuring B » : tout ce qui suit l'artiste principal. */
 private val FEATURING = Regex("""\s+[(\[]?(?:feat|ft|featuring)\b\.?\s.*$""", RegexOption.IGNORE_CASE)
 
-/** L'artiste principal d'un tag artiste, si l'on rattache les « feat. » à lui. */
-fun primaryArtist(artist: String, mergeFeaturing: Boolean): String {
-    if (!mergeFeaturing) return artist.trim()
-    return artist.replace(FEATURING, "").trim().ifEmpty { artist.trim() }
+private val FEATURING_HEAD = Regex("""^\s+[(\[]?(?:feat|ft|featuring)\b\.?\s+""", RegexOption.IGNORE_CASE)
+
+/** « A feat. B » : l'artiste principal, puis l'invité ; le nom entier s'il n'a pas d'artiste principal. */
+private fun splitFeaturing(name: String): List<String> {
+    val match = FEATURING.find(name) ?: return listOf(name)
+    val main = name.substring(0, match.range.first).trim()
+    if (main.isEmpty()) return listOf(name)
+    val guest = match.value.replace(FEATURING_HEAD, "").trimEnd().trimEnd(')', ']').trim()
+    return listOfNotNull(main, guest.ifEmpty { null })
 }
 
-/** L'artiste sous lequel ranger un morceau : celui de l'album s'il manque le sien. */
-private fun Track.groupArtist(mergeFeaturing: Boolean): String {
+/**
+ * Artistes d'un tag, dans son ordre (ONG-96, mêmes règles que Kanade) : coupé aux « ; » (ou au
+ * caractère nul), espaces autour retirées, noms vides laissés, chaque nom une fois sans tenir compte de
+ * la casse ni des accents. Jamais à « , », « & » ni « / ». Avec [mergeFeaturing], « A feat. B » donne A,
+ * puis l'invité B. Un tag sans nom reste lui-même (vide).
+ */
+fun artistNames(raw: String, mergeFeaturing: Boolean = false): List<String> {
+    val names = raw.split(';', '\u0000').map { it.trim() }.filter { it.isNotEmpty() }
+    if (names.isEmpty()) return listOf(raw.trim())
+    val all = if (mergeFeaturing) names.flatMap(::splitFeaturing) else names
+    return all.distinctBy { it.searchKey() }
+}
+
+/** Le premier artiste d'un tag, avec ou sans l'invité rattaché à lui. */
+fun primaryArtist(artist: String, mergeFeaturing: Boolean): String = artistNames(artist, mergeFeaturing).first()
+
+/** Les artistes sous lesquels ranger un morceau : ceux de l'album s'il manque le sien. */
+private fun Track.groupNames(mergeFeaturing: Boolean): List<String> {
     val own = if (artistMissing && albumArtist.isNotEmpty()) albumArtist else artist
-    return primaryArtist(own, mergeFeaturing)
+    return artistNames(own, mergeFeaturing)
 }
 
 private fun <K> List<Track>.mostCommon(selector: (Track) -> K): K = groupingBy(selector).eachCount().maxBy { it.value }.key
@@ -53,13 +74,13 @@ private val byTrackNumber = compareBy<Track>({ it.trackNumber }, { it.title.lowe
  */
 fun List<Track>.albums(): List<TrackGroup> = groupBy { it.albumId }
     .values
-    .groupBy { tracks -> tracks.first().album.trim().lowercase() to tracks.albumArtistOrMain().lowercase() }
+    .groupBy { tracks -> tracks.first().album.trim().lowercase() to artistNames(tracks.albumArtistOrMain()).first().lowercase() }
     .map { (key, parts) ->
         val sorted = parts.flatten().sortedWith(byTrackNumber)
         TrackGroup(
             key = "album:${key.first}|${key.second}",
             title = sorted.first().album,
-            subtitle = sorted.albumArtistOrMain(),
+            subtitle = artistNames(sorted.albumArtistOrMain()).joinToString("; "),
             artworkUri = sorted.coverOfFirstAlbum(),
             tracks = sorted,
             year = sorted.maxOf { it.year }.takeIf { it > 0 },
@@ -86,22 +107,27 @@ val TrackGroup.isAlbum: Boolean get() = key.startsWith("album:")
  * Artistes, sans tenir compte de la casse. Avec [mergeFeaturing], « A feat. B » est rangé sous A.
  * Les morceaux d'un artiste sont classés par album, du plus récent au plus ancien.
  */
-fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> = groupBy { it.groupArtist(mergeFeaturing).lowercase() }
-    .map { (key, tracks) ->
-        val sorted = tracks.byAlbum()
+fun List<Track>.artists(mergeFeaturing: Boolean = false): List<TrackGroup> {
+    // Un morceau à plusieurs artistes est sous chacun d'eux, une seule fois.
+    val byArtist = LinkedHashMap<String, MutableList<Pair<String, Track>>>()
+    for (track in this) {
+        track.groupNames(mergeFeaturing).forEach { byArtist.getOrPut(it.lowercase()) { mutableListOf() } += it to track }
+    }
+    return byArtist.map { (key, entries) ->
+        val sorted = entries.map { it.second }.byAlbum()
         TrackGroup(
             key = "artist:$key",
-            title = tracks.mostCommon { it.groupArtist(mergeFeaturing) },
+            title = entries.groupingBy { it.first }.eachCount().maxBy { it.value }.key,
             subtitle = "",
             artworkUri = sorted.coverOfFirstAlbum(),
             tracks = sorted,
             isArtist = true,
         )
-    }
-    .sortedByKey { it.title.searchKey() }
+    }.sortedByKey { it.title.searchKey() }
+}
 
 /** Clé ([TrackGroup.key]) de la page d'artiste où [artists] range ce morceau. */
-fun Track.artistKey(mergeFeaturing: Boolean = false): String = "artist:" + groupArtist(mergeFeaturing).lowercase()
+fun Track.artistKey(mergeFeaturing: Boolean = false): String = "artist:" + groupNames(mergeFeaturing).first().lowercase()
 
 /**
  * Genres d'un tag : plusieurs peuvent être séparés par « ; » (ou par un caractère nul, selon

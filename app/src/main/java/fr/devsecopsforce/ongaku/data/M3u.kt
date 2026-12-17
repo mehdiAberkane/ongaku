@@ -211,7 +211,10 @@ object M3u {
         best.singleOrNull()?.let { return it }
         // Même fin de chemin pour plusieurs morceaux : l'artiste et le titre de #EXTINF départagent.
         val label = info?.lowercase() ?: return null
-        return best.singleOrNull { label == "${it.artist} - ${it.title}".lowercase() || label == it.title.lowercase() }
+        return best.singleOrNull {
+            label == "${it.artist} - ${it.title}".lowercase() ||
+                label == "${primaryArtist(it.artist, false)} - ${it.title}".lowercase() || label == it.title.lowercase()
+        }
     }
 
     private fun trailingMatch(path: String, parts: List<String>): Int {

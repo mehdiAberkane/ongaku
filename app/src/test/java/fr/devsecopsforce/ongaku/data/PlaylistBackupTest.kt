@@ -71,6 +71,15 @@ class PlaylistBackupTest {
     }
 
     @Test
+    fun `un tag à plusieurs artistes se retrouve par son premier nom`() {
+        val newPhone = listOf(track(42, title = "Solo", artist = "Beta; Gamma", album = "Second"))
+
+        val imported = PlaylistBackup.parse(PlaylistBackup.serialize(AppData(favorites = setOf(3)), library), newPhone)
+
+        assertEquals(setOf(42L), imported.favorites)
+    }
+
+    @Test
     fun `un album renommé n'empêche pas de retrouver le titre et l'artiste`() {
         val newPhone = listOf(track(42, title = "Solo", artist = "Beta", album = "Second (Remaster)"))
 
