@@ -8,7 +8,7 @@ GitHub et n'envoie rien d'autre.
 
 ## Fonctionnalités
 
-- **Bibliothèque** : morceaux, albums, artistes, ajouts récents, favoris et playlists.
+- **Bibliothèque** : morceaux, albums, artistes, ajouts récents, favoris et playlists. Un tag à plusieurs artistes (« A; B ») les range tous, comme Kanade : le morceau est sous chacun d'eux.
 - **Recherche et tri** : recherche dans les titres, albums et artistes, puis dans les genres,
   années, compositeurs, dossiers et noms de fichiers, sans tenir compte des accents ni des
   majuscules ; les paroles se cherchent à la demande ; les dernières recherches sont proposées ; tri des titres (titre, artiste, album, date d'ajout, durée, écoutes)

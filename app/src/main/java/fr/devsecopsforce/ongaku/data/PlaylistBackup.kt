@@ -209,6 +209,8 @@ object PlaylistBackup {
 
         val exact = tracks.associateBy { Triple(it.title.norm(), it.artist.norm(), it.album.norm()) }
         val loose = tracks.associateBy { it.title.norm() to it.artist.norm() }
+        // Kanade note le premier nom d'un tag à plusieurs artistes : à défaut, on cherche par ce premier nom.
+        val byFirstArtist = tracks.associateBy { it.title.norm() to primaryArtist(it.artist, false).norm() }
         var missing = 0
         val missingRefs = LinkedHashMap<Triple<String, String, String>, MissingTrack>()
         fun noteMissing(ref: JSONObject) {
@@ -227,6 +229,7 @@ object PlaylistBackup {
             val artist = ref.getString("artist").norm()
             val track = exact[Triple(title, artist, ref.getString("album").norm())]
                 ?: loose[title to artist]
+                ?: byFirstArtist[title to primaryArtist(ref.getString("artist"), false).norm()]
             if (track == null) {
                 missing++
                 noteMissing(ref)
