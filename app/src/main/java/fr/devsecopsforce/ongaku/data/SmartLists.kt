@@ -22,6 +22,9 @@ object SmartLists {
 
     fun size(stored: Int): Int = if (stored in SIZES) stored else DEFAULT_SIZE
 
+    /** Morceaux sans aucune écoute : la liste « Jamais écoutés » n'en montre que [size], son total est ici. */
+    fun neverPlayedCount(tracks: List<Track>, counts: Map<Long, Int>): Int = tracks.count { (counts[it.id] ?: 0) == 0 }
+
     /**
      * Morceaux d'une liste, au plus [size]. [counts] : nombre d'écoutes ; [lastPlayed] : heure de la
      * dernière écoute, absente pour un morceau écouté avant que cet historique n'existe.

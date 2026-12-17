@@ -3,6 +3,7 @@ package fr.devsecopsforce.ongaku.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.History
@@ -10,11 +11,14 @@ import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fr.devsecopsforce.ongaku.R
 import fr.devsecopsforce.ongaku.data.SmartList
 import fr.devsecopsforce.ongaku.data.Track
@@ -67,8 +71,18 @@ internal fun SmartListScreen(
     actions: TrackActions,
     onPlay: (List<Track>, Int) -> Unit,
     onPlayAll: (List<Track>, Boolean) -> Unit,
+    /** Morceaux sans aucune écoute, dans toute la bibliothèque : la liste n'en montre que ceux de [tracks]. */
+    neverPlayedCount: Int = 0,
 ) {
     Column(Modifier.fillMaxSize()) {
+        if (kind == SmartList.NEVER_PLAYED && neverPlayedCount > tracks.size) {
+            Text(
+                stringResource(R.string.smart_never_played_cut, tracks.size, neverPlayedCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
         if (tracks.isNotEmpty()) PlayAllButtons { shuffled -> onPlayAll(tracks, shuffled) }
         val showPlays = kind == SmartList.MOST_PLAYED || kind == SmartList.LEAST_PLAYED
         TrackList(

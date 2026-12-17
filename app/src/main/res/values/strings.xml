@@ -453,7 +453,8 @@
     <string name="smart_title_least_played">Les moins écoutés</string>
     <string name="smart_title_rediscover">Redécouvertes</string>
     <string name="smart_subtitle_recently_played">Tes %1$d dernières écoutes</string>
-    <string name="smart_subtitle_never_played">Morceaux encore jamais écoutés</string>
+    <string name="smart_subtitle_never_played">Morceaux encore jamais écoutés, les derniers ajoutés d\'abord</string>
+    <string name="smart_never_played_cut">Les %1$d derniers ajoutés, sur %2$d morceaux jamais écoutés. La taille des listes se règle dans les réglages.</string>
     <string name="smart_subtitle_least_played">Écoutés, mais rarement</string>
     <string name="smart_subtitle_rediscover">Favoris pas écoutés depuis un mois</string>
     <string name="smart_empty_recently_played">Les morceaux écoutés au moins 30 secondes apparaîtront ici, à partir de maintenant.</string>
