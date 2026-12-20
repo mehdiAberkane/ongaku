@@ -382,11 +382,55 @@ class AppDataRepository private constructor(private val app: Application) {
                 previousCover = data.tagEdits[trackId]?.cover
                 data.copy(tagEdits = if (final.isEmpty) data.tagEdits - trackId else data.tagEdits + (trackId to final))
             }
-            if (previousCover != null && previousCover != cover) backgroundFile(previousCover)?.delete()
+            previousCover?.let(::deleteIfUnused)
             LibraryCache.editsChanged()
             val shown = runCatching { LibraryCache.tracks(app).firstOrNull { it.id == trackId } }.getOrNull()
             WidgetDisplay.render(app)
             withContext(Dispatchers.Main) { then(shown) }
+        }
+    }
+
+    /** Une pochette d'album sert à plusieurs morceaux : son fichier part quand plus rien ne la désigne. */
+    private fun deleteIfUnused(name: String) {
+        if (name !in _state.value.backgroundNames()) backgroundFile(name)?.delete()
+    }
+
+    /**
+     * Garde la pochette trouvée en ligne ([image], JPEG ou PNG) comme correction des morceaux
+     * [trackIds] : dans le stockage d'Ongaku, jamais dans les fichiers audio.
+     */
+    fun saveAlbumCover(trackIds: List<Long>, image: ByteArray) {
+        scope.launch {
+            loading.join()
+            val name = "${UUID.randomUUID()}.img"
+            val temporary = File(app.cacheDir, name)
+            try {
+                temporary.writeBytes(image)
+                val bytes = BackgroundImage.prepare(app, temporary)
+                if (bytes == null) {
+                    toast(R.string.background_not_image)
+                    return@launch
+                }
+                backgroundsDir.mkdirs()
+                SafeFile.write(File(backgroundsDir, name), bytes)
+            } catch (e: IOException) {
+                toast(R.string.background_copy_failed)
+                return@launch
+            } catch (e: OutOfMemoryError) {
+                toast(R.string.background_too_large)
+                return@launch
+            } finally {
+                temporary.delete()
+            }
+            var previous = emptyList<String>()
+            applyChange { data ->
+                previous = trackIds.mapNotNull { data.tagEdits[it]?.cover }.distinct()
+                val edits = trackIds.associateWith { (data.tagEdits[it] ?: TagEdit()).copy(cover = name) }
+                data.copy(tagEdits = data.tagEdits + edits)
+            }
+            previous.forEach(::deleteIfUnused)
+            LibraryCache.editsChanged()
+            WidgetDisplay.render(app)
         }
     }
 

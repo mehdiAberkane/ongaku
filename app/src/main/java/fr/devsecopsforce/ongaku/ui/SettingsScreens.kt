@@ -93,6 +93,7 @@ fun SettingsScreen(
     var resumeMinutes by remember { mutableStateOf(settings.resumeThresholdMinutes) }
     var skipSeconds by remember { mutableStateOf(settings.skipSeconds) }
     var lockScreenPlayer by remember { mutableStateOf(settings.lockScreenPlayer) }
+    var onlineCovers by remember { mutableStateOf(settings.onlineCovers) }
     val context = LocalContext.current
     var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     // L'autorisation se donne dans les paramètres d'Android : on la relit au retour dans Ongaku.
@@ -379,6 +380,24 @@ fun SettingsScreen(
             Switch(checked = mergeFeaturing, onCheckedChange = onMergeFeaturingChange)
         }
         Hint(stringResource(R.string.settings_merge_featuring_note))
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        SectionTitle(stringResource(R.string.settings_covers))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_online_covers), Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = onlineCovers,
+                onCheckedChange = {
+                    onlineCovers = it
+                    settings.onlineCovers = it
+                },
+            )
+        }
+        Hint(stringResource(R.string.settings_online_covers_note))
 
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()

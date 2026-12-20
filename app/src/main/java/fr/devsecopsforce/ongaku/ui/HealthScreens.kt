@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +53,8 @@ internal fun HealthScreen(
     actions: TrackActions,
     onPlay: (List<Track>, Int) -> Unit,
     onOpenAlbum: (TrackGroup) -> Unit,
+    /** Chercher en ligne les pochettes de ces albums ; null si la recherche est désactivée. */
+    onFindCovers: ((List<TrackGroup>) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var section by rememberSaveable { mutableStateOf(HealthSection.DUPLICATES.ordinal) }
@@ -103,7 +106,15 @@ internal fun HealthScreen(
                 else -> if (albumsWithoutCover.isEmpty()) {
                     CenteredMessage(stringResource(R.string.health_covers_empty))
                 } else {
-                    GroupList(albumsWithoutCover, onOpen = onOpenAlbum)
+                    Column {
+                        val searchable = albumsWithoutCover.filterNot { it.tracks.first().albumMissing }
+                        if (onFindCovers != null && searchable.isNotEmpty()) {
+                            OutlinedButton(onClick = { onFindCovers(searchable) }, Modifier.padding(horizontal = 16.dp)) {
+                                Text(stringResource(R.string.covers_find_all))
+                            }
+                        }
+                        GroupList(albumsWithoutCover, onOpen = onOpenAlbum)
+                    }
                 }
             }
             HealthSection.UNREADABLE -> TrackList(

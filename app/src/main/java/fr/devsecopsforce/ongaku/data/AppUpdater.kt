@@ -25,13 +25,10 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URI
 import java.security.MessageDigest
 
 /**
- * Mises à jour depuis les releases GitHub : seul endroit d'Ongaku qui se sert d'Internet.
+ * Mises à jour depuis les releases GitHub : le réseau passe par [NetworkGate].
  *
  * - Les adresses contactées sont fixes ([UpdateRules.GITHUB_HOSTS]), en HTTPS ; chaque redirection est vérifiée.
  * - L'APK téléchargé n'est installé que si son empreinte SHA-256 est celle publiée dans la release,
@@ -66,11 +63,6 @@ class AppUpdater private constructor(private val context: Context) {
     var autoCheck: Boolean
         get() = prefs.getBoolean(KEY_AUTO_CHECK, true)
         set(value) = prefs.edit { putBoolean(KEY_AUTO_CHECK, value) }
-
-    /** Adresses autorisées : celles de GitHub, plus le faux serveur d'essai de la version de débogage. */
-    private val hosts: Set<String> = UpdateRules.GITHUB_HOSTS +
-        listOfNotNull(runCatching { URI(BuildConfig.UPDATE_API).host }.getOrNull())
-    private val allowHttp = BuildConfig.DEBUG
 
     /** Au lancement : vérification si elle est activée et que la dernière date d'au moins un jour. */
     fun checkIfDue() {
@@ -173,8 +165,9 @@ class AppUpdater private constructor(private val context: Context) {
     @Throws(IOException::class)
     private fun download(release: AppRelease, target: File) {
         target.delete()
-        open(release.apkUrl, "application/octet-stream").use { (connection, input) ->
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
+        open(release.apkUrl, "application/octet-stream").use { response ->
+            val input = response.input
+            val total = response.contentLength.takeIf { it > 0 } ?: release.apkSize
             if (total > UpdateRules.MAX_APK_BYTES) throw IOException("APK trop gros : $total")
             target.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
@@ -192,53 +185,10 @@ class AppUpdater private constructor(private val context: Context) {
     }
 
     @Throws(IOException::class)
-    private fun get(url: String, maxBytes: Long, accept: String = "*/*"): ByteArray = open(url, accept).use { (_, input) ->
-        val bytes = input.readNBytesCompat(maxBytes + 1)
-        if (bytes.size > maxBytes) throw IOException("réponse trop longue")
-        bytes
-    }
+    private fun get(url: String, maxBytes: Long, accept: String = "*/*"): ByteArray = open(url, accept).use { it.readAll(maxBytes) }
 
-    /** Connexion vers [url], redirections suivies à la main pour vérifier chaque adresse. */
     @Throws(IOException::class)
-    private fun open(url: String, accept: String): Opened {
-        var current = url
-        repeat(MAX_REDIRECTS) {
-            if (!UpdateRules.isAllowedUrl(current, hosts, allowHttp)) throw IOException("adresse refusée : $current")
-            // Le même analyseur que la vérification ci-dessus.
-            val connection = URI(current).toURL().openConnection() as HttpURLConnection
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.setRequestProperty("Accept", accept)
-            connection.setRequestProperty("User-Agent", "Ongaku/$installedVersion")
-            val code = connection.responseCode
-            if (code in 300..399) {
-                val location = connection.getHeaderField("Location") ?: throw IOException("redirection sans adresse")
-                connection.disconnect()
-                current = try {
-                    URI(current).resolve(location).toString()
-                } catch (e: IllegalArgumentException) {
-                    throw IOException("redirection illisible", e)
-                }
-                return@repeat
-            }
-            if (code != HttpURLConnection.HTTP_OK) {
-                connection.disconnect()
-                throw IOException("réponse $code")
-            }
-            return Opened(connection, connection.inputStream)
-        }
-        throw IOException("trop de redirections")
-    }
-
-    private class Opened(val connection: HttpURLConnection, val input: InputStream) : AutoCloseable {
-        operator fun component1() = connection
-        operator fun component2() = input
-        override fun close() {
-            runCatching { input.close() }
-            connection.disconnect()
-        }
-    }
+    private fun open(url: String, accept: String) = NetworkGate.open(url, NetworkPurpose.UPDATE, "Ongaku/$installedVersion", accept)
 
     /** Null si l'APK peut être installé, sinon le message à afficher. */
     @StringRes
@@ -312,26 +262,12 @@ class AppUpdater private constructor(private val context: Context) {
 
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 
-    private fun InputStream.readNBytesCompat(limit: Long): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(16 * 1024)
-        var total = 0L
-        while (total < limit) {
-            val read = read(buffer, 0, minOf(buffer.size.toLong(), limit - total).toInt())
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            total += read
-        }
-        return out.toByteArray()
-    }
-
     companion object {
         private const val TAG = "OngakuUpdate"
         private const val PREFS = "updates"
         private const val KEY_AUTO_CHECK = "auto_check"
         private const val KEY_LAST_CHECK = "last_check_ms"
         private const val KEY_SESSION = "install_session"
-        private const val MAX_REDIRECTS = 5
 
         // Contexte de l'application, qui vit autant que le processus : pas de fuite.
         @SuppressLint("StaticFieldLeak")

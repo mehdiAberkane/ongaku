@@ -104,6 +104,7 @@ import fr.devsecopsforce.ongaku.data.SelectionRules
 import fr.devsecopsforce.ongaku.data.SmartList
 import fr.devsecopsforce.ongaku.data.SmartLists
 import fr.devsecopsforce.ongaku.data.Track
+import fr.devsecopsforce.ongaku.data.TrackGroup
 import fr.devsecopsforce.ongaku.data.TrackSort
 import fr.devsecopsforce.ongaku.data.artistKey
 import fr.devsecopsforce.ongaku.data.isAlbum
@@ -463,6 +464,14 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
     }
 
     val currentDetail = detail
+    if (libraryViewModel.coverQueue.isNotEmpty()) {
+        CoverSearchDialog(
+            queue = libraryViewModel.coverQueue,
+            onKeep = { album, image -> appData.saveAlbumCover(album.tracks.map { it.id }, image) },
+            onNext = { libraryViewModel.coverQueue = libraryViewModel.coverQueue.drop(1) },
+            onStop = { libraryViewModel.coverQueue = emptyList() },
+        )
+    }
     val currentPlaylist = (currentDetail as? Detail.PlaylistDetail)
         ?.let { open -> data.playlists.firstOrNull { it.id == open.id } }
     // Dossiers : la racine pour l'onglet, le dossier ouvert et tous ses morceaux pour la lecture.
@@ -673,6 +682,8 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                                 onRemoveBackground = album?.takeIf { it.key in data.albumBackgrounds }?.let {
                                                     { appData.removeBackground(BackgroundTarget.Album(it.key)) }
                                                 },
+                                                onFindCover = album?.takeIf { settings.onlineCovers && !it.tracks.first().albumMissing }
+                                                    ?.let { { libraryViewModel.coverQueue = listOf(it) } },
                                             )
                                         }
                                         if (currentPlaylist != null) {
@@ -886,6 +897,8 @@ fun OngakuApp(libraryViewModel: LibraryViewModel, playerViewModel: PlayerViewMod
                                         actions = actions,
                                         onPlay = playerViewModel::play,
                                         onOpenAlbum = { group -> detail = Detail.Group(group.key, from = Detail.Health) },
+                                        onFindCovers = { albums: List<TrackGroup> -> libraryViewModel.coverQueue = albums }
+                                            .takeIf { settings.onlineCovers },
                                     )
                                     currentDetail is Detail.Folder -> FolderBrowser(
                                         view = folderView ?: FolderTree.View(currentDetail.path, emptyList(), emptyList()),

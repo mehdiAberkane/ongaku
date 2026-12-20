@@ -1,8 +1,10 @@
 # Ongaku
 
 Lecteur de musique Android pour les fichiers audio stockés sur le téléphone. Aucun compte, aucune
-publicité. Internet ne sert qu'aux mises à jour : Ongaku interroge les releases de son dépôt
-GitHub et n'envoie rien d'autre.
+publicité. Internet ne sert qu'à deux choses, vers une liste fermée d'adresses :
+les mises à jour (releases du dépôt GitHub) et, seulement si tu actives le réglage et le demandes, la
+recherche de pochettes (`musicbrainz.org`, `coverartarchive.org` et les serveurs d'`archive.org` où il
+redirige), qui envoie le nom de l'album et son artiste.
 
 Écrit en Kotlin avec Jetpack Compose (Material 3) et Media3 / ExoPlayer.
 
@@ -20,6 +22,10 @@ GitHub et n'envoie rien d'autre.
   ce qui va du dernier choisi au morceau touché ; un bouton sélectionne toute la liste.
 - **Bouton « précédent »** : un réglage (désactivé par défaut) lui fait toujours passer au morceau
   précédent, depuis l'application, la notification, le widget, la voiture ou un casque.
+- **Pochettes manquantes** : réglage désactivé par défaut. À la demande (menu d'un album, ou Santé
+  de la bibliothèque), cherche sur MusicBrainz et Cover Art Archive ; la pochette est montrée avant
+  d'être gardée, dans le stockage d'Ongaku, jamais dans le fichier. Seuls le nom de l'album et son
+  artiste sont envoyés.
 - **Menu d'un morceau** : aller à son album ou à son artiste, voir les informations du fichier
   (format, débit, fréquence, durée, taille, emplacement, date d'ajout, écoutes), le partager avec
   une autre application par le partage d'Android (le fichier est prêté en lecture, Ongaku n'envoie rien).
@@ -229,7 +235,7 @@ vérification, avec la compilation des deux versions, tourne sur GitHub Actions 
 | Service au premier plan, `WAKE_LOCK` | Continuer la lecture écran éteint. |
 | Appareils à proximité (`BLUETOOTH_CONNECT`) | Lecture automatique quand un appareil Bluetooth choisi se connecte. Facultative. |
 | Superposition (`SYSTEM_ALERT_WINDOW`) | Ouvrir l'écran de lecture sur le verrouillage depuis l'arrière-plan ; Ongaku ne dessine aucune superposition. Facultative, demandée seulement si l'option est activée. |
-| Internet (`INTERNET`) | Mises à jour seulement : dernière release du dépôt GitHub et téléchargement de son APK, en HTTPS. |
+| Internet (`INTERNET`) | En HTTPS : mises à jour depuis GitHub, et recherche de pochettes à la demande (désactivée par défaut). |
 | Installer des applications (`REQUEST_INSTALL_PACKAGES`) | Installer la mise à jour téléchargée, après confirmation. Facultative : sans elle, Ongaku propose la page de la release. |
 
 ## Structure
