@@ -210,7 +210,7 @@ class ResumptionCallback(
             abRepeat.next()
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
-        val player = session.player as? ExoPlayer
+        val player = session.player.exoPlayer
         val handled = player != null && QueueCommands.apply(player, customCommand, args)
         return Futures.immediateFuture(
             SessionResult(if (handled) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED),

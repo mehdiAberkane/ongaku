@@ -60,11 +60,11 @@ class PlaybackService : MediaLibraryService() {
     private val settingsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == PlaybackSettings.KEY_PAUSE_ON_NOISY) {
-                (session?.player as? ExoPlayer)
+                session?.player?.exoPlayer
                     ?.setHandleAudioBecomingNoisy(settings.pauseOnNoisy)
             }
             if (key == PlaybackSettings.KEY_SKIP_SILENCE) {
-                (session?.player as? ExoPlayer)?.skipSilenceEnabled = settings.skipSilence
+                session?.player?.exoPlayer?.skipSilenceEnabled = settings.skipSilence
             }
             if (key == PlaybackSettings.KEY_ENDLESS_QUEUE) endlessQueue?.check()
             if (key == PlaybackSettings.KEY_SPEED || key == PlaybackSettings.KEY_KEEP_PITCH) {
@@ -116,7 +116,7 @@ class PlaybackService : MediaLibraryService() {
         val appData = AppDataRepository.get(this)
         val builder = MediaLibrarySession.Builder(
             this,
-            player,
+            sessionPlayer(player),
             ResumptionCallback(this, scope, autoplay, {
                 sleepTimer
             }, abRepeat, ::onFirstController, ::isCarSystemApp, appData::toggleFavorite),
@@ -147,7 +147,7 @@ class PlaybackService : MediaLibraryService() {
             createPlayer = { buildPlayer(isActive = false) },
             log = debug::log,
             onPlayerSwapped = { next ->
-                session?.player = next
+                session?.player = sessionPlayer(next)
                 debug.attach(next)
                 next.addListener(buttonsListener)
                 refreshButtons()
@@ -194,6 +194,8 @@ class PlaybackService : MediaLibraryService() {
             notificationActions.buttons(current.player, AppDataRepository.get(this).state.value.favorites),
         )
     }
+
+    private fun sessionPlayer(exo: ExoPlayer) = SessionPlayer(exo) { settings.previousAlwaysSkips }
 
     /**
      * Le lecteur actif gère le focus audio et le débranchement des écouteurs ; un lecteur de relève

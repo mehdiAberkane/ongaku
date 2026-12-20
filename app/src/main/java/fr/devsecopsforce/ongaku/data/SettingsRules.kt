@@ -66,6 +66,7 @@ object SettingsRules {
             "replaygain_mode" to OneOf(names<ReplayGainMode>()),
             "replaygain_preamp_db" to IntIn(ReplayGain.MIN_PREAMP_DB..ReplayGain.MAX_PREAMP_DB),
             "pause_on_noisy" to Bool,
+            "previous_always_skips" to Bool,
             "merge_featuring" to Bool,
             "sleep_fade" to Bool,
             "skip_silence" to Bool,
