@@ -48,6 +48,16 @@ object CoverRules {
             .sortedWith(compareBy<CoverAlbum> { it.title.searchKey() != wanted }.thenByDescending { it.score })
     }
 
+    /**
+     * Les pochettes obtenues parmi les essais. Un échec n'est lancé que si aucune n'a été obtenue :
+     * l'écran dit alors que la recherche a échoué, et non qu'il n'y a pas de pochette.
+     */
+    fun <T : Any> keepFound(results: List<Result<T?>>): List<T> {
+        val found = results.mapNotNull { it.getOrNull() }
+        if (found.isEmpty()) results.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
+        return found
+    }
+
     /** JPEG ou PNG, d'après les premiers octets : le type annoncé par le serveur ne suffit pas. */
     fun isImage(bytes: ByteArray): Boolean {
         fun starts(vararg head: Int) = bytes.size > head.size && head.indices.all { bytes[it] == head[it].toByte() }

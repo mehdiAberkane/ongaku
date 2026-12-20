@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 /** Le serveur a répondu autre chose que « 200 ». */
-class HttpStatusException(val code: Int) : IOException("réponse $code")
+class HttpStatusException(val code: Int, url: String) : IOException("réponse $code de $url")
 
 /**
  * La seule porte de sortie d'Ongaku vers Internet (ONG-100) : un test interdit d'ouvrir une connexion
@@ -59,7 +59,11 @@ object NetworkGate {
             connection.readTimeout = 30_000
             connection.setRequestProperty("Accept", accept)
             connection.setRequestProperty("User-Agent", userAgent)
-            val code = connection.responseCode
+            val code = try {
+                connection.responseCode
+            } catch (e: IOException) {
+                throw IOException("${e.javaClass.simpleName} sur $current : ${e.message}", e)
+            }
             if (code in 300..399) {
                 val location = connection.getHeaderField("Location") ?: throw IOException("redirection sans adresse")
                 connection.disconnect()
@@ -72,7 +76,7 @@ object NetworkGate {
             }
             if (code != HttpURLConnection.HTTP_OK) {
                 connection.disconnect()
-                throw HttpStatusException(code)
+                throw HttpStatusException(code, current)
             }
             return Response(connection, connection.inputStream)
         }

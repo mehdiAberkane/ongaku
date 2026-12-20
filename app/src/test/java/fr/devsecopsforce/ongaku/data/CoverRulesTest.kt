@@ -2,10 +2,12 @@ package fr.devsecopsforce.ongaku.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import java.net.URLDecoder
 
 @RunWith(RobolectricTestRunner::class)
@@ -56,5 +58,20 @@ class CoverRulesTest {
         assertEquals(1_100, limiter.reserve(5_000))
         assertEquals(1_200, limiter.reserve(6_000))
         assertEquals(0, limiter.reserve(20_000))
+    }
+
+    @Test
+    fun `une pochette en échec n'écarte pas les autres`() {
+        val results = listOf(Result.failure(IOException("réponse 503")), Result.success(null), Result.success("image"))
+
+        assertEquals(listOf("image"), CoverRules.keepFound(results))
+    }
+
+    @Test
+    fun `sans aucune pochette, l'échec est lancé, et pas d'échec sans erreur`() {
+        val failed = listOf<Result<String?>>(Result.success(null), Result.failure(IOException("réponse 503")))
+
+        assertThrows(IOException::class.java) { CoverRules.keepFound(failed) }
+        assertEquals(emptyList<String>(), CoverRules.keepFound(listOf(Result.success<String?>(null))))
     }
 }
