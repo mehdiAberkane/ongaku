@@ -87,6 +87,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     /** Morceaux à ajouter à une liste, tant que la fenêtre du choix est ouverte. */
     var addingTracks by mutableStateOf<List<Long>?>(null)
 
+    /** Albums dont la pochette reste à chercher en ligne, gardés d'une rotation à l'autre. */
+    var coverQueue by mutableStateOf(emptyList<TrackGroup>())
+
     /** Compte rendu d'un import M3U et aperçu d'une sauvegarde à importer, tant que leur fenêtre est ouverte. */
     var m3uReport by mutableStateOf<M3uImportResult?>(null)
     var importPreview by mutableStateOf<ImportPreview?>(null)

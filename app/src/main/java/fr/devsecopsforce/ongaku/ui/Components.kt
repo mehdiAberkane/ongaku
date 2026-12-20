@@ -239,6 +239,8 @@ internal fun QueueMenuButton(
     onPickBackground: (() -> Unit)? = null,
     /** Page d'un album qui a une image de fond : la retirer. */
     onRemoveBackground: (() -> Unit)? = null,
+    /** Page d'un album, recherche en ligne activée : lui chercher une pochette. */
+    onFindCover: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -268,6 +270,12 @@ internal fun QueueMenuButton(
                 MenuEntry(stringResource(R.string.menu_remove_album_background), Icons.Rounded.Delete) {
                     open = false
                     remove()
+                }
+            }
+            onFindCover?.let { find ->
+                MenuEntry(stringResource(R.string.menu_find_cover), Icons.Rounded.Image) {
+                    open = false
+                    find()
                 }
             }
             onRemoveFromPlaylist?.let { remove ->

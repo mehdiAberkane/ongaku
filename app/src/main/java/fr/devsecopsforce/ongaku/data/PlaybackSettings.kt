@@ -34,6 +34,11 @@ class PlaybackSettings(context: Context) {
         get() = prefs.booleanOr(KEY_PREVIOUS_ALWAYS_SKIPS, false)
         set(value) = prefs.edit { putBoolean(KEY_PREVIOUS_ALWAYS_SKIPS, value) }
 
+    /** Chercher les pochettes manquantes sur MusicBrainz et Cover Art Archive. Désactivé par défaut. */
+    var onlineCovers: Boolean
+        get() = prefs.booleanOr("online_covers", false)
+        set(value) = prefs.edit { putBoolean("online_covers", value) }
+
     /** Sauter les passages silencieux (podcasts, livres audio). */
     var skipSilence: Boolean
         get() = prefs.booleanOr(KEY_SKIP_SILENCE, false)

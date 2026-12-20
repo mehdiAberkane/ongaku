@@ -723,6 +723,17 @@
     <string name="autoplay_log_foreground_refused">Android a refusé le service de lecture au premier plan</string>
     <string name="settings_previous_always_skips">« Précédent » change toujours de morceau</string>
     <string name="settings_previous_always_skips_note">Sinon, après quelques secondes d\'écoute, il revient d\'abord au début du morceau.</string>
+    <string name="settings_covers">Pochettes</string>
+    <string name="settings_online_covers">Chercher les pochettes manquantes en ligne</string>
+    <string name="settings_online_covers_note">Sur MusicBrainz et Cover Art Archive, seulement quand tu le demandes. Seuls le nom de l\'album et son artiste sont envoyés.</string>
+    <string name="menu_find_cover">Chercher une pochette en ligne</string>
+    <string name="covers_find_all">Chercher les pochettes en ligne</string>
+    <string name="covers_remaining">Albums restants : %1$d</string>
+    <string name="covers_none">Aucune pochette trouvée.</string>
+    <string name="covers_failed">Recherche impossible. Vérifie la connexion et réessaie plus tard.</string>
+    <string name="covers_keep">Garder</string>
+    <string name="covers_skip">Passer</string>
+    <string name="covers_close">Fermer</string>
     <string name="settings_skip_silence">Sauter les silences</string>
     <string name="settings_skip_silence_note">Utile pour les podcasts et les livres audio.</string>
     <string name="sleep_extend">Ajouter 5 minutes</string>
