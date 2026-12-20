@@ -191,4 +191,10 @@ class CrossfadeRulesTest {
         assertTrue(CrossfadeRules.shouldCountPlay(listenedMs = 20_000, durationMs = 40_000))
         assertTrue(CrossfadeRules.shouldCountPlay(listenedMs = 30_000, durationMs = null))
     }
+
+    @Test
+    fun `seule une file modifiée abandonne la relève`() {
+        assertTrue(CrossfadeRules.dropsIncoming(playlistChanged = true))
+        assertFalse(CrossfadeRules.dropsIncoming(playlistChanged = false))
+    }
 }
