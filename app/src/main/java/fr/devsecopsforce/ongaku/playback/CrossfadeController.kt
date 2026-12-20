@@ -89,7 +89,7 @@ class CrossfadeController(
     var stopAtTrackEnd: Boolean = false
         set(value) {
             field = value
-            if (value) cancelIncoming()
+            if (value) cancelIncoming("arrêt demandé à la fin du morceau")
             // Un fondu en cours s'en sert : la relâcher ferait passer le lecteur actif au suivant,
             // et le morceau déjà commencé par la relève repartirait du début.
             if (!fading) player.pauseAtEndOfMediaItems = value
@@ -100,7 +100,7 @@ class CrossfadeController(
     var holdTrack: Boolean = false
         set(value) {
             field = value
-            if (value) cancelIncoming()
+            if (value) cancelIncoming("passage répété")
             evaluate()
         }
 
@@ -161,7 +161,7 @@ class CrossfadeController(
                 finishFade()
                 return
             }
-            cancelIncoming()
+            cancelIncoming("pause")
         }
         evaluate()
     }
@@ -183,7 +183,7 @@ class CrossfadeController(
     }
 
     override fun onPlaybackSuppressionReasonChanged(reason: Int) {
-        if (reason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) cancelIncoming()
+        if (reason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) cancelIncoming("lecture retenue par le système")
     }
 
     // Les étiquettes du morceau sont connues dès que le lecteur a ouvert le fichier, avant le premier son.
@@ -208,27 +208,28 @@ class CrossfadeController(
             return
         }
         // Autre morceau demandé à la main : la relève ne correspond plus.
-        cancelIncoming()
+        cancelIncoming("autre morceau demandé")
         evaluate()
     }
 
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = evaluate()
 
-    // La file a changé : le lecteur de relève ne joue peut-être plus le bon morceau suivant. La durée
-    // du morceau, connue à ce moment, change aussi le seuil d'une écoute.
+    // La file a changé : le lecteur de relève ne joue peut-être plus le bon morceau suivant. Une simple
+    // mise à jour des informations d'un fichier, qui peut tomber en plein fondu, ne l'abandonne pas
+    // (ONG-98). La durée du morceau, connue à ce moment, change aussi le seuil d'une écoute.
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        cancelIncoming()
+        if (CrossfadeRules.dropsIncoming(reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)) cancelIncoming("file modifiée")
         scheduleCount()
         evaluate()
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        cancelIncoming()
+        cancelIncoming("lecture aléatoire changée")
         evaluate()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
-        cancelIncoming()
+        cancelIncoming("répétition changée")
         evaluate()
     }
 
@@ -248,7 +249,7 @@ class CrossfadeController(
     /** La durée du fondu ou la normalisation du volume a changé dans les réglages. */
     fun onSettingsChanged() {
         if (!fading) {
-            cancelIncoming()
+            cancelIncoming("réglage changé")
             player.volume = activeVolume()
         }
         evaluate()
@@ -353,7 +354,7 @@ class CrossfadeController(
         )
         when (action) {
             CrossfadeRules.Watch.NOTHING -> Unit
-            CrossfadeRules.Watch.CANCEL -> cancelIncoming()
+            CrossfadeRules.Watch.CANCEL -> cancelIncoming("plus de fondu à faire")
             CrossfadeRules.Watch.PREPARE -> prepareIncoming()
             CrossfadeRules.Watch.START ->
                 if (duration != null) startFade(duration - player.currentPosition, duration)
@@ -419,7 +420,7 @@ class CrossfadeController(
     }
 
     private fun updateFade() {
-        val next = incoming ?: return cancelIncoming()
+        val next = incoming ?: return cancelIncoming("relève disparue")
         val step = CrossfadeRules.fade(
             remainingMs = fadeEndPositionMs - player.currentPosition,
             fadeDurationMs = fadeDurationMs,
@@ -428,7 +429,7 @@ class CrossfadeController(
         )
         when (step) {
             CrossfadeRules.Fade.Cancel -> {
-                cancelIncoming()
+                cancelIncoming("retour en arrière")
                 evaluate()
             }
             CrossfadeRules.Fade.Finish -> finishFade()
@@ -441,7 +442,7 @@ class CrossfadeController(
 
     /** La relève devient le lecteur actif ; l'ancien, arrivé au bout de son morceau, est libéré. */
     private fun finishFade() {
-        val next = incoming ?: return cancelIncoming()
+        val next = incoming ?: return cancelIncoming("relève disparue")
         log("fondu : terminé, la relève joue à ${next.currentPosition} ms (${PlaybackDebug.describe(next.currentMediaItem)})")
         val old = player
         fading = false
@@ -470,8 +471,8 @@ class CrossfadeController(
     }
 
     /** Abandonne la relève : le lecteur actif reprend son volume et enchaînera lui-même. */
-    private fun cancelIncoming() {
-        if (incoming != null) log("fondu : relève abandonnée${if (fading) " en plein fondu" else ""}")
+    private fun cancelIncoming(cause: String) {
+        if (incoming != null) log("fondu : relève abandonnée${if (fading) " en plein fondu" else ""} ($cause)")
         incoming?.let {
             it.removeListener(incomingListener)
             it.release()
@@ -491,7 +492,7 @@ class CrossfadeController(
         handler.removeCallbacks(fadeStep)
         stopListening()
         flushListening()
-        cancelIncoming()
+        cancelIncoming("service arrêté")
         player.removeListener(this)
     }
 

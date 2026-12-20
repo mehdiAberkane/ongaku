@@ -25,6 +25,13 @@ internal object CrossfadeRules {
     }
 
     /**
+     * Un changement signalé par le lecteur abandonne-t-il la relève ? Seulement si la file a changé
+     * ([playlistChanged]) : la mise à jour d'un fichier ne change pas le morceau suivant, et abandonner
+     * la relève en plein fondu le ferait repartir du début.
+     */
+    fun dropsIncoming(playlistChanged: Boolean): Boolean = playlistChanged
+
+    /**
      * Avant le fondu. [durationMs] vaut null tant que la durée du morceau est inconnue.
      * La relève se prépare [PREPARE_LEAD_MS] avant le début du fondu, puis le fondu démarre
      * quand il reste [fadeMs] et que la relève est prête.
