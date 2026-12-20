@@ -18,6 +18,8 @@ GitHub et n'envoie rien d'autre.
 - **Sélection multiple** : appui long sur un morceau, puis lire la sélection, la mettre en favoris,
   l'ajouter à la file ou à une liste, la retirer de la liste ouverte. Un second appui long prend tout
   ce qui va du dernier choisi au morceau touché ; un bouton sélectionne toute la liste.
+- **Bouton « précédent »** : un réglage (désactivé par défaut) lui fait toujours passer au morceau
+  précédent, depuis l'application, la notification, le widget, la voiture ou un casque.
 - **Menu d'un morceau** : aller à son album ou à son artiste, voir les informations du fichier
   (format, débit, fréquence, durée, taille, emplacement, date d'ajout, écoutes), le partager avec
   une autre application par le partage d'Android (le fichier est prêté en lecture, Ongaku n'envoie rien).

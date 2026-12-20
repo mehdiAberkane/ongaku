@@ -29,6 +29,11 @@ class PlaybackSettings(context: Context) {
         get() = prefs.booleanOr(KEY_PAUSE_ON_NOISY, true)
         set(value) = prefs.edit { putBoolean(KEY_PAUSE_ON_NOISY, value) }
 
+    /** « Précédent » passe toujours au morceau précédent, au lieu de revenir d'abord au début. */
+    var previousAlwaysSkips: Boolean
+        get() = prefs.booleanOr(KEY_PREVIOUS_ALWAYS_SKIPS, false)
+        set(value) = prefs.edit { putBoolean(KEY_PREVIOUS_ALWAYS_SKIPS, value) }
+
     /** Sauter les passages silencieux (podcasts, livres audio). */
     var skipSilence: Boolean
         get() = prefs.booleanOr(KEY_SKIP_SILENCE, false)
@@ -101,6 +106,7 @@ class PlaybackSettings(context: Context) {
     companion object {
         const val MAX_CROSSFADE_SECONDS = 12
         const val KEY_PAUSE_ON_NOISY = "pause_on_noisy"
+        const val KEY_PREVIOUS_ALWAYS_SKIPS = "previous_always_skips"
         const val KEY_CROSSFADE = "crossfade_seconds"
         const val KEY_REPLAY_GAIN_MODE = "replaygain_mode"
         const val KEY_REPLAY_GAIN_PREAMP = "replaygain_preamp_db"

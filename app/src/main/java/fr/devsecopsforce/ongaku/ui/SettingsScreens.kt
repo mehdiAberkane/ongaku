@@ -86,6 +86,7 @@ fun SettingsScreen(
     var replayGainMode by remember { mutableStateOf(settings.replayGainMode) }
     var replayGainPreamp by remember { mutableFloatStateOf(settings.replayGainPreampDb.toFloat()) }
     var pauseOnNoisy by remember { mutableStateOf(settings.pauseOnNoisy) }
+    var previousAlwaysSkips by remember { mutableStateOf(settings.previousAlwaysSkips) }
     var sleepFade by remember { mutableStateOf(settings.sleepFade) }
     var skipSilence by remember { mutableStateOf(settings.skipSilence) }
     var playerGestures by remember { mutableStateOf(settings.playerGestures) }
@@ -211,6 +212,20 @@ fun SettingsScreen(
                 },
             )
         }
+
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_previous_always_skips), Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = previousAlwaysSkips,
+                onCheckedChange = {
+                    previousAlwaysSkips = it
+                    settings.previousAlwaysSkips = it
+                },
+            )
+        }
+        Hint(stringResource(R.string.settings_previous_always_skips_note))
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

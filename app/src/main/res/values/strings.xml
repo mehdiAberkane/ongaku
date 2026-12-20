@@ -721,6 +721,8 @@
     <string name="tags_missing">Ce morceau est introuvable : son fichier a peut-être été déplacé ou supprimé.</string>
     <string name="autoplay_log_paused_again">seconde pause demandée : surveillance arrêtée, pas de relance</string>
     <string name="autoplay_log_foreground_refused">Android a refusé le service de lecture au premier plan</string>
+    <string name="settings_previous_always_skips">« Précédent » change toujours de morceau</string>
+    <string name="settings_previous_always_skips_note">Sinon, après quelques secondes d\'écoute, il revient d\'abord au début du morceau.</string>
     <string name="settings_skip_silence">Sauter les silences</string>
     <string name="settings_skip_silence_note">Utile pour les podcasts et les livres audio.</string>
     <string name="sleep_extend">Ajouter 5 minutes</string>
