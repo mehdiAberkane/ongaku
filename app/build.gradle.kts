@@ -32,7 +32,10 @@ val debugUpdateApi = (findProperty("updateApi") as String?) ?: releaseApi
 
 android {
     namespace = "fr.devsecopsforce.ongaku"
-    compileSdk = 37
+    // Compose 1.13 demande le SDK 37.1 au moins ; targetSdk ne change pas.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "fr.devsecopsforce.ongaku"
