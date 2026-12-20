@@ -21,6 +21,12 @@ updates:
       # Image d'Android de Robolectric (ONG-75) : sa version suit l'API visée par les tests, pas la
       # plus récente publiée. Elle se change à la main, avec Robolectric, si les tests la réclament.
       - dependency-name: "org.robolectric:android-all-instrumented"
+      # CodeQL n'analyse que Kotlin < 2.4.30 : au-delà, son contrôle échoue et bloque toute la PR.
+      # À retirer quand CodeQL prendra la version en charge (github/codeql-action mis à jour).
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.4.30"]
     groups:
       # Une seule PR pour les versions mineures et correctives.
       gradle-mineures:
